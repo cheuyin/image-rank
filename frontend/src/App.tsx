@@ -73,6 +73,7 @@ export default function App() {
               votes={evalSession.votes}
               loading={evalSession.loading}
               loadError={evalSession.loadError}
+              exhausted={evalSession.exhausted}
               onSetIndex={evalSession.setIndex}
               onVote={evalSession.vote}
               onClearVote={evalSession.clearVote}
@@ -80,7 +81,6 @@ export default function App() {
               onNoteChange={evalSession.noteChange}
               onSkip={evalSession.skip}
               onRestart={evalSession.restart}
-              onBuildPairs={() => void evalSession.buildFromLatestRun()}
             />
           )}
           {view === 'leaderboard' && (

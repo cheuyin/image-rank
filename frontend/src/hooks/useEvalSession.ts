@@ -32,18 +32,27 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
   const [votes, setVotes] = useState<Record<string, VoteRecord>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [exhausted, setExhausted] = useState(false)
   const votesRef = useRef(votes)
+  const queueRef = useRef(queue)
+  const votedIdsRef = useRef<Set<string>>(new Set())
+  const refillingRef = useRef(false)
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     votesRef.current = votes
   }, [votes])
 
+  useEffect(() => {
+    queueRef.current = queue
+  }, [queue])
+
   function applyPairs(pairs: EvalPair[]) {
     setQueue(pairs)
     setVotes({})
     setIndexState(0)
     setLoadError(null)
+    setExhausted(false)
   }
 
   function applyLoadError(error: unknown) {
@@ -51,11 +60,44 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     setLoadError(errorText(error))
   }
 
+  /**
+   * Infinite-feed refill: walk completed runs newest-first and queue the
+   * first run's open pairs. Exhausted only when no run has any left.
+   */
+  const refill = useCallback(async () => {
+    if (refillingRef.current) return
+    refillingRef.current = true
+    try {
+      const runs = await listRuns(20)
+      for (const run of runs) {
+        if (run.status !== 'completed') continue
+        const pairs = await createPairsFromRun(run.id)
+        const fresh = pairs.filter((pair) => !votedIdsRef.current.has(pair.id))
+        if (fresh.length > 0) {
+          applyPairs(fresh.map(mapApiPair))
+          return
+        }
+      }
+      setExhausted(true)
+    } catch (error) {
+      toaster.create({
+        title: 'Could not look for more pairs',
+        description: errorText(error),
+        type: 'error',
+      })
+      setExhausted(true)
+    } finally {
+      refillingRef.current = false
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     listOpenPairs()
       .then((pairs) => {
-        if (!cancelled) applyPairs(pairs.map(mapApiPair))
+        if (cancelled) return
+        applyPairs(pairs.map(mapApiPair))
+        if (pairs.length === 0) void refill()
       })
       .catch((error) => {
         if (!cancelled) applyLoadError(error)
@@ -66,18 +108,20 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [refill])
 
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      applyPairs((await listOpenPairs()).map(mapApiPair))
+      const pairs = await listOpenPairs()
+      applyPairs(pairs.map(mapApiPair))
+      if (pairs.length === 0) void refill()
     } catch (error) {
       applyLoadError(error)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [refill])
 
   const decidedCount = Object.keys(votes).length
   const pendingCount = Math.max(0, queue.length - decidedCount)
@@ -109,6 +153,12 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
                 },
           ),
         )
+        // Queue just drained: pull the next batch automatically.
+        const decidedIds = new Set(Object.keys(votesRef.current))
+        decidedIds.add(pairId)
+        if (queueRef.current.length > 0 && decidedIds.size >= queueRef.current.length) {
+          void refill()
+        }
       } catch (error) {
         toaster.create({
           title: 'Vote could not be saved',
@@ -123,12 +173,13 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
         })
       }
     },
-    [],
+    [refill],
   )
 
   const applyRecord = useCallback(
     (pairId: string, record: VoteRecord) => {
       const previous = votesRef.current[pairId]
+      votedIdsRef.current.add(pairId)
       setVotes((prev) => ({ ...prev, [pairId]: record }))
       void persistVote(pairId, record, previous)
     },
@@ -156,6 +207,7 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     const pairId = currentPair.id
     const previous = votes[pairId]
     if (!previous) return
+    votedIdsRef.current.delete(pairId)
     setVotes((prev) => {
       const next = { ...prev }
       delete next[pairId]
@@ -167,6 +219,7 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
         description: errorText(error),
         type: 'error',
       })
+      votedIdsRef.current.add(pairId)
       setVotes((prev) => ({ ...prev, [pairId]: previous }))
     })
   }, [currentPair, votes])
@@ -227,8 +280,8 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
         const pairs = await createPairsFromRun(runId)
         if (pairs.length === 0) {
           toaster.create({
-            title: 'No blind pairs could be built',
-            description: 'This run needs generations from at least two different models.',
+            title: 'No open blind pairs in this run',
+            description: 'It needs generations from at least two different models, or all its pairs are already rated.',
             type: 'info',
           })
           return
@@ -250,28 +303,6 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     },
     [navigate, prependPairs],
   )
-
-  const buildFromLatestRun = useCallback(async () => {
-    try {
-      const runs = await listRuns(20)
-      const run = runs.find((r) => r.status === 'completed') ?? runs[0]
-      if (!run) {
-        toaster.create({
-          title: 'No runs yet',
-          description: 'Generate images from at least two models first.',
-          type: 'info',
-        })
-        return
-      }
-      await buildPairsFromRun(run.id)
-    } catch (error) {
-      toaster.create({
-        title: 'Could not load runs',
-        description: errorText(error),
-        type: 'error',
-      })
-    }
-  }, [buildPairsFromRun])
 
   const rateGeneration = useCallback(
     (gen: MockGeneration) => {
@@ -297,6 +328,7 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     votes,
     loading,
     loadError,
+    exhausted,
     decidedCount,
     pendingCount,
     setIndex,
@@ -308,6 +340,5 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     restart,
     rateGeneration,
     rateBatch,
-    buildFromLatestRun,
   }
 }

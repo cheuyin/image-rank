@@ -23,6 +23,7 @@ interface Props {
   votes: Record<string, VoteRecord>
   loading: boolean
   loadError: string | null
+  exhausted: boolean
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
   onClearVote: () => void
@@ -30,7 +31,6 @@ interface Props {
   onNoteChange: (note: string) => void
   onSkip: () => void
   onRestart: () => void
-  onBuildPairs: () => void
 }
 
 export default function BlindEvalView(props: Props) {
@@ -43,7 +43,8 @@ export default function BlindEvalView(props: Props) {
 
   const decidedCount = Object.keys(votes).length
   const total = queue.length
-  const complete = total > 0 && decidedCount >= total
+  const drained = total > 0 && decidedCount >= total
+  const complete = drained && props.exhausted
   const progress = total > 0 ? Math.min(100, (decidedCount / total) * 100) : 0
 
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -123,6 +124,15 @@ export default function BlindEvalView(props: Props) {
     )
   }
 
+  if (drained) {
+    return (
+      <Stack gap={6}>
+        <Heading as="h1" size="2xl" tabIndex={-1}>Blind eval</Heading>
+        <Text color="fg.muted">Queue cleared — looking for more pairs…</Text>
+      </Stack>
+    )
+  }
+
   if (!pair) {
     return (
       <Stack gap={6}>
@@ -138,19 +148,16 @@ export default function BlindEvalView(props: Props) {
               Reload pairs
             </Button>
           </EmptyState>
+        ) : !props.exhausted ? (
+          <Text color="fg.muted">Looking for more pairs…</Text>
         ) : (
           <EmptyState
             title="No open pairs"
-            description="Pairs are built from a run's cross-model generations. Build some from the latest completed run, or send a batch from Generate."
+            description="Generate images from at least two models and pairs will appear here automatically."
           >
-            <HStack gap={2} flexWrap="wrap" justify="center">
-              <Button size="sm" bg="primarySolid" color="white" colorPalette="brand" onClick={props.onBuildPairs}>
-                Build pairs from latest run
-              </Button>
-              <Button size="sm" variant="outline" onClick={props.onRestart}>
-                Reload pairs
-              </Button>
-            </HStack>
+            <Button size="sm" variant="outline" colorPalette="brand" onClick={props.onRestart}>
+              Reload pairs
+            </Button>
           </EmptyState>
         )}
       </Stack>
