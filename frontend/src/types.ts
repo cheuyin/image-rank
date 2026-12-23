@@ -1,6 +1,6 @@
 import type { Category } from './mock/data'
 
-/** Shared API types — mirror backend/src/evalrig/api/schemas.py. */
+/** Shared API types: mirror backend/src/evalrig/api/schemas.py. */
 
 export interface HealthResponse {
   status: string
@@ -26,7 +26,7 @@ export interface VoteRecord {
 
 /**
  * A generation frozen at creation time (provenance snapshot). Rendered
- * verbatim forever — later form edits must never rewrite these fields.
+ * verbatim forever: later form edits must never rewrite these fields.
  */
 export interface MockGeneration {
   id: string

@@ -1,7 +1,7 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
 
 /**
- * App theme (Chakra v3 createSystem). Semantic/design tokens only —
+ * App theme (Chakra v3 createSystem). Semantic/design tokens only -
  * components should prefer semantic tokens (bg.subtle, fg.muted, …) so
  * light/dark mode both work without per-component color logic.
  */

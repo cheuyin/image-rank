@@ -46,7 +46,7 @@ export default function PromptsView({ onUsePrompt }: Props) {
 
       <HStack gap={2} flexWrap="wrap">
         <Badge colorPalette="brand" variant="subtle">{dev.length} dev prompts</Badge>
-        <Tooltip content="Held-out prompts are generated against but excluded from prompt-tuning comparisons — they measure models, not prompt tweaks.">
+        <Tooltip content="Held-out prompts are generated against but excluded from prompt-tuning comparisons: they measure models, not prompt tweaks.">
           <Badge
             colorPalette="orange"
             variant="subtle"
@@ -63,7 +63,7 @@ export default function PromptsView({ onUsePrompt }: Props) {
       <Card.Root>
         <Card.Header>
           <Card.Title as="h2">Dev set</Card.Title>
-          <Card.Description>Iterate freely — tune prompts against these.</Card.Description>
+          <Card.Description>Iterate freely: tune prompts against these.</Card.Description>
         </Card.Header>
         <Card.Body>
           <PromptList prompts={dev} onUsePrompt={onUsePrompt} />

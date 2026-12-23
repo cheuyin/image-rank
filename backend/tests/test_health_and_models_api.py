@@ -1,4 +1,4 @@
-"""API tests use a fake provider — no network, no API spend."""
+"""API tests use a fake provider: no network, no API spend."""
 
 from fastapi.testclient import TestClient
 

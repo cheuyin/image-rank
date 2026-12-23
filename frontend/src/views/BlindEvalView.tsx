@@ -43,7 +43,7 @@ import { formatPerImage } from '../utils/format'
 interface Props {
   queue: EvalPair[]
   index: number
-  /** Keyed by stable pair ID — survives queue reordering (N1). */
+  /** Keyed by stable pair ID: survives queue reordering (N1). */
   votes: Record<string, VoteRecord>
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
@@ -152,7 +152,7 @@ export default function BlindEvalView(props: Props) {
             <Stack gap={3}>
               <Heading size="lg">Session complete</Heading>
               <Text color="fg.muted">
-                All {total} pairs decided (mock session — votes persist in this browser only).
+                All {total} pairs decided (mock session: votes persist in this browser only).
               </Text>
               <HStack gap={2} flexWrap="wrap">
                 {counts.map((c) => (
@@ -164,7 +164,7 @@ export default function BlindEvalView(props: Props) {
               {confirmRestart ? (
                 <HStack gap={2} flexWrap="wrap">
                   <Button bg="primarySolid" color="white" colorPalette="red" size="lg" width="fit-content" onClick={props.onRestart}>
-                    Confirm restart — clears all votes
+                    Confirm restart: clears all votes
                   </Button>
                   <Button variant="outline" size="lg" onClick={() => setConfirmRestart(false)}>
                     Keep session
@@ -218,7 +218,7 @@ export default function BlindEvalView(props: Props) {
           Blind eval
         </Heading>
         <Text color="fg.muted">
-          Same prompt, same size — model names hidden until you vote. Keys: <Kbd>A</Kbd> <Kbd>B</Kbd>{' '}
+          Same prompt, same size: model names hidden until you vote. Keys: <Kbd>A</Kbd> <Kbd>B</Kbd>{' '}
           <Kbd>T</Kbd> tie · <Kbd>X</Kbd> both bad · <Kbd>S</Kbd> skip · <Kbd>←</Kbd> back ·{' '}
           <Kbd>Enter</Kbd> next
         </Text>
@@ -301,7 +301,7 @@ export default function BlindEvalView(props: Props) {
                 </Box>
                 <Box>
                   <Text fontSize="sm" fontWeight="medium" mb={2}>
-                    Why? <Text as="span" color="fg.muted">(optional — tap any that apply)</Text>
+                    Why? <Text as="span" color="fg.muted">(optional: tap any that apply)</Text>
                   </Text>
                   <HStack gap={2} flexWrap="wrap">
                     {reasonOptions.map((option, i) => {
@@ -428,7 +428,7 @@ export default function BlindEvalView(props: Props) {
               />
             )}
             <Text color="fg.muted" fontSize="sm" mt={3}>
-              Mock placeholder — real generations open at native resolution here.
+              Mock placeholder: real generations open at native resolution here.
             </Text>
           </DialogBody>
           <DialogCloseTrigger />

@@ -3,7 +3,7 @@
  *
  * Everything here is placeholder data shaped like the real API will be
  * (model slugs/prices mirror live OpenRouter discovery). Swap each export
- * for an api/client.ts call as backend endpoints land — views don't change.
+ * for an api/client.ts call as backend endpoints land: views don't change.
  */
 
 import type { Vote } from '../types'
@@ -53,7 +53,7 @@ export interface PairSide {
 }
 
 export interface EvalPair {
-  /** Stable identity — votes key by this, never by queue position (N1). */
+  /** Stable identity: votes key by this, never by queue position (N1). */
   id: string
   prompt: string
   category: Category
@@ -154,14 +154,14 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
 ]
 
 export interface BankPrompt extends PromptPreset {
-  /** Held-out prompts are never tuned against — generation is allowed, tuning comparisons are not. */
+  /** Held-out prompts are never tuned against: generation is allowed, tuning comparisons are not. */
   heldOut: boolean
 }
 
 export const PROMPT_PRESETS: BankPrompt[] = [
   {
     id: 'portrait-1',
-    label: 'Portrait — golden hour',
+    label: 'Portrait: golden hour',
     category: 'Portraits',
     heldOut: false,
     prompt:
@@ -169,15 +169,15 @@ export const PROMPT_PRESETS: BankPrompt[] = [
   },
   {
     id: 'text-1',
-    label: 'Text rendering — café sign',
+    label: 'Text rendering: café sign',
     category: 'Text rendering',
     heldOut: true,
     prompt:
-      'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections',
+      'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee: est. 2016", warm window glow, wet pavement reflections',
   },
   {
     id: 'landscape-1',
-    label: 'Landscape — Banff dawn',
+    label: 'Landscape: Banff dawn',
     category: 'Landscapes',
     heldOut: false,
     prompt:
@@ -185,7 +185,7 @@ export const PROMPT_PRESETS: BankPrompt[] = [
   },
   {
     id: 'product-1',
-    label: 'Product — watch flat lay',
+    label: 'Product: watch flat lay',
     category: 'Products',
     heldOut: false,
     prompt:
@@ -193,7 +193,7 @@ export const PROMPT_PRESETS: BankPrompt[] = [
   },
   {
     id: 'portrait-2',
-    label: 'Portrait — studio',
+    label: 'Portrait: studio',
     category: 'Portraits',
     heldOut: true,
     prompt:
@@ -201,7 +201,7 @@ export const PROMPT_PRESETS: BankPrompt[] = [
   },
   {
     id: 'landscape-2',
-    label: 'Landscape — desert road',
+    label: 'Landscape: desert road',
     category: 'Landscapes',
     heldOut: false,
     prompt:
@@ -209,7 +209,7 @@ export const PROMPT_PRESETS: BankPrompt[] = [
   },
   {
     id: 'illustration-1',
-    label: 'Illustration — tiny library',
+    label: 'Illustration: tiny library',
     category: 'Illustration',
     heldOut: false,
     prompt:
@@ -217,7 +217,7 @@ export const PROMPT_PRESETS: BankPrompt[] = [
   },
   {
     id: 'text-2',
-    label: 'Text rendering — poster',
+    label: 'Text rendering: poster',
     category: 'Text rendering',
     heldOut: false,
     prompt:
@@ -264,7 +264,7 @@ export function mockCategoryN(modelId: string, category: string, ratedImages: nu
 
 export const RECENT_RUNS: RecentRun[] = [
   { id: 'run_8f2c', promptFull: 'Editorial portrait of a fisherwoman in her 60s, golden-hour harbour light, weathered hands mending a net, shallow depth of field, photorealistic', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '12 min ago' },
-  { id: 'run_8f1a', promptFull: 'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '38 min ago' },
+  { id: 'run_8f1a', promptFull: 'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee: est. 2016", warm window glow, wet pavement reflections', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '38 min ago' },
   { id: 'run_8ee9', promptFull: 'Wide alpine landscape at dawn, Moraine Lake turquoise water, snow-capped peaks with alpenglow, pine forest foreground, crisp air, photorealistic', models: 4, status: 'running', costUsd: 1.18, startedAgo: '2m elapsed' },
   { id: 'run_8ed4', promptFull: 'Minimal product flat lay of a matte-black chronograph watch on slate, soft directional light, subtle shadow, studio photography', models: 5, status: 'completed', costUsd: 2.05, startedAgo: '2 h ago' },
   { id: 'run_8ec0', promptFull: 'Isometric illustration of a tiny library built inside a hollow oak tree, warm lantern light, miniature details, storybook style', models: 6, status: 'failed', costUsd: 0, startedAgo: '3 h ago', error: 'Provider timeout after 120s on 2 of 6 models (mock)' },
@@ -300,7 +300,7 @@ export const EVAL_PAIRS: EvalPair[] = [
   {
     id: 'pair-p2',
     prompt:
-      'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections',
+      'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee: est. 2016", warm window glow, wet pavement reflections',
     category: 'Text rendering',
     aspect: '16:9',
     a: { model: 'seedream-4.5', seed: 'eval-p2-a', provider: 'ByteDance', costUsd: 0.046, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2a' },
@@ -326,7 +326,7 @@ export const EVAL_PAIRS: EvalPair[] = [
   },
 ]
 
-/** Human labels for votes — never render the raw enum (F41). */
+/** Human labels for votes: never render the raw enum (F41). */
 export const VOTE_LABELS: Record<Vote, string> = {
   A: 'Prefer A',
   B: 'Prefer B',

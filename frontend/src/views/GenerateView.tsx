@@ -119,7 +119,7 @@ export default function GenerateView(props: Props) {
 
   function handleGenerate() {
     if (!draft.prompt.trim()) {
-      setPromptError('Describe the image first — the prompt can’t be empty.')
+      setPromptError('Describe the image first: the prompt can’t be empty.')
       promptRef.current?.focus()
       return
     }
@@ -169,7 +169,7 @@ export default function GenerateView(props: Props) {
       setGenerating(false)
       toaster.create({
         title: 'Mock generation complete',
-        description: `${fresh.length} image(s) · ${formatMoney(fresh.reduce((s, g) => s + g.costUsd, 0))} (mock — no API spend)`,
+        description: `${fresh.length} image(s) · ${formatMoney(fresh.reduce((s, g) => s + g.costUsd, 0))} (mock: no API spend)`,
         type: 'success',
       })
     }, 900)
@@ -266,7 +266,7 @@ export default function GenerateView(props: Props) {
                   label="Models"
                   helperText={
                     (seedUnsupported.length
-                      ? `Seed applies only where supported — not used by: ${seedUnsupported.map((m) => m.name).join(', ')}`
+                      ? `Seed applies only where supported: not used by: ${seedUnsupported.map((m) => m.name).join(', ')}`
                       : 'Every selected model supports seed') + ' Keep at least one model selected.'
                   }
                 >
@@ -300,7 +300,7 @@ export default function GenerateView(props: Props) {
                   />
                 </Field>
 
-                <Field label="Resolution" helperText="4K costs more and takes longer — reflected in the estimate below">
+                <Field label="Resolution" helperText="4K costs more and takes longer: reflected in the estimate below">
                   <SegmentedControl
                     aria-label="Resolution"
                     items={['1K', '2K', '4K']}
@@ -315,7 +315,7 @@ export default function GenerateView(props: Props) {
                   errorText={seedError ?? undefined}
                   helperText={
                     seedCapable.length === 0
-                      ? 'No selected model supports seed — none will be sent'
+                      ? 'No selected model supports seed: none will be sent'
                       : seedNumber === null
                         ? 'Empty = no seed sent (provider picks)'
                         : `Per-image seeds: ${seedNumber}, ${seedNumber + 1}, …`
@@ -375,7 +375,7 @@ export default function GenerateView(props: Props) {
           {generations.length === 0 ? (
             <EmptyState
               title="No generations yet"
-              description="Pick a preset, tweak the params, and run a mock generation — results land here as frozen snapshots with provider, cost, latency and dimensions recorded."
+              description="Pick a preset, tweak the params, and run a mock generation: results land here as frozen snapshots with provider, cost, latency and dimensions recorded."
               icon={<LuSparkles aria-hidden="true" />}
             >
               <Button
@@ -390,7 +390,7 @@ export default function GenerateView(props: Props) {
             <Stack gap={3}>
               <HStack justify="space-between">
                 <Text color="fg.muted" fontSize="sm">
-                  {generations.length} snapshot(s) — editing the form never changes these
+                  {generations.length} snapshot(s): editing the form never changes these
                 </Text>
                 {confirmClear ? (
                   <HStack gap={2}>

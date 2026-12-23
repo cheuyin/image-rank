@@ -1,4 +1,4 @@
-"""GET /api/models — image models from the configured provider."""
+"""GET /api/models: image models from the configured provider."""
 
 from fastapi import APIRouter, HTTPException, Request
 

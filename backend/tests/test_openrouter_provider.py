@@ -1,4 +1,4 @@
-"""OpenRouter adapter tests via httpx.MockTransport — fully offline."""
+"""OpenRouter adapter tests via httpx.MockTransport: fully offline."""
 
 import asyncio
 import json

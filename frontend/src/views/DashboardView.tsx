@@ -43,7 +43,7 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
     <Stack gap={6}>
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Dashboard</Heading>
-        <Text color="fg.muted">Mock overview — figures are fixtures until generation/vote endpoints land.</Text>
+        <Text color="fg.muted">Mock overview: figures are fixtures until generation/vote endpoints land.</Text>
       </Box>
 
       <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} gap={4}>
@@ -94,7 +94,7 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
             <StatRoot>
               <StatLabel>Pending blind votes</StatLabel>
               <StatValueText>{pendingCount}</StatValueText>
-              <StatHelpText textWrap="pretty">{pendingCount > 0 ? 'pairs awaiting your rating — continue →' : 'session complete'}</StatHelpText>
+              <StatHelpText textWrap="pretty">{pendingCount > 0 ? 'pairs awaiting your rating: continue →' : 'session complete'}</StatHelpText>
             </StatRoot>
           </Card.Body>
         </Card.Root>
@@ -140,7 +140,7 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
         <Card.Root>
           <Card.Header>
             <Card.Title as="h2">Recent runs</Card.Title>
-            <Card.Description textWrap="pretty">Latest generation batches across models — click a prompt to expand</Card.Description>
+            <Card.Description textWrap="pretty">Latest generation batches across models: click a prompt to expand</Card.Description>
           </Card.Header>
           <Card.Body>
             {runs.length === 0 ? (

@@ -5,7 +5,7 @@ export function formatMoney(usd: number): string {
   return `$${usd.toFixed(2)}`
 }
 
-/** Per-image prices are sub-cent to dimes — three decimals keep them distinct. */
+/** Per-image prices are sub-cent to dimes: three decimals keep them distinct. */
 export function formatPerImage(usd: number): string {
   return `$${usd.toFixed(3)}`
 }

@@ -34,7 +34,7 @@ interface Props {
 }
 
 function winRateOf(entry: LeaderboardEntry, category: Category): number {
-  // Data is complete for every shared category (F53) — no silent fallback.
+  // Data is complete for every shared category (F53): no silent fallback.
   return entry.categoryWinRates[category] ?? 0
 }
 
@@ -98,7 +98,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Leaderboard</Heading>
         <Text color="fg.muted">
-          No overall winner by design — rankings are per category. Ranked by category win rate (mock);
+          No overall winner by design: rankings are per category. Ranked by category win rate (mock);
           Elo is cross-category strength; Win % counts head-to-head wins within the selected category.
           {hasSessionVotes && ' Elo shown includes this browser session (±8 per win/loss).'}
         </Text>
@@ -213,7 +213,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                           <Table.Cell textAlign="end" color="fg.muted" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{n}</Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">{formatPerImage(entry.pricePerImageUsd)}</Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{formatLatency(entry.latencySeconds)}</Table.Cell>
-                          <Table.Cell>{entry.supportsSeed ? 'Yes' : '—'}</Table.Cell>
+                          <Table.Cell>{entry.supportsSeed ? 'Yes' : '-'}</Table.Cell>
                           <Table.Cell whiteSpace="nowrap">
                             <HStack gap={2}>
                               <Button size="xs" variant="outline" colorPalette="brand" onClick={() => onUseInGenerate(entry.id)}>
@@ -260,7 +260,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
 
       <Card.Root>
         <Card.Header>
-          <Card.Title as="h2">Quality vs cost — top 5 by Elo</Card.Title>
+          <Card.Title as="h2">Quality vs cost: top 5 by Elo</Card.Title>
           <Card.Description>Teal = quality (Elo scaled), orange = price per image. Shorter orange is cheaper.</Card.Description>
         </Card.Header>
         <Card.Body>

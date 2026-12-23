@@ -1,10 +1,10 @@
-# AGENTS.md — LensBench
+# AGENTS.md: LensBench
 
 ## Project
 
 Image-model evaluation rig: generate images from a fixed prompt bank via
 multiple providers (OpenRouter first), blind-rate them, and rank models with
-statistics — reproducibly. Python/FastAPI backend + React/TypeScript frontend.
+statistics: reproducibly. Python/FastAPI backend + React/TypeScript frontend.
 
 ## Architecture (enforce this)
 
@@ -14,7 +14,7 @@ High cohesion, low coupling, single responsibility. Dependencies point
 ```
 backend/src/evalrig/
   main.py            # app factory + entrypoint only; no business logic
-  core/              # config, logging — no imports from api/ or providers/
+  core/              # config, logging: no imports from api/ or providers/
     config.py        # pydantic settings, env parsing
   providers/         # vendor adapters behind one interface
     base.py          # ImageProvider protocol + request/result types (domain)
@@ -33,11 +33,11 @@ Rules:
 - One module = one responsibility. If a file needs "and" to describe it, split it.
 - `providers/base.py` defines the contract (`ImageProvider` protocol). New
   vendors = new adapter file; callers never import vendor modules directly.
-- Routes parse/validate and delegate to services or providers — no logic in routes.
+- Routes parse/validate and delegate to services or providers: no logic in routes.
 - No global mutable state; pass dependencies explicitly (FastAPI `Depends`,
   constructor args). App factory (`create_app`) accepts overrides for tests.
 - Vendor quirks (param support, routing, signed-URL expiry) live **inside the
-  adapter**, documented there — nowhere else.
+  adapter**, documented there: nowhere else.
 
 Frontend (`frontend/src/`) mirrors this. UI framework is **Chakra UI v3**
 (React 19, Vite):
@@ -49,7 +49,7 @@ theme.ts          # createSystem theme (semantic tokens; dark-mode aware)
 mock/data.ts      # typed mock fixtures for UI-first work (no backend needed)
 views/            # one screen per file: DashboardView, GenerateView, …
 components/
-  ui/             # CLI-generated Chakra snippets — regenerate, don't hand-edit
+  ui/             # CLI-generated Chakra snippets: regenerate, don't hand-edit
   …               # app components: presentational, data via props
 App.tsx           # shell/container: fetching + view state, delegates rendering
 ```
@@ -63,7 +63,7 @@ Chakra rules:
   `npx @chakra-ui/cli snippet add <name>`, don't fork them by hand.
 - Agent knowledge sources, in order: the `chakra-ui-builder` skill
   (`~/.config/opencode/skills/chakra-ui-builder`), the Chakra MCP server
-  (`@chakra-ui/react-mcp`, wired in OpenCode config — props/examples live),
+  (`@chakra-ui/react-mcp`, wired in OpenCode config: props/examples live),
   then https://chakra-ui.com/docs. Library code calls the REST API directly;
   MCP is a dev-time aid only, never a runtime dependency.
 - Forms use `Field` (label/helper/error); icon-only buttons get `aria-label`;
@@ -76,10 +76,10 @@ Chakra rules:
   across layer boundaries.
 - Pure/fast logic in `domain`/`services`; I/O at the edges (providers, api).
 - Fail loud: raise specific exceptions (`ProviderError`, …); never swallow.
-- No prints — `logging` via `core/logging.py` when needed.
+- No prints: `logging` via `core/logging.py` when needed.
 - `ruff` clean (config in `pyproject.toml`). Line length 100.
 
-## OpenRouter rules (from the images skill/docs — verify live, don't guess)
+## OpenRouter rules (from the images skill/docs: verify live, don't guess)
 
 - Images use `POST /api/v1/images`, **not** `/chat/completions`.
 - Discover capabilities first: `GET /api/v1/images/models` and per-endpoint
@@ -87,7 +87,7 @@ Chakra rules:
   endpoint lists in `supported_parameters` (e.g. `seed` is not universal).
 - For reproducible eval runs, pin routing: `provider.only`/`order` +
   `allow_fallbacks: false`.
-- `response_format: "url"` signed URLs expire in 24h — download bytes
+- `response_format: "url"` signed URLs expire in 24h: download bytes
   immediately, hash/store them, never persist the URL as the asset.
 - Record per generation: model slug, provider (`X-Provider-Name`),
   `X-Generation-Id`, `usage.cost`, actual output dimensions.
@@ -126,6 +126,6 @@ npm run build                                # typecheck + production build
 
 - Backend: `pytest` green, `ruff check` clean.
 - Frontend: `npm run build` green (includes `tsc`).
-- New provider behaviour: unit-tested with a mock transport — no live API
+- New provider behaviour: unit-tested with a mock transport: no live API
   calls in tests, no API spend in CI.
 - Docs/config touched in the same commit as the change they describe.

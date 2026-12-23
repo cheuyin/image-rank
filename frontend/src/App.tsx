@@ -71,7 +71,7 @@ function loadJson<T>(key: string, fallback: () => T): T {
 interface EvalSession {
   queue: EvalPair[]
   index: number
-  /** Keyed by stable pair ID — survives skip/prepend reordering (N1). */
+  /** Keyed by stable pair ID: survives skip/prepend reordering (N1). */
   votes: Record<string, VoteRecord>
 }
 
@@ -141,7 +141,7 @@ export default function App() {
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ draft, generations }))
     } catch {
-      /* storage full/unavailable — session simply won't persist */
+      /* storage full/unavailable: session simply won't persist */
     }
   }, [draft, generations])
 
@@ -181,7 +181,7 @@ export default function App() {
       setEvalSession((prev) => ({ ...prev, queue: [pair, ...prev.queue], index: 0 }))
       toaster.create({
         title: 'Blind pair created',
-        description: `Paired against ${rival.name} (mock rival) — identity stays hidden until you vote.`,
+        description: `Paired against ${rival.name} (mock rival): identity stays hidden until you vote.`,
         type: 'success',
       })
       navigate('eval')
@@ -316,7 +316,7 @@ export default function App() {
             </HStack>
             {backendOnline === false && (
               <Text fontSize="xs" color="fg.muted" display={{ base: 'none', md: 'block' }}>
-                Mock fixtures still shown — use Retry or start the backend (port 8000, or 8011 while occupied).
+                Mock fixtures still shown: use Retry or start the backend (port 8000, or 8011 while occupied).
               </Text>
             )}
             <HStack>
@@ -440,7 +440,7 @@ export default function App() {
             />
           )}
           <Text color="fg.muted" fontSize="xs" mt={10} textAlign="center">
-            Frontend mockup — placeholder images/data. Generation and rating persist once backend endpoints land.
+            Frontend mockup: placeholder images/data. Generation and rating persist once backend endpoints land.
           </Text>
         </Box>
       </Box>

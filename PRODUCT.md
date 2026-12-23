@@ -19,16 +19,16 @@ until a second rater actually appears.)
 A reproducible evaluation rig for image-generation models: run a fixed prompt
 bank across multiple models/providers, rate results blind, and rank models
 per category with cost and latency alongside quality. Success is waking up
-able to say — and later re-verify — "for portraits use X, for text rendering
+able to say: and later re-verify: "for portraits use X, for text rendering
 use Y", with the votes, pinned parameters, and spend to back it up.
 
 ## Positioning
 
 Reproducibility first. Public leaderboards (Design Arena, vendor benchmarks)
 can't be re-checked: prompts, providers, routing, and seeds drift silently.
-This rig freezes runs as immutable snapshots — exact model slug, pinned
+This rig freezes runs as immutable snapshots: exact model slug, pinned
 provider endpoint, parameters, provenance headers, cost, and actual output
-dimensions per generation — against a prompt bank split into a dev set and a
+dimensions per generation: against a prompt bank split into a dev set and a
 held-out set that is never tuned against. A neighboring product could copy a
 rating; it cannot truthfully copy a frozen, re-runnable measurement.
 
@@ -75,7 +75,7 @@ beyond the existing Chakra v3 dark-default theme.
   backend tests (provider adapter + API, offline), frontend build.
 - Live discovery: 70 OpenRouter image models enumerated through the backend
   during setup; model-level seed support varies (discovered, not assumed).
-- Absences: no real generations, votes, or prompt-bank file yet — any
+- Absences: no real generations, votes, or prompt-bank file yet: any
   rankings shown in the UI are mock fixtures and must not be cited as results.
 
 ## Product Principles
