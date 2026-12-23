@@ -35,6 +35,12 @@ interface Props {
 
 export default function BlindEvalView(props: Props) {
   const { queue, index, votes } = props
+
+  // Entering the view pulls whatever pairs runs have produced since the
+  // shell session loaded (generation completes in the same SPA session).
+  useEffect(() => {
+    props.onRestart()
+  }, [props.onRestart])
   const pair = queue[index]
   const record = pair ? votes[pair.id] : undefined
   const vote = record?.vote ?? null
