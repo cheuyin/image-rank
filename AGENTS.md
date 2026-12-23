@@ -1,0 +1,110 @@
+# AGENTS.md — image-eval-rig
+
+## Project
+
+Image-model evaluation rig: generate images from a fixed prompt bank via
+multiple providers (OpenRouter first), blind-rate them, and rank models with
+statistics — reproducibly. Python/FastAPI backend + React/TypeScript frontend.
+
+## Architecture (enforce this)
+
+High cohesion, low coupling, single responsibility. Dependencies point
+**inward only**; outer layers may import inner layers, never the reverse.
+
+```
+backend/src/evalrig/
+  main.py            # app factory + entrypoint only; no business logic
+  core/              # config, logging — no imports from api/ or providers/
+    config.py        # pydantic settings, env parsing
+  providers/         # vendor adapters behind one interface
+    base.py          # ImageProvider protocol + request/result types (domain)
+    openrouter.py    # OpenRouter HTTP adapter; knows nothing about FastAPI
+  api/               # HTTP layer: routes + schemas only
+    app.py           # create_app() wiring (FastAPI construction)
+    routes/          # one router per resource: health.py, models.py
+    schemas.py       # request/response DTOs
+  services/          # use-cases (added as features land): orchestrate
+                     # providers + storage; no HTTP, no vendor types leak out
+tests/               # pytest; mirrors package layout
+```
+
+Rules:
+
+- One module = one responsibility. If a file needs "and" to describe it, split it.
+- `providers/base.py` defines the contract (`ImageProvider` protocol). New
+  vendors = new adapter file; callers never import vendor modules directly.
+- Routes parse/validate and delegate to services or providers — no logic in routes.
+- No global mutable state; pass dependencies explicitly (FastAPI `Depends`,
+  constructor args). App factory (`create_app`) accepts overrides for tests.
+- Vendor quirks (param support, routing, signed-URL expiry) live **inside the
+  adapter**, documented there — nowhere else.
+
+Frontend (`frontend/src/`) mirrors this:
+
+```
+api/client.ts     # typed fetch wrapper; only place that knows URLs/proxy
+types.ts          # shared API types mirroring backend schemas
+components/       # presentational only; receive data via props
+App.tsx           # container: fetching + state, delegates rendering
+```
+
+## Python style
+
+- Type hints everywhere on public functions; `from __future__ import annotations`
+  not needed on 3.12+. Prefer `dataclasses`/pydantic models over loose dicts
+  across layer boundaries.
+- Pure/fast logic in `domain`/`services`; I/O at the edges (providers, api).
+- Fail loud: raise specific exceptions (`ProviderError`, …); never swallow.
+- No prints — `logging` via `core/logging.py` when needed.
+- `ruff` clean (config in `pyproject.toml`). Line length 100.
+
+## OpenRouter rules (from the images skill/docs — verify live, don't guess)
+
+- Images use `POST /api/v1/images`, **not** `/chat/completions`.
+- Discover capabilities first: `GET /api/v1/images/models` and per-endpoint
+  `/api/v1/images/models/{author}/{slug}/endpoints`. Only send parameters an
+  endpoint lists in `supported_parameters` (e.g. `seed` is not universal).
+- For reproducible eval runs, pin routing: `provider.only`/`order` +
+  `allow_fallbacks: false`.
+- `response_format: "url"` signed URLs expire in 24h — download bytes
+  immediately, hash/store them, never persist the URL as the asset.
+- Record per generation: model slug, provider (`X-Provider-Name`),
+  `X-Generation-Id`, `usage.cost`, actual output dimensions.
+- API key comes from `EVALRIG_OPENROUTER_API_KEY` (env only, server-side).
+  Never hardcode, never commit `.env`.
+
+## Git convention
+
+- **Conventional Commits:** `<type>(<scope>): <summary>`
+  - Types: `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, `style`, `build`, `ci`
+  - Scopes: `backend`, `frontend`, `repo`, or a feature name (`eval`, `runs`, …)
+  - e.g. `feat(backend): add OpenRouter image provider adapter`
+- **Logical chunks:** one commit = one reviewable, revertable change.
+  Don't mix refactor + feature, or backend + frontend, in one commit.
+  If `git revert` of the commit would break unrelated work, split it.
+- Commit only when tests/build for that chunk pass.
+- Never commit: `.env`, `node_modules/`, `.venv/`, generated images, DB files.
+- Branches (when needed): `feat/<slug>`, `fix/<slug>`, merged via PR; `main` stays green.
+- Small imperative summary ≤ 72 chars; body explains *why* when non-obvious.
+
+## Commands
+
+```bash
+# backend
+cd backend && python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+uvicorn evalrig.main:app --reload --port 8000
+pytest
+
+# frontend (Vite proxies /api → localhost:8000)
+cd frontend && npm install && npm run dev   # http://localhost:5173
+npm run build                                # typecheck + production build
+```
+
+## Definition of done
+
+- Backend: `pytest` green, `ruff check` clean.
+- Frontend: `npm run build` green (includes `tsc`).
+- New provider behaviour: unit-tested with a mock transport — no live API
+  calls in tests, no API spend in CI.
+- Docs/config touched in the same commit as the change they describe.
