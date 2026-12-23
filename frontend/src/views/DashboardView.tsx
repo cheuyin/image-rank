@@ -93,7 +93,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
             <StatRoot>
               <StatLabel>Pending blind votes</StatLabel>
               <StatValueText>{pendingCount}</StatValueText>
-              <StatHelpText>{pendingCount > 0 ? 'pairs awaiting your rating — continue →' : 'session complete'}</StatHelpText>
+              <StatHelpText textWrap="pretty">{pendingCount > 0 ? 'pairs awaiting your rating — continue →' : 'session complete'}</StatHelpText>
             </StatRoot>
           </Card.Body>
         </Card.Root>
@@ -102,7 +102,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
       <SimpleGrid columns={{ base: 1, xl: 2 }} gap={4}>
         <Card.Root>
           <Card.Header>
-            <Card.Title>Win rate by category</Card.Title>
+            <Card.Title as="h2">Win rate by category</Card.Title>
             <Card.Description>Mock votes · leader, margin over runner-up, and pairs rated</Card.Description>
           </Card.Header>
           <Card.Body>
@@ -113,7 +113,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
                 {CATEGORY_WIN_RATES.map((row) => (
                   <Box key={row.category}>
                     <HStack justify="space-between" mb={1}>
-                      <Text fontWeight="medium" fontSize="sm">
+                      <Text fontWeight="medium" fontSize="sm" textWrap="pretty">
                         {row.category}{' '}
                         <Text as="span" color="fg.muted">
                           · {row.leader} (+{row.winRate - row.runnerUpWinRate} over {row.runnerUp}) · {row.pairsRated} pairs
@@ -135,8 +135,8 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
 
         <Card.Root>
           <Card.Header>
-            <Card.Title>Recent runs</Card.Title>
-            <Card.Description>Latest generation batches across models — click a prompt to expand</Card.Description>
+            <Card.Title as="h2">Recent runs</Card.Title>
+            <Card.Description textWrap="pretty">Latest generation batches across models — click a prompt to expand</Card.Description>
           </Card.Header>
           <Card.Body>
             {runs.length === 0 ? (

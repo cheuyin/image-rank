@@ -228,7 +228,7 @@ export default function LeaderboardView({ onUseInGenerate }: Props) {
 
       <Card.Root>
         <Card.Header>
-          <Card.Title>Quality vs cost — top 5 by Elo</Card.Title>
+          <Card.Title as="h2">Quality vs cost — top 5 by Elo</Card.Title>
           <Card.Description>Teal = quality (Elo scaled), orange = price per image. Shorter orange is cheaper.</Card.Description>
         </Card.Header>
         <Card.Body>

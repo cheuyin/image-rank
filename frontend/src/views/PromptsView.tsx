@@ -55,7 +55,7 @@ export default function PromptsView({ onUsePrompt }: Props) {
 
       <Card.Root>
         <Card.Header>
-          <Card.Title>Dev set</Card.Title>
+          <Card.Title as="h2">Dev set</Card.Title>
           <Card.Description>Iterate freely — tune prompts against these.</Card.Description>
         </Card.Header>
         <Card.Body>
@@ -65,7 +65,7 @@ export default function PromptsView({ onUsePrompt }: Props) {
 
       <Card.Root>
         <Card.Header>
-          <Card.Title>Held-out set</Card.Title>
+          <Card.Title as="h2">Held-out set</Card.Title>
           <Card.Description>Generation allowed; excluded from tuning comparisons.</Card.Description>
         </Card.Header>
         <Card.Body>
