@@ -27,7 +27,6 @@ def test_run_lifecycle_and_image_serving(tmp_path: Path, fake_provider) -> None:
             "category": "Portraits",
             "aspect_ratio": "1:1",
             "resolution": "1K",
-            "seed": 3,
             "count": 1,
             "model_slugs": ["m/a"],
         },
@@ -46,7 +45,7 @@ def test_run_lifecycle_and_image_serving(tmp_path: Path, fake_provider) -> None:
 
     generations = client.get(f"/api/generations?run_id={run_id}").json()
     assert len(generations) == 1
-    assert generations[0]["seed_used"] == 3
+    assert generations[0]["aspect_ratio"] == "1:1"
     assert generations[0]["provider_name"] == "FakeProvider"
 
     image = client.get(generations[0]["image_url"])

@@ -23,7 +23,6 @@ async def list_models(request: Request) -> list[ImageModelResponse]:
         ImageModelResponse(
             id=m.id,
             name=m.name,
-            supports_seed=m.supports_seed,
             input_modalities=list(m.input_modalities),
         )
         for m in models

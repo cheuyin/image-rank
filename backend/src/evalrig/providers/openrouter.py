@@ -58,13 +58,11 @@ class OpenRouterProvider:
         payload = _json_or_raise(response)
         models: list[ImageModelInfo] = []
         for entry in payload.get("data", []):
-            supported = entry.get("supported_parameters") or {}
             modalities = (entry.get("architecture") or {}).get("input_modalities") or []
             models.append(
                 ImageModelInfo(
                     id=entry["id"],
                     name=entry.get("name", entry["id"]),
-                    supports_seed="seed" in supported,
                     input_modalities=tuple(modalities),
                 )
             )
@@ -112,8 +110,6 @@ class OpenRouterProvider:
             body["aspect_ratio"] = request.aspect_ratio
         if request.resolution is not None:
             body["resolution"] = request.resolution
-        if request.seed is not None:
-            body["seed"] = request.seed
 
         started = time.perf_counter()
         async with self._client() as client:

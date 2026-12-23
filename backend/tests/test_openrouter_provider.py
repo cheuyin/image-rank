@@ -26,7 +26,6 @@ def _handler(request: httpx.Request) -> httpx.Response:
                         "name": "Seedream 4.5",
                         "architecture": {"input_modalities": ["text", "image"]},
                         "supported_parameters": {
-                            "seed": {"type": "integer"},
                             "resolution": {"type": "enum"},
                         },
                     },
@@ -43,7 +42,6 @@ def _handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         assert body["model"] == "bytedance-seed/seedream-4.5"
         assert body["response_format"] == "b64_json"
-        assert body["seed"] == 42
         return httpx.Response(
             200,
             headers={"X-Generation-Id": "gen-123", "X-Provider-Name": "Bytedance"},
@@ -59,15 +57,13 @@ def _provider() -> OpenRouterProvider:
 def test_list_image_models_parses_capabilities() -> None:
     models = asyncio.run(_provider().list_image_models())
     assert [m.id for m in models] == ["bytedance-seed/seedream-4.5", "some/model-no-seed"]
-    assert models[0].supports_seed is True
     assert models[0].input_modalities == ("text", "image")
-    assert models[1].supports_seed is False
 
 
 def test_generate_captures_provenance_and_dimensions() -> None:
     result = asyncio.run(
         _provider().generate(
-            GenerationRequest(model="bytedance-seed/seedream-4.5", prompt="a red panda", seed=42)
+            GenerationRequest(model="bytedance-seed/seedream-4.5", prompt="a red panda")
         )
     )
     assert len(result.images) == 1

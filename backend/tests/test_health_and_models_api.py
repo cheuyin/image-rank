@@ -13,9 +13,7 @@ class FakeProvider:
 
     async def list_image_models(self) -> list[ImageModelInfo]:
         return [
-            ImageModelInfo(
-                id="fake/model-a", name="Model A", supports_seed=True, input_modalities=("text",)
-            ),
+            ImageModelInfo(id="fake/model-a", name="Model A", input_modalities=("text",)),
             ImageModelInfo(id="fake/model-b", name="Model B"),
         ]
 
@@ -41,7 +39,5 @@ def test_list_models() -> None:
     assert models[0] == {
         "id": "fake/model-a",
         "name": "Model A",
-        "supports_seed": True,
         "input_modalities": ["text"],
     }
-    assert models[1]["supports_seed"] is False

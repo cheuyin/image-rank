@@ -1,5 +1,5 @@
 """Database tables. Generation/vote rows are frozen snapshots: prompt text,
-category, dimensions, seed and cost are copied at creation time and never
+category, dimensions and cost are copied at creation time and never
 rewritten afterwards (the reproducibility contract)."""
 
 import uuid
@@ -65,7 +65,7 @@ class GenerationRunRow(Base):
     category: Mapped[Category] = mapped_column(Enum(Category, native_enum=False), nullable=False)
     aspect_ratio: Mapped[str] = mapped_column(String, nullable=False)
     resolution: Mapped[str] = mapped_column(String, nullable=False)
-    # {"model_slugs": [...], "seed": int|None, "count": int}
+    # {"model_slugs": [...], "count": int}
     params_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     status: Mapped[RunStatus] = mapped_column(
         Enum(RunStatus, native_enum=False), default=RunStatus.QUEUED, nullable=False
@@ -93,7 +93,6 @@ class GenerationRow(Base):
     resolution: Mapped[str | None] = mapped_column(String, nullable=True)
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     height: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    seed_used: Mapped[int | None] = mapped_column(Integer, nullable=True)
     image_path: Mapped[str] = mapped_column(String, nullable=False)
     sha256: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     media_type: Mapped[str | None] = mapped_column(String, nullable=True)

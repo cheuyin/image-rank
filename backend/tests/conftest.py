@@ -18,9 +18,7 @@ TINY_PNG = base64.b64decode(
 )
 
 ENDPOINTS: dict[str, list[EndpointInfo]] = {
-    "m/a": [
-        EndpointInfo("pin-a", "Provider A", frozenset({"seed", "resolution", "aspect_ratio"}), 0.05)
-    ],
+    "m/a": [EndpointInfo("pin-a", "Provider A", frozenset({"resolution", "aspect_ratio"}), 0.05)],
     "m/b": [EndpointInfo("pin-b", "Provider B", frozenset({"aspect_ratio"}), 0.04)],
     "m/fail": [EndpointInfo("pin-fail", "Provider F", frozenset(), 0.01)],
 }

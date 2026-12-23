@@ -26,7 +26,6 @@ def _run_response(record: RunRecord) -> RunResponse:
         category=record.category,
         aspect_ratio=record.aspect_ratio,
         resolution=record.resolution,
-        seed=record.seed,
         count=record.count,
         model_slugs=record.model_slugs,
         total_cost_usd=record.total_cost_usd,
@@ -48,7 +47,6 @@ def _generation_response(record: GenerationRecord) -> GenerationResponse:
         resolution=record.resolution,
         width=record.width,
         height=record.height,
-        seed_used=record.seed_used,
         media_type=record.media_type,
         cost_usd=record.cost_usd,
         latency_ms=record.latency_ms,
@@ -89,7 +87,6 @@ async def create_run(
             category=category,
             aspect_ratio=payload.aspect_ratio,
             resolution=payload.resolution,
-            seed=payload.seed,
             count=payload.count,
             model_slugs=list(payload.model_slugs),
         )

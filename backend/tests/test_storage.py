@@ -56,7 +56,7 @@ def test_run_generation_and_vote_upsert(tmp_path: Path) -> None:
                 category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
-                params_json={"model_slugs": ["m/a", "m/b"], "seed": 7, "count": 1},
+                params_json={"model_slugs": ["m/a", "m/b"], "count": 1},
             )
         )
         gen_a = gens.add_generation(
@@ -67,7 +67,6 @@ def test_run_generation_and_vote_upsert(tmp_path: Path) -> None:
                 category=Category.PORTRAITS,
                 width=1024,
                 height=1024,
-                seed_used=7,
                 image_path="images/x.png",
                 sha256="x" * 64,
                 cost_usd=0.05,

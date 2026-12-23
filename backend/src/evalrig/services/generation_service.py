@@ -1,5 +1,5 @@
 """Generation runs: create a queued run, execute it against the provider
-(pinned endpoint, seed only where supported), store image bytes by content
+(pinned endpoint), store image bytes by content
 hash, and freeze provenance on every generation row."""
 
 import hashlib
@@ -35,7 +35,6 @@ class RunInput:
     category: Category
     aspect_ratio: str
     resolution: str
-    seed: int | None
     count: int
     model_slugs: list[str]
 
@@ -49,7 +48,6 @@ class RunRecord:
     category: str
     aspect_ratio: str
     resolution: str
-    seed: int | None
     count: int
     model_slugs: list[str]
     total_cost_usd: float
@@ -70,7 +68,6 @@ class GenerationRecord:
     resolution: str | None
     width: int | None
     height: int | None
-    seed_used: int | None
     image_filename: str
     media_type: str | None
     cost_usd: float
@@ -88,7 +85,6 @@ def _run_record(row: GenerationRunRow) -> RunRecord:
         category=row.category.value,
         aspect_ratio=row.aspect_ratio,
         resolution=row.resolution,
-        seed=params.get("seed"),
         count=int(params.get("count", 1)),
         model_slugs=list(params.get("model_slugs", [])),
         total_cost_usd=row.total_cost_usd,
@@ -110,7 +106,6 @@ def _generation_record(row: GenerationRow) -> GenerationRecord:
         resolution=row.resolution,
         width=row.width,
         height=row.height,
-        seed_used=row.seed_used,
         image_filename=Path(row.image_path).name,
         media_type=row.media_type,
         cost_usd=row.cost_usd,
@@ -145,7 +140,6 @@ class GenerationService:
             resolution=request.resolution,
             params_json={
                 "model_slugs": list(request.model_slugs),
-                "seed": request.seed,
                 "count": request.count,
             },
         )
@@ -194,7 +188,6 @@ class GenerationService:
             params = run.params_json or {}
             model_slugs: list[str] = list(params.get("model_slugs", []))
             count = int(params.get("count", 1))
-            base_seed = params.get("seed")
 
         errors: list[str] = []
         total_cost = 0.0
@@ -208,19 +201,16 @@ class GenerationService:
             pinned_slug = (
                 endpoints[0].provider_slug if endpoints and endpoints[0].provider_slug else None
             )
-            seed_supported = any("seed" in e.supported_parameters for e in endpoints)
-            for i in range(count):
+            for _i in range(count):
                 if self._budget_usd is not None and total_cost >= self._budget_usd:
                     errors.append(f"budget cap reached (${self._budget_usd:.2f})")
                     budget_hit = True
                     break
-                seed_used = base_seed + i if (base_seed is not None and seed_supported) else None
                 request = GenerationRequest(
                     model=model_slug,
                     prompt=prompt_text,
                     aspect_ratio=aspect_ratio,
                     resolution=resolution,
-                    seed=seed_used,
                     n=1,
                     provider_only=(pinned_slug,) if pinned_slug else (),
                     allow_fallbacks=pinned_slug is None,
@@ -245,7 +235,6 @@ class GenerationService:
                                 resolution=resolution,
                                 width=image.width,
                                 height=image.height,
-                                seed_used=seed_used,
                                 image_path=filename,
                                 sha256=sha256,
                                 media_type=image.media_type,
