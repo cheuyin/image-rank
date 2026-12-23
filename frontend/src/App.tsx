@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge, Box, Flex, HStack, IconButton, Stack, Text } from '@chakra-ui/react'
-import { LuEye, LuLayoutGrid, LuRotateCw, LuSparkles, LuTrophy } from 'react-icons/lu'
+import { LuEye, LuLayoutGrid, LuListChecks, LuRotateCw, LuSparkles, LuTrophy } from 'react-icons/lu'
 
 import { getHealth } from './api/client'
 import { Button } from './components/ui/button'
@@ -17,6 +17,7 @@ import {
   MOCK_MODELS,
   PROMPT_PRESETS,
   buildMockEvalQueue,
+  type BankPrompt,
   type EvalPair,
 } from './mock/data'
 import type { GenerateDraft, MockGeneration, Vote, VoteRecord } from './types'
@@ -24,12 +25,14 @@ import BlindEvalView from './views/BlindEvalView'
 import DashboardView from './views/DashboardView'
 import GenerateView from './views/GenerateView'
 import LeaderboardView from './views/LeaderboardView'
+import PromptsView from './views/PromptsView'
 
-type ViewId = 'dashboard' | 'generate' | 'eval' | 'leaderboard'
+type ViewId = 'dashboard' | 'generate' | 'prompts' | 'eval' | 'leaderboard'
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuLayoutGrid }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LuLayoutGrid },
   { id: 'generate', label: 'Generate', icon: LuSparkles },
+  { id: 'prompts', label: 'Prompts', icon: LuListChecks },
   { id: 'eval', label: 'Blind eval', icon: LuEye },
   { id: 'leaderboard', label: 'Leaderboard', icon: LuTrophy },
 ]
@@ -122,7 +125,6 @@ export default function App() {
   }, [evalSession])
 
   const checkHealth = useCallback(() => {
-    setBackendOnline(null)
     getHealth()
       .then(() => setBackendOnline(true))
       .catch(() => setBackendOnline(false))
@@ -312,7 +314,22 @@ export default function App() {
               }
             />
           )}
-          {view === 'leaderboard' && <LeaderboardView />}
+          {view === 'prompts' && (
+            <PromptsView
+              onUsePrompt={(preset: BankPrompt) => {
+                patchDraft({ presetId: preset.id, prompt: preset.prompt })
+                navigate('generate')
+              }}
+            />
+          )}
+          {view === 'leaderboard' && (
+            <LeaderboardView
+              onUseInGenerate={(modelId) => {
+                patchDraft({ modelIds: [modelId] })
+                navigate('generate')
+              }}
+            />
+          )}
           <Text color="fg.muted" fontSize="xs" mt={10} textAlign="center">
             Frontend mockup — placeholder images/data. Generation and rating persist once backend endpoints land.
           </Text>

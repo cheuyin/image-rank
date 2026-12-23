@@ -90,13 +90,10 @@ export default function BlindEvalView(props: Props) {
 
   useEffect(() => {
     if (vote && prevVote.current !== vote) {
-      if (prevVote.current !== null || true) {
-        nextButtonRef.current?.focus({ preventScroll: true })
-        setAnnouncement(`Vote recorded: ${VOTE_LABELS[vote]}`)
-      }
+      nextButtonRef.current?.focus({ preventScroll: true })
+      setAnnouncement(`Vote recorded: ${VOTE_LABELS[vote]}`)
     }
     prevVote.current = vote
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vote])
 
   // Keyboard shortcuts for the rating loop; ignored while typing (F35).
@@ -318,8 +315,8 @@ export default function BlindEvalView(props: Props) {
                 <Button
                   flex="1"
                   size="lg"
-                  bg="primarySolid"
-                  color="white"
+                  bg={vote === 'A' ? 'primarySolid' : undefined}
+                  color={vote === 'A' ? 'white' : undefined}
                   variant={vote === 'A' ? 'solid' : 'outline'}
                   colorPalette="brand"
                   aria-pressed={vote === 'A'}
@@ -330,8 +327,8 @@ export default function BlindEvalView(props: Props) {
                 <Button
                   flex="1"
                   size="lg"
-                  bg="primarySolid"
-                  color="white"
+                  bg={vote === 'B' ? 'primarySolid' : undefined}
+                  color={vote === 'B' ? 'white' : undefined}
                   variant={vote === 'B' ? 'solid' : 'outline'}
                   colorPalette="brand"
                   aria-pressed={vote === 'B'}
