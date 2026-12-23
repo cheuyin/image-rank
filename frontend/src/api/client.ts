@@ -1,12 +1,15 @@
 /** Typed API client. The only frontend module that knows endpoint URLs. */
 
 import type {
+  EvalPairResponse,
+  EvalVoteResponse,
   GenerationResponse,
   HealthResponse,
   ImageModel,
   PromptResponse,
   RunCreatePayload,
   RunResponse,
+  VoteRecord,
 } from '../types'
 
 async function getJson<T>(path: string): Promise<T> {
@@ -53,4 +56,31 @@ export function getRun(runId: string): Promise<RunResponse> {
 export function listGenerations(runId?: string, limit = 100): Promise<GenerationResponse[]> {
   const query = runId ? `?run_id=${encodeURIComponent(runId)}` : `?limit=${limit}`
   return getJson<GenerationResponse[]>(`/api/generations${query}`)
+}
+
+export function listRuns(limit = 20): Promise<RunResponse[]> {
+  return getJson<RunResponse[]>(`/api/runs?limit=${limit}`)
+}
+
+export function listOpenPairs(limit = 100): Promise<EvalPairResponse[]> {
+  return getJson<EvalPairResponse[]>(`/api/eval/pairs?limit=${limit}`)
+}
+
+export function createPairsFromRun(runId: string): Promise<EvalPairResponse[]> {
+  return postJson<EvalPairResponse[]>('/api/eval/pairs/from-run', { run_id: runId })
+}
+
+export function submitVote(pairId: string, record: VoteRecord): Promise<EvalVoteResponse> {
+  return postJson<EvalVoteResponse>(`/api/eval/pairs/${pairId}/votes`, {
+    vote: record.vote,
+    reason_codes: record.reasons,
+    note: record.note,
+  })
+}
+
+export async function deleteVote(pairId: string): Promise<void> {
+  const response = await fetch(`/api/eval/pairs/${pairId}/votes`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error(`DELETE /api/eval/pairs/${pairId}/votes failed (${response.status})`)
+  }
 }

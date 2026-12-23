@@ -1,172 +1,304 @@
 /**
- * Blind-eval session: queue, position, and votes keyed by stable pair ID.
- * Owned by the shell and persisted, so navigation/reload never lose work
- * and Skip/prepend reordering can never misattach a vote (N1).
+ * Blind-eval session over server-persisted pairs and votes.
+ *
+ * The server is the source of truth: the queue is the open (unvoted)
+ * pairs, every vote/reason/note change is persisted immediately, and a
+ * successful save reveals model identity on that pair. Local state only
+ * mirrors the queue position and this visit's edits.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { toaster } from '../components/ui/toaster'
 import {
-  EVAL_REASONS_BY_VOTE,
-  MOCK_MODELS,
-  buildMockEvalQueue,
-  type EvalPair,
-} from '../mock/data'
-import type { MockGeneration, Vote, VoteRecord } from '../types'
-import { pairFromGeneration } from '../utils/pairFactory'
-import { loadJson, saveJson } from '../utils/storage'
+  createPairsFromRun,
+  deleteVote,
+  listOpenPairs,
+  listRuns,
+  submitVote,
+} from '../api/client'
+import { toaster } from '../components/ui/toaster'
+import { EVAL_REASONS_BY_VOTE } from '../mock/data'
+import type { EvalPair, EvalPairResponse, MockGeneration, Vote, VoteRecord } from '../types'
+import { mapApiPair } from '../utils/mapEvalPair'
 import type { ViewId } from './useHashView'
 
-const EVAL_KEY = 'evalrig:eval-session-v2'
-
-export interface EvalSession {
-  queue: EvalPair[]
-  index: number
-  votes: Record<string, VoteRecord>
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 export function useEvalSession(navigate: (view: ViewId) => void) {
-  const [session, setSession] = useState<EvalSession>(() =>
-    loadJson<EvalSession>(EVAL_KEY, () => ({ queue: buildMockEvalQueue(), index: 0, votes: {} })),
-  )
+  const [queue, setQueue] = useState<EvalPair[]>([])
+  const [index, setIndexState] = useState(0)
+  const [votes, setVotes] = useState<Record<string, VoteRecord>>({})
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const votesRef = useRef(votes)
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    saveJson(EVAL_KEY, session)
-  }, [session])
+    votesRef.current = votes
+  }, [votes])
 
-  const decidedCount = Object.keys(session.votes).length
-  const pendingCount = Math.max(0, session.queue.length - decidedCount)
+  function applyPairs(pairs: EvalPair[]) {
+    setQueue(pairs)
+    setVotes({})
+    setIndexState(0)
+    setLoadError(null)
+  }
 
-  const currentPairId = useCallback(
-    (s: EvalSession) => s.queue[s.index]?.id,
+  function applyLoadError(error: unknown) {
+    setQueue([])
+    setLoadError(errorText(error))
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    listOpenPairs()
+      .then((pairs) => {
+        if (!cancelled) applyPairs(pairs.map(mapApiPair))
+      })
+      .catch((error) => {
+        if (!cancelled) applyLoadError(error)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const refresh = useCallback(async () => {
+    setLoading(true)
+    try {
+      applyPairs((await listOpenPairs()).map(mapApiPair))
+    } catch (error) {
+      applyLoadError(error)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const decidedCount = Object.keys(votes).length
+  const pendingCount = Math.max(0, queue.length - decidedCount)
+  const currentPair = queue[index]
+
+  /** Persist one record; on failure roll this pair back and say so. */
+  const persistVote = useCallback(
+    async (pairId: string, record: VoteRecord, previous: VoteRecord | undefined) => {
+      try {
+        const reveal = await submitVote(pairId, record)
+        setQueue((prev) =>
+          prev.map((pair) =>
+            pair.id !== pairId
+              ? pair
+              : {
+                  ...pair,
+                  a: {
+                    ...pair.a,
+                    model: reveal.left.model_slug,
+                    provider: reveal.left.provider_name ?? '',
+                    costUsd: reveal.left.cost_usd,
+                  },
+                  b: {
+                    ...pair.b,
+                    model: reveal.right.model_slug,
+                    provider: reveal.right.provider_name ?? '',
+                    costUsd: reveal.right.cost_usd,
+                  },
+                },
+          ),
+        )
+      } catch (error) {
+        toaster.create({
+          title: 'Vote could not be saved',
+          description: errorText(error),
+          type: 'error',
+        })
+        setVotes((prev) => {
+          const next = { ...prev }
+          if (previous) next[pairId] = previous
+          else delete next[pairId]
+          return next
+        })
+      }
+    },
     [],
   )
 
-  const setIndex = useCallback((index: number) => {
-    setSession((prev) => ({ ...prev, index }))
+  const applyRecord = useCallback(
+    (pairId: string, record: VoteRecord) => {
+      const previous = votesRef.current[pairId]
+      setVotes((prev) => ({ ...prev, [pairId]: record }))
+      void persistVote(pairId, record, previous)
+    },
+    [persistVote],
+  )
+
+  const setIndex = useCallback((next: number) => {
+    setIndexState(next)
   }, [])
 
-  const vote = useCallback((vote: Vote) => {
-    setSession((prev) => {
-      const pairId = currentPairId(prev)
-      if (!pairId) return prev
-      const existing = prev.votes[pairId]
-      return {
-        ...prev,
-        votes: {
-          ...prev.votes,
-          [pairId]: {
-            vote,
-            reasons: (existing?.reasons ?? []).filter((id) =>
-              EVAL_REASONS_BY_VOTE[vote].some((o) => o.id === id),
-            ),
-            note: existing?.note ?? '',
-          },
-        },
-      }
-    })
-  }, [currentPairId])
+  const vote = useCallback(
+    (value: Vote) => {
+      if (!currentPair) return
+      const existing = votes[currentPair.id]
+      const reasons = (existing?.reasons ?? []).filter((id) =>
+        EVAL_REASONS_BY_VOTE[value].some((option) => option.id === id),
+      )
+      applyRecord(currentPair.id, { vote: value, reasons, note: existing?.note ?? '' })
+    },
+    [applyRecord, currentPair, votes],
+  )
 
   const clearVote = useCallback(() => {
-    setSession((prev) => {
-      const pairId = currentPairId(prev)
-      if (!pairId) return prev
-      const votes = { ...prev.votes }
-      delete votes[pairId]
-      return { ...prev, votes }
+    if (!currentPair) return
+    const pairId = currentPair.id
+    const previous = votes[pairId]
+    if (!previous) return
+    setVotes((prev) => {
+      const next = { ...prev }
+      delete next[pairId]
+      return next
     })
-  }, [currentPairId])
+    void deleteVote(pairId).catch((error) => {
+      toaster.create({
+        title: 'Vote could not be cleared',
+        description: errorText(error),
+        type: 'error',
+      })
+      setVotes((prev) => ({ ...prev, [pairId]: previous }))
+    })
+  }, [currentPair, votes])
 
-  const toggleReason = useCallback((id: string) => {
-    setSession((prev) => {
-      const pairId = currentPairId(prev)
-      const rec = pairId ? prev.votes[pairId] : undefined
-      if (!pairId || !rec) return prev
-      const reasons = rec.reasons.includes(id) ? rec.reasons.filter((r) => r !== id) : [...rec.reasons, id]
-      return { ...prev, votes: { ...prev.votes, [pairId]: { ...rec, reasons } } }
-    })
-  }, [currentPairId])
+  const toggleReason = useCallback(
+    (id: string) => {
+      if (!currentPair) return
+      const rec = votes[currentPair.id]
+      if (!rec) return
+      const reasons = rec.reasons.includes(id)
+        ? rec.reasons.filter((r) => r !== id)
+        : [...rec.reasons, id]
+      applyRecord(currentPair.id, { ...rec, reasons })
+    },
+    [applyRecord, currentPair, votes],
+  )
 
-  const noteChange = useCallback((note: string) => {
-    setSession((prev) => {
-      const pairId = currentPairId(prev)
-      const rec = pairId ? prev.votes[pairId] : undefined
-      if (!pairId || !rec) return prev
-      return { ...prev, votes: { ...prev.votes, [pairId]: { ...rec, note } } }
-    })
-  }, [currentPairId])
+  const noteChange = useCallback(
+    (note: string) => {
+      if (!currentPair) return
+      const pairId = currentPair.id
+      const rec = votesRef.current[pairId]
+      if (!rec) return
+      setVotes((prev) => ({ ...prev, [pairId]: { ...rec, note } }))
+      // Notes persist debounced (one save per pause in typing, not per keystroke).
+      if (noteTimer.current) clearTimeout(noteTimer.current)
+      noteTimer.current = setTimeout(() => {
+        const latest = votesRef.current[pairId]
+        if (latest) void persistVote(pairId, latest, undefined)
+      }, 600)
+    },
+    [currentPair, persistVote],
+  )
 
   const skip = useCallback(() => {
-    setSession((prev) => {
-      if (prev.queue.length < 2) return prev
-      const queue = [...prev.queue]
-      const [skipped] = queue.splice(prev.index, 1)
-      queue.push(skipped)
-      return { ...prev, queue }
+    setQueue((prev) => {
+      if (prev.length < 2) return prev
+      const next = [...prev]
+      const [skipped] = next.splice(index, 1)
+      next.push(skipped)
+      return next
     })
+  }, [index])
+
+  const prependPairs = useCallback((pairs: EvalPairResponse[]) => {
+    const mapped = pairs.map(mapApiPair)
+    setQueue((prev) => {
+      const known = new Set(prev.map((p) => p.id))
+      return [...mapped.filter((p) => !known.has(p.id)), ...prev]
+    })
+    setIndexState(0)
+    return mapped.length
   }, [])
 
-  const restart = useCallback(() => {
-    setSession({ queue: buildMockEvalQueue(), index: 0, votes: {} })
-  }, [])
+  const buildPairsFromRun = useCallback(
+    async (runId: string) => {
+      try {
+        const pairs = await createPairsFromRun(runId)
+        if (pairs.length === 0) {
+          toaster.create({
+            title: 'No blind pairs could be built',
+            description: 'This run needs generations from at least two different models.',
+            type: 'info',
+          })
+          return
+        }
+        prependPairs(pairs)
+        toaster.create({
+          title: `${pairs.length} blind pair(s) ready`,
+          description: 'Model identity stays hidden until you vote.',
+          type: 'success',
+        })
+        navigate('eval')
+      } catch (error) {
+        toaster.create({
+          title: 'Could not build blind pairs',
+          description: errorText(error),
+          type: 'error',
+        })
+      }
+    },
+    [navigate, prependPairs],
+  )
+
+  const buildFromLatestRun = useCallback(async () => {
+    try {
+      const runs = await listRuns(20)
+      const run = runs.find((r) => r.status === 'completed') ?? runs[0]
+      if (!run) {
+        toaster.create({
+          title: 'No runs yet',
+          description: 'Generate images from at least two models first.',
+          type: 'info',
+        })
+        return
+      }
+      await buildPairsFromRun(run.id)
+    } catch (error) {
+      toaster.create({
+        title: 'Could not load runs',
+        description: errorText(error),
+        type: 'error',
+      })
+    }
+  }, [buildPairsFromRun])
 
   const rateGeneration = useCallback(
     (gen: MockGeneration) => {
-      const pair = pairFromGeneration(gen)
-      const rivalName = MOCK_MODELS.find((m) => m.id === pair.b.model)?.name ?? pair.b.model
-      setSession((prev) => ({ ...prev, queue: [pair, ...prev.queue], index: 0 }))
-      toaster.create({
-        title: 'Blind pair created',
-        description: `Paired against ${rivalName} (mock rival): identity stays hidden until you vote.`,
-        type: 'success',
-      })
-      navigate('eval')
+      void buildPairsFromRun(gen.batchId)
     },
-    [navigate],
+    [buildPairsFromRun],
   )
 
   const rateBatch = useCallback(
     (gens: MockGeneration[]) => {
-      const pairs = gens.map((gen, i) => pairFromGeneration(gen, i))
-      setSession((prev) => ({ ...prev, queue: [...pairs, ...prev.queue], index: 0 }))
-      toaster.create({
-        title: `${pairs.length} blind pair(s) queued`,
-        description: 'Each generation paired against a different rival (mock).',
-        type: 'success',
-      })
-      navigate('eval')
+      if (gens.length > 0) void buildPairsFromRun(gens[0].batchId)
     },
-    [navigate],
+    [buildPairsFromRun],
   )
 
-  /** Per-model session W/L from pair-ID-keyed votes (F58: Elo can move). */
-  const voteStats = useMemo(() => {
-    const stats: Record<string, { wins: number; losses: number; delta: number }> = {}
-    const keyOf = (slug: string) =>
-      MOCK_MODELS.find((m) => m.id === slug || m.id.endsWith(`/${slug}`))?.id ?? slug
-    for (const pair of session.queue) {
-      const rec = session.votes[pair.id]
-      if (!rec || rec.vote === 'tie' || rec.vote === 'both-bad') continue
-      const winner = keyOf(rec.vote === 'A' ? pair.a.model : pair.b.model)
-      const loser = keyOf(rec.vote === 'A' ? pair.b.model : pair.a.model)
-      stats[winner] ??= { wins: 0, losses: 0, delta: 0 }
-      stats[loser] ??= { wins: 0, losses: 0, delta: 0 }
-      stats[winner].wins += 1
-      stats[winner].delta += 8
-      stats[loser].losses += 1
-      stats[loser].delta -= 8
-    }
-    return stats
-  }, [session])
+  const restart = useCallback(() => {
+    void refresh()
+  }, [refresh])
 
   return {
-    queue: session.queue,
-    index: session.index,
-    votes: session.votes,
+    queue,
+    index,
+    votes,
+    loading,
+    loadError,
     decidedCount,
     pendingCount,
-    voteStats,
     setIndex,
     vote,
     clearVote,
@@ -176,5 +308,6 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     restart,
     rateGeneration,
     rateBatch,
+    buildFromLatestRun,
   }
 }

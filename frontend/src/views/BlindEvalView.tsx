@@ -5,46 +5,24 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import {
-  Badge,
-  Box,
-  Card,
-  Grid,
-  Heading,
-  HStack,
-  Image,
-  Kbd,
-  Progress,
-  Stack,
-  Text,
-} from '@chakra-ui/react'
+import { Badge, Box, Card, Grid, Heading, HStack, Kbd, Progress, Stack, Text } from '@chakra-ui/react'
 
 import EvalCompletion from '../components/EvalCompletion'
 import PairImageCard from '../components/PairImageCard'
+import PairZoomDialog from '../components/PairZoomDialog'
 import ReasonChips from '../components/ReasonChips'
 import VoteControls from '../components/VoteControls'
 import { Button } from '../components/ui/button'
-import {
-  DialogBody,
-  DialogCloseTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogRoot,
-  DialogTitle,
-} from '../components/ui/dialog'
 import { EmptyState } from '../components/ui/empty-state'
-import {
-  EVAL_REASONS_BY_VOTE,
-  VOTE_LABELS,
-  mockImageUrl,
-  type EvalPair,
-} from '../mock/data'
-import type { Vote, VoteRecord } from '../types'
+import { EVAL_REASONS_BY_VOTE, VOTE_LABELS } from '../mock/data'
+import type { EvalPair, Vote, VoteRecord } from '../types'
 
 interface Props {
   queue: EvalPair[]
   index: number
   votes: Record<string, VoteRecord>
+  loading: boolean
+  loadError: string | null
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
   onClearVote: () => void
@@ -52,11 +30,7 @@ interface Props {
   onNoteChange: (note: string) => void
   onSkip: () => void
   onRestart: () => void
-}
-
-function aspectHeight(aspect: string, width = 800): number {
-  const [w, h] = aspect.split(':').map(Number)
-  return Math.round((width * (h || 1)) / (w || 1))
+  onBuildPairs: () => void
 }
 
 export default function BlindEvalView(props: Props) {
@@ -76,7 +50,7 @@ export default function BlindEvalView(props: Props) {
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const prevIndex = useRef(index)
   const prevVote = useRef<Vote | null>(null)
-  const [zoomImageSeed, setZoomSeed] = useState<string | null>(null)
+  const [zoom, setZoom] = useState<{ url: string; label: 'A' | 'B' } | null>(null)
   const [announcement, setAnnouncement] = useState('')
 
   // Focus management: new pair → heading; first vote → Next button (N3).
@@ -110,7 +84,7 @@ export default function BlindEvalView(props: Props) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (zoomImageSeed !== null) return
+      if (zoom !== null) return
       const target = e.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       if (target?.isContentEditable) return
@@ -130,7 +104,7 @@ export default function BlindEvalView(props: Props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [index, total, vote, zoomImageSeed, props])
+  }, [index, total, vote, zoom, props])
 
   if (complete) {
     const counts = (Object.keys(VOTE_LABELS) as Vote[]).reduce(
@@ -144,7 +118,7 @@ export default function BlindEvalView(props: Props) {
             Blind eval
           </Heading>
         </Box>
-        <EvalCompletion total={total} counts={counts} frozenVotes={decidedCount} onRestart={props.onRestart} />
+        <EvalCompletion total={total} counts={counts} onRestart={props.onRestart} />
       </Stack>
     )
   }
@@ -153,14 +127,32 @@ export default function BlindEvalView(props: Props) {
     return (
       <Stack gap={6}>
         <Heading as="h1" size="2xl" tabIndex={-1}>Blind eval</Heading>
-        <EmptyState
-          title="No pairs in queue"
-          description="Generate images and send them to blind eval, or restart the mock session."
-        >
-          <Button size="sm" bg="primarySolid" color="white" colorPalette="brand" onClick={props.onRestart}>
-            Restart mock session
-          </Button>
-        </EmptyState>
+        {props.loading ? (
+          <Text color="fg.muted">Loading open pairs…</Text>
+        ) : props.loadError ? (
+          <EmptyState
+            title="Couldn't load pairs"
+            description={`The backend did not answer: ${props.loadError}`}
+          >
+            <Button size="sm" variant="outline" colorPalette="brand" onClick={props.onRestart}>
+              Reload pairs
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="No open pairs"
+            description="Pairs are built from a run's cross-model generations. Build some from the latest completed run, or send a batch from Generate."
+          >
+            <HStack gap={2} flexWrap="wrap" justify="center">
+              <Button size="sm" bg="primarySolid" color="white" colorPalette="brand" onClick={props.onBuildPairs}>
+                Build pairs from latest run
+              </Button>
+              <Button size="sm" variant="outline" onClick={props.onRestart}>
+                Reload pairs
+              </Button>
+            </HStack>
+          </EmptyState>
+        )}
       </Stack>
     )
   }
@@ -169,7 +161,7 @@ export default function BlindEvalView(props: Props) {
     { key: 'A' as const, ...pair.a },
     { key: 'B' as const, ...pair.b },
   ]
-  const imgHeight = aspectHeight(pair.aspect)
+  const revealed = pair.a.model !== ''
 
   return (
     <Stack gap={6}>
@@ -213,15 +205,14 @@ export default function BlindEvalView(props: Props) {
                   side={side}
                   prompt={pair.prompt}
                   aspect={pair.aspect}
-                  imgHeight={imgHeight}
                   voted={vote === side.key}
-                  onZoom={setZoomSeed}
+                  onZoom={(url) => setZoom({ url, label: side.key })}
                 />
               ))}
             </Grid>
             <Text fontSize="xs" color="fg.muted">
-              Mock placeholders: both images are stand-ins. In the real rig each carries its recorded
-              generation caption and provenance; alt text alone can never convey the visual judgement.
+              Both images are the recorded generations for this prompt, shown at the same size. Model,
+              provider, and cost are revealed only after a vote is saved.
             </Text>
 
             {vote && (
@@ -229,8 +220,14 @@ export default function BlindEvalView(props: Props) {
                 <Box bg="bg.subtle" borderWidth="1px" borderColor="border.subtle" rounded="lg" p={4}>
                   <Text fontWeight="semibold">Vote recorded: {VOTE_LABELS[vote]}</Text>
                   <Text color="fg.muted" fontSize="sm">
-                    Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>. You can
-                    change the vote below any time before Next.
+                    {revealed ? (
+                      <>
+                        Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>. You
+                        can change the vote below any time before Next.
+                      </>
+                    ) : (
+                      'Saving your vote…'
+                    )}
                   </Text>
                 </Box>
                 <ReasonChips
@@ -258,27 +255,7 @@ export default function BlindEvalView(props: Props) {
         </Card.Body>
       </Card.Root>
 
-      <DialogRoot open={zoomImageSeed !== null} onOpenChange={(e) => !e.open && setZoomSeed(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Pair image {zoomImageSeed === pair.a.imageSeed ? 'A' : 'B'} (mock placeholder)</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            {zoomImageSeed && (
-              <Image
-                src={mockImageUrl(zoomImageSeed, 1200, aspectHeight(pair.aspect, 1200))}
-                alt={`Zoomed Image ${zoomImageSeed === pair.a.imageSeed ? 'A' : 'B'} placeholder for: ${pair.prompt.slice(0, 80)}`}
-                width="100%"
-                rounded="lg"
-              />
-            )}
-            <Text color="fg.muted" fontSize="sm" mt={3}>
-              Mock placeholder: real generations open at native resolution here.
-            </Text>
-          </DialogBody>
-          <DialogCloseTrigger />
-        </DialogContent>
-      </DialogRoot>
+      <PairZoomDialog zoom={zoom} prompt={pair.prompt} onClose={() => setZoom(null)} />
     </Stack>
   )
 }

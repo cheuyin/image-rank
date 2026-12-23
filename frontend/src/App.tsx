@@ -71,6 +71,8 @@ export default function App() {
               queue={evalSession.queue}
               index={evalSession.index}
               votes={evalSession.votes}
+              loading={evalSession.loading}
+              loadError={evalSession.loadError}
               onSetIndex={evalSession.setIndex}
               onVote={evalSession.vote}
               onClearVote={evalSession.clearVote}
@@ -78,11 +80,11 @@ export default function App() {
               onNoteChange={evalSession.noteChange}
               onSkip={evalSession.skip}
               onRestart={evalSession.restart}
+              onBuildPairs={() => void evalSession.buildFromLatestRun()}
             />
           )}
           {view === 'leaderboard' && (
             <LeaderboardView
-              voteStats={evalSession.voteStats}
               onUseInGenerate={(modelId) => {
                 generateState.patchDraft({ modelIds: [modelId] })
                 navigate('generate')
