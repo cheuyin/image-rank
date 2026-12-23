@@ -65,7 +65,7 @@ practice on this machine). All runs local; nothing is published.
 
 ## Brand Commitments
 
-Name: **image-eval-rig**. Voice in UI copy: plain, direct, specific (buttons
+Name: **LensBench**. Voice in UI copy: plain, direct, specific (buttons
 say what happens; mock spend is labelled mock). No visual identity commitments
 beyond the existing Chakra v3 dark-default theme.
 

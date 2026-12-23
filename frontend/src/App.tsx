@@ -240,12 +240,12 @@ export default function App() {
       <Box as="nav" aria-label="Primary" width={{ base: '72px', md: '248px' }} flexShrink={0} borderRightWidth="1px" borderColor="border.subtle" bg="bg.subtle" p={4} display="flex" flexDirection="column" gap={6} position="sticky" top={0} height="100dvh">
         <Stack gap={1}>
           <Text fontWeight="bold" fontSize="lg" display={{ base: 'none', md: 'block' }}>
-            image-eval-rig
+            LensBench
           </Text>
           <Text fontWeight="bold" fontSize="lg" display={{ base: 'block', md: 'none' }} aria-hidden="true">
-            iER
+            LB
           </Text>
-          <Text srOnly>image-eval-rig</Text>
+          <Text srOnly>LensBench</Text>
           <Text color="fg.muted" fontSize="xs" display={{ base: 'none', md: 'block' }}>
             Reproducible image-model evals
           </Text>

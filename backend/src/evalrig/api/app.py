@@ -18,7 +18,7 @@ def create_app(
     settings = settings or Settings()
     provider = image_provider or OpenRouterProvider(settings)
 
-    app = FastAPI(title="image-eval-rig")
+    app = FastAPI(title="LensBench")
     app.state.settings = settings
     app.state.image_provider = provider
     app.include_router(health.router, prefix="/api")

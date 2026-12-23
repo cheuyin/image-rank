@@ -1,4 +1,4 @@
-# image-eval-rig
+# LensBench
 
 Reproducible evaluation rig for image-generation models: same prompts across
 models/providers, blind human rating, statistical ranking (Bradley–Terry/Elo).

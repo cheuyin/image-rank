@@ -1,1 +1,1 @@
-"""image-eval-rig backend package."""
+"""LensBench backend package."""

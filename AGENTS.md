@@ -1,4 +1,4 @@
-# AGENTS.md — image-eval-rig
+# AGENTS.md — LensBench
 
 ## Project
 
