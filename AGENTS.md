@@ -39,14 +39,35 @@ Rules:
 - Vendor quirks (param support, routing, signed-URL expiry) live **inside the
   adapter**, documented there — nowhere else.
 
-Frontend (`frontend/src/`) mirrors this:
+Frontend (`frontend/src/`) mirrors this. UI framework is **Chakra UI v3**
+(React 19, Vite):
 
 ```
 api/client.ts     # typed fetch wrapper; only place that knows URLs/proxy
 types.ts          # shared API types mirroring backend schemas
-components/       # presentational only; receive data via props
-App.tsx           # container: fetching + state, delegates rendering
+theme.ts          # createSystem theme (semantic tokens; dark-mode aware)
+mock/data.ts      # typed mock fixtures for UI-first work (no backend needed)
+views/            # one screen per file: DashboardView, GenerateView, …
+components/
+  ui/             # CLI-generated Chakra snippets — regenerate, don't hand-edit
+  …               # app components: presentational, data via props
+App.tsx           # shell/container: fetching + view state, delegates rendering
 ```
+
+Chakra rules:
+
+- v3 APIs only: compound components (`Card.Root`, `Field.Root`,
+  `NativeSelect.Root`), semantic tokens (`bg.subtle`, `fg.muted`,
+  `border.subtle`), `colorPalette` (never v2 `colorScheme`/`isDisabled`).
+- Styling via components/ui snippets (Button, Field, …); add new ones with
+  `npx @chakra-ui/cli snippet add <name>`, don't fork them by hand.
+- Agent knowledge sources, in order: the `chakra-ui-builder` skill
+  (`~/.config/opencode/skills/chakra-ui-builder`), the Chakra MCP server
+  (`@chakra-ui/react-mcp`, wired in OpenCode config — props/examples live),
+  then https://chakra-ui.com/docs. Library code calls the REST API directly;
+  MCP is a dev-time aid only, never a runtime dependency.
+- Forms use `Field` (label/helper/error); icon-only buttons get `aria-label`;
+  layouts handle `base` and `md` breakpoints.
 
 ## Python style
 
