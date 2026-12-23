@@ -1,3 +1,5 @@
+import type { Category } from './mock/data'
+
 /** Shared API types — mirror backend/src/evalrig/api/schemas.py. */
 
 export interface HealthResponse {
@@ -15,7 +17,7 @@ export interface ImageModel {
 /** Blind-eval vote values (UI labels live in mock/data.ts VOTE_LABELS). */
 export type Vote = 'A' | 'B' | 'tie' | 'both-bad'
 
-/** One recorded vote for a queue position, with optional reasons + note. */
+/** One recorded vote, keyed by stable pair ID in the session, with optional reasons + note. */
 export interface VoteRecord {
   vote: Vote
   reasons: string[]
@@ -28,12 +30,14 @@ export interface VoteRecord {
  */
 export interface MockGeneration {
   id: string
+  /** Batch/job that produced this snapshot (grouping + bulk rate-blind). */
+  batchId: string
   imageUrl: string
   modelId: string
   modelName: string
   provider: string
   prompt: string
-  category: string
+  category: Category
   aspect: string
   resolution: string
   dimensions: string

@@ -22,6 +22,7 @@ import {
 } from '@chakra-ui/react'
 
 import { Button } from '../components/ui/button'
+import { EmptyState } from '../components/ui/empty-state'
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -32,9 +33,7 @@ import {
 } from '../components/ui/dialog'
 import {
   EVAL_REASONS_BY_VOTE,
-  MOCK_MODELS,
   VOTE_LABELS,
-  mockDimensions,
   mockImageUrl,
   type EvalPair,
 } from '../mock/data'
@@ -44,7 +43,8 @@ import { formatPerImage } from '../utils/format'
 interface Props {
   queue: EvalPair[]
   index: number
-  votes: Record<number, VoteRecord>
+  /** Keyed by stable pair ID — survives queue reordering (N1). */
+  votes: Record<string, VoteRecord>
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
   onClearVote: () => void
@@ -62,7 +62,7 @@ function aspectHeight(aspect: string, width = 800): number {
 export default function BlindEvalView(props: Props) {
   const { queue, index, votes } = props
   const pair = queue[index]
-  const record = votes[index]
+  const record = pair ? votes[pair.id] : undefined
   const vote = record?.vote ?? null
   const reasons = record?.reasons ?? []
   const note = record?.note ?? ''
@@ -77,6 +77,7 @@ export default function BlindEvalView(props: Props) {
   const prevIndex = useRef(index)
   const prevVote = useRef<Vote | null>(null)
   const [zoomSeed, setZoomSeed] = useState<string | null>(null)
+  const [confirmRestart, setConfirmRestart] = useState(false)
   const [announcement, setAnnouncement] = useState('')
 
   // Focus management: new pair → heading; vote cast → Next button (F42).
@@ -90,19 +91,34 @@ export default function BlindEvalView(props: Props) {
 
   useEffect(() => {
     if (vote && prevVote.current !== vote) {
-      nextButtonRef.current?.focus({ preventScroll: true })
+      // Focus Next only on the FIRST vote; corrections announce without stealing focus (N3).
+      if (prevVote.current === null) {
+        nextButtonRef.current?.focus({ preventScroll: true })
+      }
       setAnnouncement(`Vote recorded: ${VOTE_LABELS[vote]}`)
     }
     prevVote.current = vote
   }, [vote])
 
-  // Keyboard shortcuts for the rating loop; ignored while typing (F35).
+  function handleUndo() {
+    props.onClearVote()
+    headingRef.current?.focus({ preventScroll: true })
+    setAnnouncement('Vote cleared')
+  }
+
+  // Keyboard shortcuts for the rating loop; scoped to avoid collisions (N2):
+  // ignored while typing, with modifier chords, behind the zoom dialog, and
+  // Enter/arrows on focused buttons (native activation wins there).
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (zoomSeed !== null) return
       const target = e.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       if (target?.isContentEditable) return
       const key = e.key.toLowerCase()
+      const onButton = target?.tagName === 'BUTTON'
+      if (onButton && (key === 'enter' || key.startsWith('arrow'))) return
       if (key === 'a') props.onVote('A')
       else if (key === 'b') props.onVote('B')
       else if (key === 't') props.onVote('tie')
@@ -110,10 +126,14 @@ export default function BlindEvalView(props: Props) {
       else if (key === 's') props.onSkip()
       else if (key === 'arrowleft' && index > 0) props.onSetIndex(index - 1)
       else if (key === 'enter' && vote && index < total - 1) props.onSetIndex(index + 1)
+      else if (vote && /^[1-6]$/.test(key)) {
+        const option = EVAL_REASONS_BY_VOTE[vote][Number(key) - 1]
+        if (option) props.onToggleReason(option.id)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [index, total, vote, props])
+  }, [index, total, vote, zoomSeed, props])
 
   if (complete) {
     const counts = (['A', 'B', 'tie', 'both-bad'] as Vote[]).map((v) => ({
@@ -141,9 +161,20 @@ export default function BlindEvalView(props: Props) {
                   </Badge>
                 ))}
               </HStack>
-              <Button bg="primarySolid" color="white" size="lg" width="fit-content" onClick={props.onRestart}>
-                Start a new session
-              </Button>
+              {confirmRestart ? (
+                <HStack gap={2} flexWrap="wrap">
+                  <Button bg="primarySolid" color="white" colorPalette="red" size="lg" width="fit-content" onClick={props.onRestart}>
+                    Confirm restart — clears all votes
+                  </Button>
+                  <Button variant="outline" size="lg" onClick={() => setConfirmRestart(false)}>
+                    Keep session
+                  </Button>
+                </HStack>
+              ) : (
+                <Button bg="primarySolid" color="white" size="lg" width="fit-content" onClick={() => setConfirmRestart(true)}>
+                  Start a new session
+                </Button>
+              )}
             </Stack>
           </Card.Body>
         </Card.Root>
@@ -154,8 +185,15 @@ export default function BlindEvalView(props: Props) {
   if (!pair) {
     return (
       <Stack gap={6}>
-        <Heading as="h1" size="2xl">Blind eval</Heading>
-        <Text color="fg.muted">No pairs in queue.</Text>
+        <Heading as="h1" size="2xl" tabIndex={-1}>Blind eval</Heading>
+        <EmptyState
+          title="No pairs in queue"
+          description="Generate images and send them to blind eval, or restart the mock session."
+        >
+          <Button size="sm" bg="primarySolid" color="white" colorPalette="brand" onClick={props.onRestart}>
+            Restart mock session
+          </Button>
+        </EmptyState>
       </Stack>
     )
   }
@@ -208,51 +246,44 @@ export default function BlindEvalView(props: Props) {
         <Card.Body>
           <Stack gap={5}>
             <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={4}>
-              {sides.map((side) => {
-                const meta = MOCK_MODELS.find((m) => m.id.endsWith(side.model))
-                return (
-                  <GridItem key={side.key}>
-                    <Stack gap={2}>
-                      <Box position="relative">
-                        <Image
-                          src={mockImageUrl(side.seed, 800, imgHeight)}
-                          alt={`Image ${side.key}: mock placeholder generation for the prompt above, ${pair.aspect} (real rig attaches recorded captions per generation)`}
-                          width="100%"
-                          aspectRatio={pair.aspect.replace(':', '/')}
-                          objectFit="cover"
-                          rounded="lg"
-                          outline={vote === side.key ? '3px solid' : undefined}
-                          outlineColor="brand.400"
-                          cursor="zoom-in"
-                          onClick={() => setZoomSeed(side.seed)}
-                        />
-                        <Badge position="absolute" top={3} left={3} colorPalette="brand" size="lg" aria-hidden="true">
-                          {side.key}
-                        </Badge>
-                      </Box>
-                      <HStack justify="space-between">
-                        <Text fontSize="sm" fontWeight="medium">
-                          Image {side.key}
-                        </Text>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          aria-label={`Zoom image ${side.key}`}
-                          onClick={() => setZoomSeed(side.seed)}
-                        >
-                          Zoom
-                        </Button>
-                      </HStack>
-                      {vote && (
-                        <Text fontSize="xs" color="fg.muted" fontFamily="mono">
-                          {side.model} · {meta?.provider ?? 'mock provider'} · endpoint pinned (mock) ·{' '}
-                          {mockDimensions(pair.aspect, '2K')} · {meta ? formatPerImage(meta.pricePerImageUsd) : '—'}
-                        </Text>
-                      )}
-                    </Stack>
-                  </GridItem>
-                )
-              })}
+              {sides.map((side) => (
+                <GridItem key={side.key}>
+                  <Stack gap={2}>
+                    <Image
+                      src={mockImageUrl(side.seed, 800, imgHeight)}
+                      alt={`Image ${side.key}: ${pair.aspect} mock placeholder generation (${side.dimensions} at ${side.resolution}, seed ${side.seed}) for prompt "${pair.prompt.slice(0, 60)}…"`}
+                      width="100%"
+                      aspectRatio={pair.aspect.replace(':', '/')}
+                      objectFit="cover"
+                      rounded="lg"
+                      outline={vote === side.key ? '3px solid' : undefined}
+                      outlineColor="brand.400"
+                      cursor="zoom-in"
+                      onClick={() => setZoomSeed(side.seed)}
+                    />
+                    <HStack justify="space-between">
+                      <Text fontSize="sm" fontWeight="medium">
+                        Image {side.key}
+                      </Text>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        aria-label={`Zoom image ${side.key}`}
+                        onClick={() => setZoomSeed(side.seed)}
+                      >
+                        Zoom
+                      </Button>
+                    </HStack>
+                    {vote && (
+                      <Text fontSize="xs" color="fg.muted" fontFamily="mono">
+                        {side.model} · {side.provider} · endpoint pinned (mock) · {side.dimensions} (
+                        {side.resolution}) · seed {side.seed} · {side.runId} · {formatPerImage(side.costUsd)}{' '}
+                        (mock)
+                      </Text>
+                    )}
+                  </Stack>
+                </GridItem>
+              ))}
             </Grid>
             <Text fontSize="xs" color="fg.muted">
               Mock placeholders: both images are stand-ins. In the real rig each carries its recorded
@@ -273,7 +304,7 @@ export default function BlindEvalView(props: Props) {
                     Why? <Text as="span" color="fg.muted">(optional — tap any that apply)</Text>
                   </Text>
                   <HStack gap={2} flexWrap="wrap">
-                    {reasonOptions.map((option) => {
+                    {reasonOptions.map((option, i) => {
                       const selected = reasons.includes(option.id)
                       return (
                         <Button
@@ -287,7 +318,7 @@ export default function BlindEvalView(props: Props) {
                           aria-pressed={selected}
                           onClick={() => props.onToggleReason(option.id)}
                         >
-                          {option.label}
+                          {i + 1}. {option.label}
                         </Button>
                       )
                     })}
@@ -359,7 +390,7 @@ export default function BlindEvalView(props: Props) {
                 </Button>
                 {vote && (
                   <>
-                    <Button variant="ghost" colorPalette="red" onClick={props.onClearVote}>
+                    <Button variant="ghost" colorPalette="red" onClick={handleUndo}>
                       Undo vote
                     </Button>
                     <Button

@@ -5,7 +5,7 @@
  * re-read from the live form.
  */
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   Badge,
   Box,
@@ -49,8 +49,9 @@ interface Props {
   draft: GenerateDraft
   onDraftChange: (patch: Partial<GenerateDraft>) => void
   generations: MockGeneration[]
-  onGenerationsChange: (generations: MockGeneration[]) => void
+  onGenerationsChange: Dispatch<SetStateAction<MockGeneration[]>>
   onRateGeneration: (gen: MockGeneration) => void
+  onRateBatch: (gens: MockGeneration[]) => void
 }
 
 function requestSize(dimensions: string): [number, number] {
@@ -64,7 +65,17 @@ export default function GenerateView(props: Props) {
   const [seedError, setSeedError] = useState<string | null>(null)
   const [pendingPresetId, setPendingPresetId] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Never let a pending mock job write into an unmounted view (N5).
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    },
+    [],
+  )
   const promptRef = useRef<HTMLTextAreaElement>(null)
 
   const activePreset = PROMPT_PRESETS.find((p) => p.id === draft.presetId)
@@ -118,6 +129,7 @@ export default function GenerateView(props: Props) {
     }
     // Snapshot everything now; later edits must not rewrite these cards.
     const snapshot = {
+      batchId: `batch-${Date.now()}`,
       prompt: draft.prompt,
       category: activePreset?.category ?? 'Products',
       aspect: draft.aspect,
@@ -137,6 +149,7 @@ export default function GenerateView(props: Props) {
           const [w, h] = requestSize(snapshot.dimensions)
           fresh.push({
             id: `${model.id}-${Date.now()}-${i}`,
+            batchId: snapshot.batchId,
             imageUrl: mockImageUrl(`${model.id}-${snapshot.prompt.slice(0, 18)}-${i}`, w, h),
             modelId: model.id,
             modelName: model.name,
@@ -152,7 +165,7 @@ export default function GenerateView(props: Props) {
           })
         }
       }
-      props.onGenerationsChange([...fresh, ...generations])
+      props.onGenerationsChange((prev) => [...fresh, ...prev])
       setGenerating(false)
       toaster.create({
         title: 'Mock generation complete',
@@ -170,10 +183,19 @@ export default function GenerateView(props: Props) {
 
   const pendingPreset = pendingPresetId ? PROMPT_PRESETS.find((p) => p.id === pendingPresetId) : undefined
 
+  const batches = useMemo(() => {
+    const grouped = new Map<string, MockGeneration[]>()
+    for (const gen of generations) {
+      const key = gen.batchId ?? 'batch-legacy'
+      grouped.set(key, [...(grouped.get(key) ?? []), gen])
+    }
+    return [...grouped.entries()]
+  }, [generations])
+
   return (
     <Stack gap={6}>
       <Box>
-        <Heading as="h1" size="2xl">Generate</Heading>
+        <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Generate</Heading>
         <Text color="fg.muted">
           Queue a prompt against one or more models. Mock mode: placeholder images, no credits spent.
         </Text>
@@ -188,7 +210,7 @@ export default function GenerateView(props: Props) {
                   <NativeSelectRoot>
                     <NativeSelectField
                       aria-label="Preset prompt"
-                      value={pendingPresetId ?? draft.presetId}
+                      value={draft.presetId}
                       onChange={(e) => handlePresetChange(e.target.value)}
                       items={PROMPT_PRESETS.map((p) => ({
                         value: p.id,
@@ -213,7 +235,7 @@ export default function GenerateView(props: Props) {
                 )}
 
                 {activePreset?.heldOut && !pendingPreset && (
-                  <Box bg="orange.950" borderWidth="1px" borderColor="orange.800" rounded="lg" p={3}>
+                  <Box bg="heldOutBg" borderWidth="1px" borderColor="heldOutBorder" color="heldOutFg" rounded="lg" p={3}>
                     <Text fontSize="sm">
                       <strong>Held-out prompt.</strong> Generation is fine; results are excluded from
                       prompt-tuning comparisons so this set stays an honest test.
@@ -243,9 +265,9 @@ export default function GenerateView(props: Props) {
                 <Field
                   label="Models"
                   helperText={
-                    seedUnsupported.length
+                    (seedUnsupported.length
                       ? `Seed applies only where supported — not used by: ${seedUnsupported.map((m) => m.name).join(', ')}`
-                      : 'Every selected model supports seed'
+                      : 'Every selected model supports seed') + ' Keep at least one model selected.'
                   }
                 >
                   <Stack gap={2}>
@@ -253,6 +275,7 @@ export default function GenerateView(props: Props) {
                       <Checkbox
                         key={model.id}
                         checked={draft.modelIds.includes(model.id)}
+                        disabled={draft.modelIds.includes(model.id) && draft.modelIds.length === 1}
                         onCheckedChange={(e) => toggleModel(model, e.checked === true)}
                         aria-label={`${model.name}, ${formatPerImage(model.pricePerImageUsd)} per image, provider ${model.provider}${model.supportsSeed ? ', supports seed' : ', no seed support'}`}
                       >
@@ -302,6 +325,8 @@ export default function GenerateView(props: Props) {
                     value={draft.seed}
                     disabled={seedCapable.length === 0}
                     min={0}
+                    max={999999}
+                    step={1}
                     onValueChange={(e) => {
                       props.onDraftChange({ seed: e.value })
                       setSeedError(null)
@@ -322,7 +347,7 @@ export default function GenerateView(props: Props) {
 
                 <HStack justify="space-between">
                   <Text color="fg.muted" fontSize="sm">
-                    Estimated {selectedModels.length} model(s) × {count} · ~{estSeconds}s · pinned endpoints
+                    Estimated {selectedModels.length} model(s) × {count} · ~{estSeconds}s · via OpenRouter, pinned endpoint per model (mock)
                   </Text>
                   <Text fontWeight="semibold">{formatMoney(batchCost)}</Text>
                 </HStack>
@@ -367,12 +392,50 @@ export default function GenerateView(props: Props) {
                 <Text color="fg.muted" fontSize="sm">
                   {generations.length} snapshot(s) — editing the form never changes these
                 </Text>
-                <Button size="xs" variant="ghost" colorPalette="red" onClick={() => props.onGenerationsChange([])}>
-                  Clear all
-                </Button>
+                {confirmClear ? (
+                  <HStack gap={2}>
+                    <Button
+                      size="xs"
+                      colorPalette="red"
+                      variant="solid"
+                      onClick={() => {
+                        props.onGenerationsChange(() => [])
+                        setConfirmClear(false)
+                      }}
+                    >
+                      Confirm clear all
+                    </Button>
+                    <Button size="xs" variant="outline" onClick={() => setConfirmClear(false)}>
+                      Keep
+                    </Button>
+                  </HStack>
+                ) : (
+                  <Button size="xs" variant="ghost" colorPalette="red" onClick={() => setConfirmClear(true)}>
+                    Clear all
+                  </Button>
+                )}
               </HStack>
-              <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
-                {generations.map((gen) => (
+              {batches.map(([batchId, batchGens]) => (
+                <Stack key={batchId} gap={3}>
+                  <HStack justify="space-between" flexWrap="wrap" gap={2}>
+                    <Text fontSize="sm" minWidth={0}>
+                      <Text as="span" fontWeight="medium" lineClamp={1}>{batchGens[0]?.prompt}</Text>{' '}
+                      <Text as="span" color="fg.muted">
+                        · {batchGens[0]?.resolution} · {batchGens[0]?.aspect} · {batchGens.length} image(s)
+                      </Text>
+                    </Text>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      colorPalette="brand"
+                      aria-label={`Send all ${batchGens.length} generations in this batch to blind eval`}
+                      onClick={() => props.onRateBatch(batchGens)}
+                    >
+                      <LuEye aria-hidden="true" /> Rate all blind
+                    </Button>
+                  </HStack>
+                  <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
+                    {batchGens.map((gen) => (
                   <Card.Root key={gen.id} overflow="hidden">
                     <Image
                       src={gen.imageUrl}
@@ -402,10 +465,10 @@ export default function GenerateView(props: Props) {
                           <Button
                             size="xs"
                             variant="outline"
-                            aria-label={`Download generation from ${gen.modelName}`}
+                            aria-label={`Open generation from ${gen.modelName} in a new tab`}
                             onClick={() => window.open(gen.imageUrl, '_blank', 'noopener')}
                           >
-                            <LuDownload aria-hidden="true" /> Download
+                            <LuDownload aria-hidden="true" /> Open image
                           </Button>
                           <Button
                             size="xs"
@@ -417,23 +480,38 @@ export default function GenerateView(props: Props) {
                           >
                             <LuEye aria-hidden="true" /> Rate blind
                           </Button>
-                          <IconButton
-                            size="xs"
-                            variant="ghost"
-                            colorPalette="red"
-                            aria-label={`Delete generation from ${gen.modelName}`}
-                            onClick={() =>
-                              props.onGenerationsChange(generations.filter((g) => g.id !== gen.id))
-                            }
-                          >
-                            <LuTrash2 aria-hidden="true" />
-                          </IconButton>
+                          {confirmDeleteId === gen.id ? (
+                            <Button
+                              size="xs"
+                              colorPalette="red"
+                              variant="solid"
+                              aria-label={`Confirm delete generation from ${gen.modelName}`}
+                              onClick={() => {
+                                props.onGenerationsChange((prev) => prev.filter((g) => g.id !== gen.id))
+                                setConfirmDeleteId(null)
+                              }}
+                            >
+                              Confirm delete
+                            </Button>
+                          ) : (
+                            <IconButton
+                              size="xs"
+                              variant="ghost"
+                              colorPalette="red"
+                              aria-label={`Delete generation from ${gen.modelName}`}
+                              onClick={() => setConfirmDeleteId(gen.id)}
+                            >
+                              <LuTrash2 aria-hidden="true" />
+                            </IconButton>
+                          )}
                         </HStack>
                       </Stack>
                     </Card.Body>
                   </Card.Root>
-                ))}
-              </SimpleGrid>
+                    ))}
+                  </SimpleGrid>
+                </Stack>
+              ))}
             </Stack>
           )}
         </GridItem>

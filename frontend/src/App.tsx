@@ -5,20 +5,23 @@
  * sessionStorage; views are controlled and presentational.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Box, Flex, HStack, IconButton, Stack, Text } from '@chakra-ui/react'
 import { LuEye, LuLayoutGrid, LuListChecks, LuRotateCw, LuSparkles, LuTrophy } from 'react-icons/lu'
 
 import { getHealth } from './api/client'
 import { Button } from './components/ui/button'
 import { ColorModeButton, useColorMode } from './components/ui/color-mode'
+import { toaster } from './components/ui/toaster'
 import {
   EVAL_REASONS_BY_VOTE,
   MOCK_MODELS,
   PROMPT_PRESETS,
   buildMockEvalQueue,
+  mockResolutionCostMultiplier,
   type BankPrompt,
   type EvalPair,
+  type PairSide,
 } from './mock/data'
 import type { GenerateDraft, MockGeneration, Vote, VoteRecord } from './types'
 import BlindEvalView from './views/BlindEvalView'
@@ -38,7 +41,8 @@ const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuLayoutGrid }[] = [
 ]
 
 const DRAFT_KEY = 'evalrig:generate-draft-v1'
-const EVAL_KEY = 'evalrig:eval-session-v1'
+// v2: votes keyed by stable pair ID, not queue position (N1)
+const EVAL_KEY = 'evalrig:eval-session-v2'
 
 const DEFAULT_DRAFT: GenerateDraft = {
   presetId: PROMPT_PRESETS[0].id,
@@ -67,7 +71,32 @@ function loadJson<T>(key: string, fallback: () => T): T {
 interface EvalSession {
   queue: EvalPair[]
   index: number
-  votes: Record<number, VoteRecord>
+  /** Keyed by stable pair ID — survives skip/prepend reordering (N1). */
+  votes: Record<string, VoteRecord>
+}
+
+function rivalSide(gen: MockGeneration, rival: (typeof MOCK_MODELS)[number]): PairSide {
+  return {
+    model: rival.id,
+    seed: `${gen.id}-rival`,
+    provider: rival.provider,
+    costUsd: rival.pricePerImageUsd * mockResolutionCostMultiplier(gen.resolution),
+    dimensions: gen.dimensions,
+    resolution: gen.resolution,
+    runId: 'run_mock_rival',
+  }
+}
+
+function generationSide(gen: MockGeneration): PairSide {
+  return {
+    model: gen.modelId,
+    seed: gen.seedUsed !== null ? String(gen.seedUsed) : gen.id,
+    provider: gen.provider,
+    costUsd: gen.costUsd,
+    dimensions: gen.dimensions,
+    resolution: gen.resolution,
+    runId: gen.batchId,
+  }
 }
 
 export default function App() {
@@ -142,17 +171,67 @@ export default function App() {
     (gen: MockGeneration) => {
       const rival = MOCK_MODELS.find((m) => m.id !== gen.modelId) ?? MOCK_MODELS[0]
       const pair: EvalPair = {
+        id: `rate-${gen.id}`,
         prompt: gen.prompt,
         category: gen.category,
         aspect: gen.aspect,
-        a: { model: gen.modelId, seed: gen.id },
-        b: { model: rival.id, seed: `${gen.id}-rival` },
+        a: generationSide(gen),
+        b: rivalSide(gen, rival),
       }
       setEvalSession((prev) => ({ ...prev, queue: [pair, ...prev.queue], index: 0 }))
+      toaster.create({
+        title: 'Blind pair created',
+        description: `Paired against ${rival.name} (mock rival) — identity stays hidden until you vote.`,
+        type: 'success',
+      })
       navigate('eval')
     },
     [navigate],
   )
+
+  const rateBatch = useCallback(
+    (gens: MockGeneration[]) => {
+      const pairs = gens.map((gen, i) => {
+        const rivals = MOCK_MODELS.filter((m) => m.id !== gen.modelId)
+        const rival = rivals[i % rivals.length] ?? MOCK_MODELS[0]
+        return {
+          id: `rate-${gen.id}`,
+          prompt: gen.prompt,
+          category: gen.category,
+          aspect: gen.aspect,
+          a: generationSide(gen),
+          b: rivalSide(gen, rival),
+        } satisfies EvalPair
+      })
+      setEvalSession((prev) => ({ ...prev, queue: [...pairs, ...prev.queue], index: 0 }))
+      toaster.create({
+        title: `${pairs.length} blind pair(s) queued`,
+        description: 'Each generation paired against a different rival (mock).',
+        type: 'success',
+      })
+      navigate('eval')
+    },
+    [navigate],
+  )
+
+  /** Per-model session W/L from pair-ID-keyed votes (F58: Elo can move). */
+  const voteStats = useMemo(() => {
+    const stats: Record<string, { wins: number; losses: number; delta: number }> = {}
+    const keyOf = (slug: string) => MOCK_MODELS.find((m) => m.id === slug || m.id.endsWith(`/${slug}`))?.id ?? slug
+    for (const pair of evalSession.queue) {
+      const rec = evalSession.votes[pair.id]
+      if (!rec || rec.vote === 'tie' || rec.vote === 'both-bad') continue
+      const winner = keyOf(rec.vote === 'A' ? pair.a.model : pair.b.model)
+      const loser = keyOf(rec.vote === 'A' ? pair.b.model : pair.a.model)
+      stats[winner] ??= { wins: 0, losses: 0, delta: 0 }
+      stats[loser] ??= { wins: 0, losses: 0, delta: 0 }
+      stats[winner].wins += 1
+      stats[winner].delta += 8
+      stats[loser].losses += 1
+      stats[loser].delta -= 8
+    }
+    return stats
+  }, [evalSession])
 
   const viewLabel = NAV_ITEMS.find((i) => i.id === view)?.label ?? 'Dashboard'
 
@@ -204,7 +283,17 @@ export default function App() {
               <Badge colorPalette="orange" variant="subtle" display={{ base: 'none', md: 'inline-flex' }}>
                 Mock data
               </Badge>
+              <Badge colorPalette="orange" variant="subtle" display={{ base: 'inline-flex', md: 'none' }} fontSize="10px">
+                Mock
+              </Badge>
               <Text srOnly>Data shown is mock fixture data</Text>
+              <Text srOnly aria-live="polite">
+                {backendOnline === null
+                  ? 'Checking backend connection'
+                  : backendOnline
+                    ? 'Backend online'
+                    : 'Backend offline. Mock fixtures still shown.'}
+              </Text>
               <Box
                 boxSize="10px"
                 rounded="full"
@@ -225,6 +314,11 @@ export default function App() {
                 </IconButton>
               )}
             </HStack>
+            {backendOnline === false && (
+              <Text fontSize="xs" color="fg.muted" display={{ base: 'none', md: 'block' }}>
+                Mock fixtures still shown — use Retry or start the backend (port 8000, or 8011 while occupied).
+              </Text>
+            )}
             <HStack>
               <ColorModeButton
                 aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -244,7 +338,11 @@ export default function App() {
         </Text>
         <Box maxWidth="1200px" mx="auto">
           {view === 'dashboard' && (
-            <DashboardView pendingCount={pendingCount} onContinueRating={() => navigate('eval')} />
+            <DashboardView
+              pendingCount={pendingCount}
+              onContinueRating={() => navigate('eval')}
+              onOpenLeaderboard={() => navigate('leaderboard')}
+            />
           )}
           {view === 'generate' && (
             <GenerateView
@@ -253,6 +351,7 @@ export default function App() {
               generations={generations}
               onGenerationsChange={setGenerations}
               onRateGeneration={rateGeneration}
+              onRateBatch={rateBatch}
             />
           )}
           {view === 'eval' && (
@@ -262,42 +361,51 @@ export default function App() {
               votes={evalSession.votes}
               onSetIndex={(index) => setEvalSession((prev) => ({ ...prev, index }))}
               onVote={(vote: Vote) =>
-                setEvalSession((prev) => ({
-                  ...prev,
-                  votes: {
-                    ...prev.votes,
-                    [prev.index]: {
-                      vote,
-                      reasons: (prev.votes[prev.index]?.reasons ?? []).filter((id) =>
-                        EVAL_REASONS_BY_VOTE[vote].some((o) => o.id === id),
-                      ),
-                      note: prev.votes[prev.index]?.note ?? '',
+                setEvalSession((prev) => {
+                  const pairId = prev.queue[prev.index]?.id
+                  if (!pairId) return prev
+                  const existing = prev.votes[pairId]
+                  return {
+                    ...prev,
+                    votes: {
+                      ...prev.votes,
+                      [pairId]: {
+                        vote,
+                        reasons: (existing?.reasons ?? []).filter((id) =>
+                          EVAL_REASONS_BY_VOTE[vote].some((o) => o.id === id),
+                        ),
+                        note: existing?.note ?? '',
+                      },
                     },
-                  },
-                }))
+                  }
+                })
               }
               onClearVote={() =>
                 setEvalSession((prev) => {
+                  const pairId = prev.queue[prev.index]?.id
+                  if (!pairId) return prev
                   const votes = { ...prev.votes }
-                  delete votes[prev.index]
+                  delete votes[pairId]
                   return { ...prev, votes }
                 })
               }
               onToggleReason={(id) =>
                 setEvalSession((prev) => {
-                  const rec = prev.votes[prev.index]
-                  if (!rec) return prev
+                  const pairId = prev.queue[prev.index]?.id
+                  const rec = pairId ? prev.votes[pairId] : undefined
+                  if (!pairId || !rec) return prev
                   const reasons = rec.reasons.includes(id)
                     ? rec.reasons.filter((r) => r !== id)
                     : [...rec.reasons, id]
-                  return { ...prev, votes: { ...prev.votes, [prev.index]: { ...rec, reasons } } }
+                  return { ...prev, votes: { ...prev.votes, [pairId]: { ...rec, reasons } } }
                 })
               }
               onNoteChange={(note) =>
                 setEvalSession((prev) => {
-                  const rec = prev.votes[prev.index]
-                  if (!rec) return prev
-                  return { ...prev, votes: { ...prev.votes, [prev.index]: { ...rec, note } } }
+                  const pairId = prev.queue[prev.index]?.id
+                  const rec = pairId ? prev.votes[pairId] : undefined
+                  if (!pairId || !rec) return prev
+                  return { ...prev, votes: { ...prev.votes, [pairId]: { ...rec, note } } }
                 })
               }
               onSkip={() =>
@@ -324,6 +432,7 @@ export default function App() {
           )}
           {view === 'leaderboard' && (
             <LeaderboardView
+              voteStats={voteStats}
               onUseInGenerate={(modelId) => {
                 patchDraft({ modelIds: [modelId] })
                 navigate('generate')

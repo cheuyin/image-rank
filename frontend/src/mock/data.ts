@@ -20,7 +20,7 @@ export interface MockModel {
 export interface PromptPreset {
   id: string
   label: string
-  category: string
+  category: Category
   prompt: string
 }
 
@@ -28,7 +28,7 @@ export interface LeaderboardEntry extends MockModel {
   elo: number
   winRate: number
   ratedImages: number
-  categoryWinRates: Record<string, number>
+  categoryWinRates: Partial<Record<Category, number>>
 }
 
 export interface RecentRun {
@@ -41,12 +41,25 @@ export interface RecentRun {
   error?: string
 }
 
+/** One side of a blind pair, carrying its frozen generation snapshot (N9). */
+export interface PairSide {
+  model: string
+  seed: string
+  provider: string
+  costUsd: number
+  dimensions: string
+  resolution: string
+  runId: string
+}
+
 export interface EvalPair {
+  /** Stable identity — votes key by this, never by queue position (N1). */
+  id: string
   prompt: string
-  category: string
+  category: Category
   aspect: string
-  a: { model: string; seed: string }
-  b: { model: string; seed: string }
+  a: PairSide
+  b: PairSide
 }
 
 export function mockImageUrl(seed: string, width = 800, height = 520): string {
@@ -258,7 +271,7 @@ export const RECENT_RUNS: RecentRun[] = [
 ]
 
 export interface CategoryWinRate {
-  category: string
+  category: Category
   leader: string
   winRate: number
   runnerUp: string
@@ -276,36 +289,40 @@ export const CATEGORY_WIN_RATES: CategoryWinRate[] = [
 
 export const EVAL_PAIRS: EvalPair[] = [
   {
+    id: 'pair-p1',
     prompt:
       'Editorial portrait of a fisherwoman in her 60s, golden-hour harbour light, weathered hands mending a net, shallow depth of field, photorealistic',
     category: 'Portraits',
     aspect: '4:3',
-    a: { model: 'gpt-image-2', seed: 'eval-p1-a' },
-    b: { model: 'flux.2-pro', seed: 'eval-p1-b' },
+    a: { model: 'gpt-image-2', seed: 'eval-p1-a', provider: 'OpenAI', costUsd: 0.13, dimensions: '1728×1296', resolution: '2K', runId: 'run_mock_p1a' },
+    b: { model: 'flux.2-pro', seed: 'eval-p1-b', provider: 'Black Forest Labs', costUsd: 0.05, dimensions: '1728×1296', resolution: '2K', runId: 'run_mock_p1b' },
   },
   {
+    id: 'pair-p2',
     prompt:
       'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections',
     category: 'Text rendering',
     aspect: '16:9',
-    a: { model: 'seedream-4.5', seed: 'eval-p2-a' },
-    b: { model: 'gpt-image-2', seed: 'eval-p2-b' },
+    a: { model: 'seedream-4.5', seed: 'eval-p2-a', provider: 'ByteDance', costUsd: 0.046, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2a' },
+    b: { model: 'gpt-image-2', seed: 'eval-p2-b', provider: 'OpenAI', costUsd: 0.13, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2b' },
   },
   {
+    id: 'pair-p3',
     prompt:
       'Wide alpine landscape at dawn, Moraine Lake turquoise water, snow-capped peaks with alpenglow, pine forest foreground, crisp air, photorealistic',
     category: 'Landscapes',
     aspect: '16:9',
-    a: { model: 'flux.2-pro', seed: 'eval-p3-a' },
-    b: { model: 'gemini-3-pro-image', seed: 'eval-p3-b' },
+    a: { model: 'flux.2-pro', seed: 'eval-p3-a', provider: 'Black Forest Labs', costUsd: 0.05, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p3a' },
+    b: { model: 'gemini-3-pro-image', seed: 'eval-p3-b', provider: 'Google', costUsd: 0.09, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p3b' },
   },
   {
+    id: 'pair-p4',
     prompt:
       'Minimal product flat lay of a matte-black chronograph watch on slate, soft directional light, subtle shadow, studio photography',
     category: 'Products',
     aspect: '1:1',
-    a: { model: 'qwen-image-3-pro', seed: 'eval-p4-a' },
-    b: { model: 'recraft-v4.1-flash', seed: 'eval-p4-b' },
+    a: { model: 'qwen-image-3-pro', seed: 'eval-p4-a', provider: 'Qwen', costUsd: 0.04, dimensions: '1536×1536', resolution: '2K', runId: 'run_mock_p4a' },
+    b: { model: 'recraft-v4.1-flash', seed: 'eval-p4-b', provider: 'Recraft', costUsd: 0.04, dimensions: '1536×1536', resolution: '2K', runId: 'run_mock_p4b' },
   },
 ]
 
@@ -390,7 +407,8 @@ export function buildMockEvalQueue(): EvalPair[] {
   return Array.from({ length: EVAL_QUEUE_TOTAL }, (_, i) => {
     const base = EVAL_PAIRS[i % EVAL_PAIRS.length]
     const cycle = Math.floor(i / EVAL_PAIRS.length)
-    return cycle % 2 === 1 ? { ...base, a: base.b, b: base.a } : base
+    const swapped = cycle % 2 === 1 ? { ...base, a: base.b, b: base.a } : base
+    return { ...swapped, id: `${base.id}#${i}` }
   })
 }
 
