@@ -48,16 +48,31 @@ Confirmed today:
   real OpenRouter catalog; provider capabilities (e.g. seed support) are
   discovered per endpoint, never assumed.
 - OpenRouter generation adapter implemented and unit-tested offline
-  (mock transport; no spend in tests). HTTP route for generation not yet wired.
-- Frontend mockup: Dashboard, Generate, Blind Eval, Leaderboard views over
-  typed mock fixtures; Blind Eval vote + optional reason chips; backend
-  health shown live in the shell.
+  (mock transport; no spend in tests). `POST /api/runs` executes runs with
+  pinned endpoints in the background; generations persist with provenance
+  (provider, generation id, cost, latency, actual dimensions) and image
+  bytes stored by content hash, served at `GET /api/images/{filename}`.
+- Prompt bank persisted: seeded idempotently from the versioned
+  `backend/prompts.jsonl` (dev + held-out), served at `GET /api/prompts`.
+- Blind eval persisted: cross-model pairs from a run's generations
+  (`POST /api/eval/pairs`, `.../from-run`), served blind with no model
+  identity until a vote (`POST /api/eval/pairs/{id}/votes`) reveals it.
+  Votes carry optional reason codes and a note.
+- Statistics: per-category Bradley–Terry strengths and win rates from
+  decided votes at `GET /api/leaderboard` (ties count half; both-bad
+  counts as rated without moving strengths). Dashboard and Leaderboard
+  views render these plus recent runs from `GET /api/runs`.
+- Frontend: Dashboard, Generate, Prompts, Blind Eval, and Leaderboard
+  views over the real API; typed mock fixtures remain only as the offline
+  fallback for the model catalog and prompt bank. Backend health shown
+  live in the shell.
 - Conventions in AGENTS.md: layered backend (core → providers → api),
   Chakra v3 frontend, Conventional Commits in logical chunks.
 
-Explicitly not built yet (do not present as fact): prompt-bank persistence,
-generation storage, vote persistence, statistics/Elo computation, accounts or
-multi-rater support.
+Explicitly not built yet (do not present as fact): accounts or multi-rater
+support. No live-provider generation has been run through the rig yet
+(only mock-transport tests and live model discovery), so end-to-end live
+behavior is unverified until a first real run is made.
 
 Constraints: OpenRouter is the first provider behind a vendor-neutral
 interface; new vendors are new adapters. Default backend port 8000 (8011 in
@@ -75,8 +90,11 @@ beyond the existing Chakra v3 dark-default theme.
   backend tests (provider adapter + API, offline), frontend build.
 - Live discovery: 70 OpenRouter image models enumerated through the backend
   during setup; model-level seed support varies (discovered, not assumed).
-- Absences: no real generations, votes, or prompt-bank file yet: any
-  rankings shown in the UI are mock fixtures and must not be cited as results.
+- Backend test suite covers provider adapter, generation runs, eval
+  pairs/votes, and statistics with a fake provider (no spend in tests).
+- Absences: no live generation or vote has been recorded yet, so the
+  leaderboard is empty until the first real run is blind-rated; do not
+  cite empty or fixture-derived figures as results.
 
 ## Product Principles
 
