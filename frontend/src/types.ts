@@ -10,7 +10,6 @@ export interface HealthResponse {
 export interface ImageModel {
   id: string
   name: string
-  supports_seed: boolean
   input_modalities: string[]
 }
 
@@ -43,7 +42,6 @@ export interface MockGeneration {
   dimensions: string
   costUsd: number
   latencySeconds: number
-  seedUsed: number | null
 }
 
 /** Backend generation-run DTOs: mirror backend api/schemas.py. */
@@ -54,7 +52,6 @@ export interface RunCreatePayload {
   category?: string | null
   aspect_ratio: string
   resolution: string
-  seed?: number | null
   count: number
   model_slugs: string[]
 }
@@ -67,7 +64,6 @@ export interface RunResponse {
   category: string
   aspect_ratio: string
   resolution: string
-  seed: number | null
   count: number
   model_slugs: string[]
   total_cost_usd: number
@@ -87,7 +83,6 @@ export interface GenerationResponse {
   resolution: string | null
   width: number | null
   height: number | null
-  seed_used: number | null
   media_type: string | null
   cost_usd: number
   latency_ms: number | null
@@ -102,6 +97,5 @@ export interface GenerateDraft {
   modelIds: string[]
   aspect: string
   resolution: string
-  seed: string
   count: string
 }

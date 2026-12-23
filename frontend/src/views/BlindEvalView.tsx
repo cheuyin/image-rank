@@ -76,7 +76,7 @@ export default function BlindEvalView(props: Props) {
   const nextButtonRef = useRef<HTMLButtonElement>(null)
   const prevIndex = useRef(index)
   const prevVote = useRef<Vote | null>(null)
-  const [zoomSeed, setZoomSeed] = useState<string | null>(null)
+  const [zoomImageSeed, setZoomSeed] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
 
   // Focus management: new pair → heading; first vote → Next button (N3).
@@ -110,7 +110,7 @@ export default function BlindEvalView(props: Props) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (zoomSeed !== null) return
+      if (zoomImageSeed !== null) return
       const target = e.target as HTMLElement | null
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       if (target?.isContentEditable) return
@@ -130,7 +130,7 @@ export default function BlindEvalView(props: Props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [index, total, vote, zoomSeed, props])
+  }, [index, total, vote, zoomImageSeed, props])
 
   if (complete) {
     const counts = (Object.keys(VOTE_LABELS) as Vote[]).reduce(
@@ -258,16 +258,16 @@ export default function BlindEvalView(props: Props) {
         </Card.Body>
       </Card.Root>
 
-      <DialogRoot open={zoomSeed !== null} onOpenChange={(e) => !e.open && setZoomSeed(null)}>
+      <DialogRoot open={zoomImageSeed !== null} onOpenChange={(e) => !e.open && setZoomSeed(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Pair image {zoomSeed === pair.a.seed ? 'A' : 'B'} (mock placeholder)</DialogTitle>
+            <DialogTitle>Pair image {zoomImageSeed === pair.a.imageSeed ? 'A' : 'B'} (mock placeholder)</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            {zoomSeed && (
+            {zoomImageSeed && (
               <Image
-                src={mockImageUrl(zoomSeed, 1200, aspectHeight(pair.aspect, 1200))}
-                alt={`Zoomed Image ${zoomSeed === pair.a.seed ? 'A' : 'B'} placeholder for: ${pair.prompt.slice(0, 80)}`}
+                src={mockImageUrl(zoomImageSeed, 1200, aspectHeight(pair.aspect, 1200))}
+                alt={`Zoomed Image ${zoomImageSeed === pair.a.imageSeed ? 'A' : 'B'} placeholder for: ${pair.prompt.slice(0, 80)}`}
                 width="100%"
                 rounded="lg"
               />

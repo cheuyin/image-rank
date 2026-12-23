@@ -33,7 +33,7 @@ const config = defineConfig({
       colors: {
         /* Solid primary surfaces: white text on brand.600 measures 3.7:1
            (detector F59); 700 passes WCAG AA in both color modes. Palette
-           roles: brand=primary, green/blue/red=status, purple=seed, orange=mock. */
+           roles: brand=primary, green/blue/red=status, orange=mock. */
         primarySolid: {
           value: { base: '{colors.brand.700}', _dark: '{colors.brand.700}' },
         },

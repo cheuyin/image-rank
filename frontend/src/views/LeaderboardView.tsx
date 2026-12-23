@@ -162,18 +162,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                     <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
                       {sortButton('latency', 'Latency')}
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader>
-                      <Tooltip content="Seed supported by this model's endpoints (discovered live in the real rig).">
-                        <Text
-                          as="span"
-                          tabIndex={0}
-                          aria-label="Seed supported by this model's endpoints (discovered live in the real rig)."
-                        >
-                          Seed
-                        </Text>
-                      </Tooltip>
-                    </Table.ColumnHeader>
-                    <Table.ColumnHeader aria-label="Actions" />
+<Table.ColumnHeader aria-label="Actions" />
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
@@ -211,7 +200,6 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                           <Table.Cell textAlign="end" color="fg.muted" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{n}</Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">{formatPerImage(entry.pricePerImageUsd)}</Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{formatLatency(entry.latencySeconds)}</Table.Cell>
-                          <Table.Cell>{entry.supportsSeed ? 'Yes' : '-'}</Table.Cell>
                           <Table.Cell whiteSpace="nowrap">
                             <HStack gap={2}>
                               <Button size="xs" variant="outline" colorPalette="brand" onClick={() => onUseInGenerate(entry.id)}>
@@ -231,10 +219,10 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                         </Table.Row>
                         {expanded && (
                           <Table.Row key={`${entry.id}-detail`}>
-                            <Table.Cell colSpan={9}>
+                            <Table.Cell colSpan={8}>
                               <Text fontSize="sm" color="fg.muted">
                                 {entry.provider} · {formatPerImage(entry.pricePerImageUsd)}/img · ~{formatLatency(entry.latencySeconds)} ·{' '}
-                                seed {entry.supportsSeed ? 'supported' : 'not supported'} · {entry.ratedImages} images rated overall (mock)
+                                {entry.ratedImages} images rated overall (mock)
                               </Text>
                               <HStack gap={2} mt={2} flexWrap="wrap">
                                 {CATEGORIES.map((c) => (

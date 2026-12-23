@@ -5,7 +5,6 @@ export interface MockModel {
   name: string
   provider: string
   pricePerImageUsd: number
-  supportsSeed: boolean
   latencySeconds: number
 }
 export interface LeaderboardEntry extends MockModel {
@@ -33,7 +32,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'GPT Image 2',
     provider: 'OpenAI',
     pricePerImageUsd: 0.13,
-    supportsSeed: false,
     latencySeconds: 42,
     elo: 1418,
     winRate: 68,
@@ -45,7 +43,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'Nano Banana Pro',
     provider: 'Google',
     pricePerImageUsd: 0.09,
-    supportsSeed: false,
     latencySeconds: 18,
     elo: 1389,
     winRate: 64,
@@ -57,7 +54,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'FLUX.2 Pro',
     provider: 'Black Forest Labs',
     pricePerImageUsd: 0.05,
-    supportsSeed: true,
     latencySeconds: 11,
     elo: 1341,
     winRate: 59,
@@ -69,7 +65,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'Seedream 4.5',
     provider: 'ByteDance',
     pricePerImageUsd: 0.046,
-    supportsSeed: true,
     latencySeconds: 9,
     elo: 1302,
     winRate: 56,
@@ -81,7 +76,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'Qwen Image 3 Pro',
     provider: 'Qwen',
     pricePerImageUsd: 0.04,
-    supportsSeed: true,
     latencySeconds: 8,
     elo: 1267,
     winRate: 53,
@@ -93,7 +87,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'Recraft V4.1 Flash',
     provider: 'Recraft',
     pricePerImageUsd: 0.04,
-    supportsSeed: false,
     latencySeconds: 6,
     elo: 1219,
     winRate: 49,
@@ -105,7 +98,6 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
     name: 'Grok Imagine 2.0',
     provider: 'xAI',
     pricePerImageUsd: 0.06,
-    supportsSeed: false,
     latencySeconds: 14,
     elo: 1184,
     winRate: 46,

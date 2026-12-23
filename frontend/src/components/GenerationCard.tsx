@@ -39,8 +39,7 @@ export default function GenerationCard({ gen, onRate, onDelete }: Props) {
             <Text>provider · {gen.provider} (pinned, mock)</Text>
             <Text>size · {gen.dimensions} ({gen.resolution}, {gen.aspect})</Text>
             <Text>latency · ~{gen.latencySeconds}s (est.)</Text>
-            <Text>seed · {gen.seedUsed === null ? 'none sent' : gen.seedUsed}</Text>
-          </Stack>
+            </Stack>
           <HStack gap={2} flexWrap="wrap">
             <Badge colorPalette="brand" variant="subtle">{gen.category}</Badge>
           </HStack>

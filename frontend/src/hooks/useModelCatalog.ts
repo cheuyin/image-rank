@@ -31,20 +31,16 @@ export function useModelCatalog(): { models: ChecklistModel[]; live: boolean } {
         return {
           id: m.id,
           name: known?.name ?? m.name,
-          supportsSeed: m.supports_seed,
           detail: known
-            ? `${known.provider} · ${known.latencySeconds}s · seed ${m.supports_seed ? 'yes' : 'no'}`
-            : m.supports_seed
-              ? 'seed supported'
-              : 'no seed',
+            ? `${known.provider} · ${known.latencySeconds}s`
+            : 'via OpenRouter',
         }
       })
     }
     return MOCK_MODELS.map((m) => ({
       id: m.id,
       name: m.name,
-      supportsSeed: m.supportsSeed,
-      detail: `${m.provider} · ${m.latencySeconds}s · seed ${m.supportsSeed ? 'yes' : 'no'}`,
+      detail: `${m.provider} · ${m.latencySeconds}s`,
     }))
   }, [liveModels])
 

@@ -14,7 +14,6 @@ const DEFAULT_DRAFT: GenerateDraft = {
   modelIds: [MOCK_MODELS[0].id],
   aspect: '16:9',
   resolution: '2K',
-  seed: '42',
   count: '2',
 }
 

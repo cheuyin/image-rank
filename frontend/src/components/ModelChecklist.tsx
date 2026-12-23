@@ -7,7 +7,6 @@ import { Checkbox } from './ui/checkbox'
 export interface ChecklistModel {
   id: string
   name: string
-  supportsSeed: boolean
   detail: string
 }
 

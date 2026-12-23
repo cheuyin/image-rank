@@ -19,6 +19,5 @@ export function mapApiGeneration(gen: GenerationResponse): MockGeneration {
     dimensions: gen.width && gen.height ? `${gen.width}×${gen.height}` : 'unknown',
     costUsd: gen.cost_usd,
     latencySeconds: gen.latency_ms ? Math.round(gen.latency_ms / 1000) : 0,
-    seedUsed: gen.seed_used,
   }
 }

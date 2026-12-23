@@ -18,7 +18,6 @@ import {
 
 import { createRun, listGenerations } from '../api/client'
 import GenerationResults from '../components/GenerationResults'
-import SeedField from '../components/SeedField'
 import SizeFields from '../components/SizeFields'
 import ModelChecklist from '../components/ModelChecklist'
 import PresetPromptFields from '../components/PresetPromptFields'
@@ -50,7 +49,6 @@ interface Props {
 export default function GenerateView(props: Props) {
   const { draft, generations, onGenerationsChange } = props
   const [promptError, setPromptError] = useState<string | null>(null)
-  const [seedError, setSeedError] = useState<string | null>(null)
   const [pendingPresetId, setPendingPresetId] = useState<string | null>(null)
   const { models: checklistModels } = useModelCatalog()
   const promptRef = useRef<HTMLTextAreaElement>(null)
@@ -76,14 +74,11 @@ export default function GenerateView(props: Props) {
   const activePreset = PROMPT_PRESETS.find((p) => p.id === draft.presetId)
   const promptDirty = activePreset ? draft.prompt !== activePreset.prompt : false
   const selectedModels = checklistModels.filter((m) => draft.modelIds.includes(m.id))
-  const seedCapable = selectedModels.filter((m) => m.supportsSeed)
-  const seedUnsupported = selectedModels.filter((m) => !m.supportsSeed)
   const priceOf = (id: string) => MOCK_MODELS.find((m) => m.id === id)?.pricePerImageUsd
   const resMult = mockResolutionCostMultiplier(draft.resolution)
   const count = Number(draft.count) || 1
   const allPriced = selectedModels.length > 0 && selectedModels.every((m) => priceOf(m.id) !== undefined)
   const batchCost = selectedModels.reduce((sum, m) => sum + (priceOf(m.id) ?? 0) * resMult, 0) * count
-  const seedNumber = draft.seed.trim() === '' ? null : Number(draft.seed)
   const pendingPreset = pendingPresetId ? PROMPT_PRESETS.find((p) => p.id === pendingPresetId) : undefined
   const dimensions = mockDimensions(draft.aspect, draft.resolution)
 
@@ -117,10 +112,6 @@ export default function GenerateView(props: Props) {
       promptRef.current?.focus()
       return
     }
-    if (seedNumber !== null && (!Number.isInteger(seedNumber) || seedNumber < 0)) {
-      setSeedError('Seed must be a whole number >= 0 (or empty for no seed).')
-      return
-    }
     const untouchedPreset = activePreset && draft.prompt === activePreset.prompt
     try {
       const run = await createRun({
@@ -129,7 +120,6 @@ export default function GenerateView(props: Props) {
         category: activePreset?.category ?? 'Products',
         aspect_ratio: draft.aspect,
         resolution: draft.resolution,
-        seed: seedNumber,
         count,
         model_slugs: draft.modelIds,
       })
@@ -213,11 +203,7 @@ export default function GenerateView(props: Props) {
 
                 <Field
                   label="Models"
-                  helperText={
-                    (seedUnsupported.length
-                      ? `Seed applies only where supported: not used by ${seedUnsupported.map((m) => m.name).join(', ')}`
-                      : 'Every selected model supports seed') + ' Keep at least one model selected.'
-                  }
+                  helperText="Keep at least one model selected."
                 >
                   <ModelChecklist models={checklistModels} selectedIds={draft.modelIds} onToggle={toggleModel} />
                 </Field>
@@ -228,23 +214,6 @@ export default function GenerateView(props: Props) {
                   dimensions={dimensions}
                   onAspectChange={(aspect) => props.onDraftChange({ aspect })}
                   onResolutionChange={(resolution) => props.onDraftChange({ resolution })}
-                />
-
-                <SeedField
-                  value={draft.seed}
-                  disabled={seedCapable.length === 0}
-                  error={seedError}
-                  helperText={
-                    seedCapable.length === 0
-                      ? 'No selected model supports seed: none will be sent'
-                      : seedNumber === null
-                        ? 'Empty = no seed sent (provider picks)'
-                        : `Per-image seeds: ${seedNumber}, ${seedNumber + 1}, …`
-                  }
-                  onChange={(value) => {
-                    props.onDraftChange({ seed: value })
-                    setSeedError(null)
-                  }}
                 />
 
                 <Field label="Images per model">

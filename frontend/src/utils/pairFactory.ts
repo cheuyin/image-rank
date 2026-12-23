@@ -11,7 +11,7 @@ import type { MockGeneration } from '../types'
 export function generationSide(gen: MockGeneration): PairSide {
   return {
     model: gen.modelId,
-    seed: gen.seedUsed !== null ? String(gen.seedUsed) : gen.id,
+    imageSeed: gen.id,
     provider: gen.provider,
     costUsd: gen.costUsd,
     dimensions: gen.dimensions,
@@ -23,7 +23,7 @@ export function generationSide(gen: MockGeneration): PairSide {
 export function rivalSide(gen: MockGeneration, rival: (typeof MOCK_MODELS)[number]): PairSide {
   return {
     model: rival.id,
-    seed: `${gen.id}-rival`,
+    imageSeed: `${gen.id}-rival`,
     provider: rival.provider,
     costUsd: rival.pricePerImageUsd * mockResolutionCostMultiplier(gen.resolution),
     dimensions: gen.dimensions,

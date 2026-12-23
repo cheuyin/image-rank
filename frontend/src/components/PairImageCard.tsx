@@ -13,7 +13,7 @@ interface Props {
   aspect: string
   imgHeight: number
   voted: boolean
-  onZoom: (seed: string) => void
+  onZoom: (imageSeed: string) => void
 }
 
 export default function PairImageCard({ sideKey, side, prompt, aspect, imgHeight, voted, onZoom }: Props) {
@@ -21,8 +21,8 @@ export default function PairImageCard({ sideKey, side, prompt, aspect, imgHeight
     <GridItem>
       <Stack gap={2}>
         <Image
-          src={mockImageUrl(side.seed, 800, imgHeight)}
-          alt={`Image ${sideKey}: ${aspect} mock placeholder generation (${side.dimensions} at ${side.resolution}, seed ${side.seed}) for prompt "${prompt.slice(0, 60)}…"`}
+          src={mockImageUrl(side.imageSeed, 800, imgHeight)}
+          alt={`Image ${sideKey}: ${aspect} mock placeholder generation (${side.dimensions} at ${side.resolution}) for prompt "${prompt.slice(0, 60)}…"`}
           width="100%"
           aspectRatio={aspect.replace(':', '/')}
           objectFit="cover"
@@ -30,20 +30,20 @@ export default function PairImageCard({ sideKey, side, prompt, aspect, imgHeight
           outline={voted ? '3px solid' : undefined}
           outlineColor="brand.400"
           cursor="zoom-in"
-          onClick={() => onZoom(side.seed)}
+          onClick={() => onZoom(side.imageSeed)}
         />
         <HStack justify="space-between">
           <Text fontSize="sm" fontWeight="medium">
             Image {sideKey}
           </Text>
-          <Button size="xs" variant="ghost" aria-label={`Zoom image ${sideKey}`} onClick={() => onZoom(side.seed)}>
+          <Button size="xs" variant="ghost" aria-label={`Zoom image ${sideKey}`} onClick={() => onZoom(side.imageSeed)}>
             Zoom
           </Button>
         </HStack>
         {voted && (
           <Text fontSize="xs" color="fg.muted" fontFamily="mono">
             {side.model} · {side.provider} · endpoint pinned (mock) · {side.dimensions} ({side.resolution}) ·
-            seed {side.seed} · {side.runId} · {formatPerImage(side.costUsd)} (mock)
+            {side.runId} · {formatPerImage(side.costUsd)} (mock)
           </Text>
         )}
       </Stack>

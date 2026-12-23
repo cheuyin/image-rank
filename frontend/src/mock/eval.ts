@@ -6,7 +6,7 @@ import type { Category } from './models'
 /** One side of a blind pair, carrying its frozen generation snapshot (N9). */
 export interface PairSide {
   model: string
-  seed: string
+  imageSeed: string
   provider: string
   costUsd: number
   dimensions: string
@@ -29,8 +29,8 @@ export const EVAL_PAIRS: EvalPair[] = [
       'Editorial portrait of a fisherwoman in her 60s, golden-hour harbour light, weathered hands mending a net, shallow depth of field, photorealistic',
     category: 'Portraits',
     aspect: '4:3',
-    a: { model: 'gpt-image-2', seed: 'eval-p1-a', provider: 'OpenAI', costUsd: 0.13, dimensions: '1728×1296', resolution: '2K', runId: 'run_mock_p1a' },
-    b: { model: 'flux.2-pro', seed: 'eval-p1-b', provider: 'Black Forest Labs', costUsd: 0.05, dimensions: '1728×1296', resolution: '2K', runId: 'run_mock_p1b' },
+    a: { model: 'gpt-image-2', imageSeed: 'eval-p1-a', provider: 'OpenAI', costUsd: 0.13, dimensions: '1728×1296', resolution: '2K', runId: 'run_mock_p1a' },
+    b: { model: 'flux.2-pro', imageSeed: 'eval-p1-b', provider: 'Black Forest Labs', costUsd: 0.05, dimensions: '1728×1296', resolution: '2K', runId: 'run_mock_p1b' },
   },
   {
     id: 'pair-p2',
@@ -38,8 +38,8 @@ export const EVAL_PAIRS: EvalPair[] = [
       'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee: est. 2016", warm window glow, wet pavement reflections',
     category: 'Text rendering',
     aspect: '16:9',
-    a: { model: 'seedream-4.5', seed: 'eval-p2-a', provider: 'ByteDance', costUsd: 0.046, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2a' },
-    b: { model: 'gpt-image-2', seed: 'eval-p2-b', provider: 'OpenAI', costUsd: 0.13, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2b' },
+    a: { model: 'seedream-4.5', imageSeed: 'eval-p2-a', provider: 'ByteDance', costUsd: 0.046, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2a' },
+    b: { model: 'gpt-image-2', imageSeed: 'eval-p2-b', provider: 'OpenAI', costUsd: 0.13, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p2b' },
   },
   {
     id: 'pair-p3',
@@ -47,8 +47,8 @@ export const EVAL_PAIRS: EvalPair[] = [
       'Wide alpine landscape at dawn, Moraine Lake turquoise water, snow-capped peaks with alpenglow, pine forest foreground, crisp air, photorealistic',
     category: 'Landscapes',
     aspect: '16:9',
-    a: { model: 'flux.2-pro', seed: 'eval-p3-a', provider: 'Black Forest Labs', costUsd: 0.05, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p3a' },
-    b: { model: 'gemini-3-pro-image', seed: 'eval-p3-b', provider: 'Google', costUsd: 0.09, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p3b' },
+    a: { model: 'flux.2-pro', imageSeed: 'eval-p3-a', provider: 'Black Forest Labs', costUsd: 0.05, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p3a' },
+    b: { model: 'gemini-3-pro-image', imageSeed: 'eval-p3-b', provider: 'Google', costUsd: 0.09, dimensions: '2064×1152', resolution: '2K', runId: 'run_mock_p3b' },
   },
   {
     id: 'pair-p4',
@@ -56,8 +56,8 @@ export const EVAL_PAIRS: EvalPair[] = [
       'Minimal product flat lay of a matte-black chronograph watch on slate, soft directional light, subtle shadow, studio photography',
     category: 'Products',
     aspect: '1:1',
-    a: { model: 'qwen-image-3-pro', seed: 'eval-p4-a', provider: 'Qwen', costUsd: 0.04, dimensions: '1536×1536', resolution: '2K', runId: 'run_mock_p4a' },
-    b: { model: 'recraft-v4.1-flash', seed: 'eval-p4-b', provider: 'Recraft', costUsd: 0.04, dimensions: '1536×1536', resolution: '2K', runId: 'run_mock_p4b' },
+    a: { model: 'qwen-image-3-pro', imageSeed: 'eval-p4-a', provider: 'Qwen', costUsd: 0.04, dimensions: '1536×1536', resolution: '2K', runId: 'run_mock_p4a' },
+    b: { model: 'recraft-v4.1-flash', imageSeed: 'eval-p4-b', provider: 'Recraft', costUsd: 0.04, dimensions: '1536×1536', resolution: '2K', runId: 'run_mock_p4b' },
   },
 ]
 /** Human labels for votes: never render the raw enum (F41). */
