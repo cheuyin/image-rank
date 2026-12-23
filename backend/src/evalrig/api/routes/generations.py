@@ -95,6 +95,12 @@ async def create_run(
     return _run_response(record)
 
 
+@router.get("/runs", response_model=list[RunResponse])
+async def list_runs(request: Request, limit: int = 20) -> list[RunResponse]:
+    records = request.app.state.generation_service.list_runs(limit=limit)
+    return [_run_response(r) for r in records]
+
+
 @router.get("/runs/{run_id}", response_model=RunResponse)
 async def get_run(run_id: str, request: Request) -> RunResponse:
     record = request.app.state.generation_service.get_run(run_id)

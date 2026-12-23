@@ -152,6 +152,11 @@ class GenerationService:
             row = GenerationRepository(session).get_run(run_id)
             return _run_record(row) if row else None
 
+    def list_runs(self, limit: int = 20) -> list[RunRecord]:
+        with self._session_factory() as session:
+            rows = GenerationRepository(session).list_runs(limit=limit)
+            return [_run_record(r) for r in rows]
+
     def list_generations(
         self, run_id: str | None = None, limit: int = 100
     ) -> list[GenerationRecord]:

@@ -70,6 +70,10 @@ class GenerationRepository:
     def get_run(self, run_id: str) -> GenerationRunRow | None:
         return self._session.get(GenerationRunRow, run_id)
 
+    def list_runs(self, limit: int = 20) -> list[GenerationRunRow]:
+        stmt = select(GenerationRunRow).order_by(GenerationRunRow.created_at.desc()).limit(limit)
+        return list(self._session.scalars(stmt))
+
     def mark_running(self, run: GenerationRunRow) -> None:
         run.status = RunStatus.RUNNING
         self._session.commit()

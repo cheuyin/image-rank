@@ -52,6 +52,11 @@ def test_run_lifecycle_and_image_serving(tmp_path: Path, fake_provider) -> None:
     assert image.status_code == 200
     assert image.content.startswith(b"\x89PNG")
 
+    runs = client.get("/api/runs").json()
+    assert [r["id"] for r in runs] == [run_id]
+    assert runs[0]["model_slugs"] == ["m/a"]
+    assert runs[0]["prompt_text"] == "a red panda astronaut"
+
     assert client.get("/api/runs/nope").status_code == 404
     assert client.get("/api/images/../../etc-passwd").status_code in (404, 405)
 
