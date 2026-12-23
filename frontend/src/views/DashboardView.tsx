@@ -15,11 +15,10 @@ import {
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
 import { StatHelpText, StatLabel, StatRoot, StatValueText } from '../components/ui/stat'
-import { toaster } from '../components/ui/toaster'
-import { CATEGORY_WIN_RATES, MOCK_MODELS, PROMPT_PRESETS, RECENT_RUNS, type RecentRun } from '../mock/data'
+import { useDashboardData } from '../hooks/useDashboardData'
 import { formatMoney } from '../utils/format'
 
-const STATUS_PALETTE = { completed: 'green', running: 'blue', failed: 'red' } as const
+const STATUS_PALETTE = { completed: 'green', running: 'blue', failed: 'red', queued: 'gray' } as const
 
 interface Props {
   pendingCount: number
@@ -28,22 +27,18 @@ interface Props {
 }
 
 export default function DashboardView({ pendingCount, onContinueRating, onOpenLeaderboard }: Props) {
-  const [runs, setRuns] = useState<RecentRun[]>(RECENT_RUNS)
+  const data = useDashboardData()
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const heldOutCount = PROMPT_PRESETS.filter((p) => p.heldOut).length
-
-  function retryRun(id: string) {
-    setRuns((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: 'running', startedAgo: 'retrying now', error: undefined } : r)),
-    )
-    toaster.create({ title: 'Mock retry queued', description: `Run ${id} re-queued against the same pinned endpoints.`, type: 'info' })
-  }
 
   return (
     <Stack gap={6}>
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Dashboard</Heading>
-        <Text color="fg.muted">Mock overview: figures are fixtures until generation/vote endpoints land.</Text>
+        <Text color="fg.muted">
+          {data.offline
+            ? 'Backend unreachable: catalog counts fall back to fixtures; runs and rankings need the backend.'
+            : 'Live overview from the generation and blind-rating backend.'}
+        </Text>
       </Box>
 
       <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} gap={4}>
@@ -51,8 +46,8 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
           <Card.Body>
             <StatRoot>
               <StatLabel>Models tracked</StatLabel>
-              <StatValueText>{MOCK_MODELS.length}</StatValueText>
-              <StatHelpText>mock catalog</StatHelpText>
+              <StatValueText>{data.modelsCount}</StatValueText>
+              <StatHelpText>{data.modelsLive ? 'live catalog' : 'offline fixtures'}</StatHelpText>
             </StatRoot>
           </Card.Body>
         </Card.Root>
@@ -60,18 +55,20 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
           <Card.Body>
             <StatRoot>
               <StatLabel>Prompt presets</StatLabel>
-              <StatValueText>{PROMPT_PRESETS.length}</StatValueText>
-              <StatHelpText>{heldOutCount} held-out · never tuned against (mock bank)</StatHelpText>
+              <StatValueText>{data.promptsCount}</StatValueText>
+              <StatHelpText>
+                {data.heldOutCount} held-out · never tuned against{data.promptsLive ? '' : ' (offline fixtures)'}
+              </StatHelpText>
             </StatRoot>
           </Card.Body>
         </Card.Root>
         <Card.Root>
           <Card.Body>
             <StatRoot>
-              <StatLabel>Generations (mock)</StatLabel>
-              <StatValueText>1,842</StatValueText>
+              <StatLabel>Generations</StatLabel>
+              <StatValueText>{data.generationsCount ?? '—'}</StatValueText>
               <StatHelpText>
-                <Badge colorPalette="green" size="sm">+312 this week</Badge>
+                stored snapshot{data.generationsCount !== null && data.generationsCount >= 1000 ? 's (first 1,000)' : 's'}
               </StatHelpText>
             </StatRoot>
           </Card.Body>
@@ -104,23 +101,23 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
         <Card.Root>
           <Card.Header>
             <Card.Title as="h2">Win rate by category</Card.Title>
-            <Card.Description>Mock votes · computed just now · leader, margin over runner-up, and pairs rated</Card.Description>
+            <Card.Description>From decided blind votes · leader, margin over runner-up, and pairs rated</Card.Description>
             <Button size="xs" variant="ghost" colorPalette="brand" px={0} mt={1} onClick={onOpenLeaderboard}>
               Open leaderboard →
             </Button>
           </Card.Header>
           <Card.Body>
-            {CATEGORY_WIN_RATES.length === 0 ? (
+            {data.winRates.length === 0 ? (
               <EmptyState title="No rated categories yet" description="Win rates appear after blind votes are cast." />
             ) : (
               <Stack gap={4}>
-                {CATEGORY_WIN_RATES.map((row) => (
+                {data.winRates.map((row) => (
                   <Box key={row.category}>
                     <HStack justify="space-between" mb={1}>
                       <Text fontWeight="medium" fontSize="sm" textWrap="pretty">
                         {row.category}{' '}
                         <Text as="span" color="fg.muted">
-                          · {row.leader} (+{row.winRate - row.runnerUpWinRate} over {row.runnerUp}) · {row.pairsRated} pairs
+                          · {row.leader} (+{(row.winRate - row.runnerUpWinRate).toFixed(1)} over {row.runnerUp}) · {row.pairsRated} pairs
                         </Text>
                       </Text>
                       <Text fontSize="sm" fontWeight="semibold" fontVariantNumeric="tabular-nums">{row.winRate}%</Text>
@@ -143,7 +140,7 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
             <Card.Description textWrap="pretty">Latest generation batches across models: click a prompt to expand</Card.Description>
           </Card.Header>
           <Card.Body>
-            {runs.length === 0 ? (
+            {data.runs.length === 0 ? (
               <EmptyState title="No runs yet" description="Generate a batch and it will appear here with its frozen parameters." />
             ) : (
               <Box overflowX="auto">
@@ -157,7 +154,7 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
                     </Table.Row>
                   </Table.Header>
                   <Table.Body>
-                    {runs.map((run) => {
+                    {data.runs.map((run) => {
                       const expanded = expandedId === run.id
                       return (
                         <Fragment key={run.id}>
@@ -186,22 +183,15 @@ export default function DashboardView({ pendingCount, onContinueRating, onOpenLe
                                 <HStack gap={2}>
                                   <Badge colorPalette={STATUS_PALETTE[run.status]}>{run.status}</Badge>
                                     {run.status === 'failed' && (
-                                    <Button size="xs" variant="outline" colorPalette="red" onClick={() => retryRun(run.id)}>
+                                    <Button size="xs" variant="outline" colorPalette="red" onClick={() => void data.retryRun(run.id)}>
                                       Retry
                                     </Button>
                                   )}
                                 </HStack>
-                                {run.status === 'running' && (
-                                  <Progress.Root value={60} colorPalette="brand" size="xs" width="90px" aria-label="Run progress (mock)">
-                                    <Progress.Track>
-                                      <Progress.Range />
-                                    </Progress.Track>
-                                  </Progress.Root>
-                                )}
                               </Stack>
                             </Table.Cell>
                             <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
-                              {run.status === 'running' ? `${formatMoney(run.costUsd)} so far` : formatMoney(run.costUsd)}
+                              {formatMoney(run.costUsd)}
                             </Table.Cell>
                           </Table.Row>
                           {expanded && (

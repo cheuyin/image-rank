@@ -4,6 +4,7 @@ import type {
   EvalPairResponse,
   EvalVoteResponse,
   GenerationResponse,
+  LeaderboardResponse,
   HealthResponse,
   ImageModel,
   PromptResponse,
@@ -76,6 +77,10 @@ export function submitVote(pairId: string, record: VoteRecord): Promise<EvalVote
     reason_codes: record.reasons,
     note: record.note,
   })
+}
+
+export function getLeaderboard(): Promise<LeaderboardResponse> {
+  return getJson<LeaderboardResponse>('/api/leaderboard')
 }
 
 export async function deleteVote(pairId: string): Promise<void> {

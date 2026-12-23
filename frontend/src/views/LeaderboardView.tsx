@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import {
   Badge,
   Box,
@@ -16,34 +16,23 @@ import QualityCostCard from '../components/QualityCostCard'
 import { EmptyState } from '../components/ui/empty-state'
 import { SegmentedControl } from '../components/ui/segmented-control'
 import { Tooltip } from '../components/ui/tooltip'
-import {
-  CATEGORIES,
-  MODELS_WITH_CATEGORIES,
-  mockCategoryN,
-  type Category,
-  type LeaderboardEntry,
-} from '../mock/data'
+import { useLeaderboard } from '../hooks/useLeaderboard'
+import { CATEGORIES, type Category } from '../mock/data'
+import type { LeaderboardRow } from '../types'
 import { formatLatency, formatPerImage } from '../utils/format'
 
 type SortKey = 'winRate' | 'elo' | 'price' | 'latency'
 
 interface Props {
   onUseInGenerate: (modelId: string) => void
-  /** Session vote deltas from the shell (F58): Elo shown includes ±8/win-loss. */
-  voteStats?: Record<string, { wins: number; losses: number; delta: number }>
 }
 
-function winRateOf(entry: LeaderboardEntry, category: Category): number {
-  // Data is complete for every shared category (F53): no silent fallback.
-  return entry.categoryWinRates[category] ?? 0
+function categoryWinRate(entry: LeaderboardRow, category: Category): number | undefined {
+  return entry.categoryWinRates[category]
 }
 
-export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
-  const eloOf = useCallback(
-    (m: LeaderboardEntry) => m.elo + (voteStats?.[m.id]?.delta ?? 0),
-    [voteStats],
-  )
-  const hasSessionVotes = voteStats ? Object.keys(voteStats).length > 0 : false
+export default function LeaderboardView({ onUseInGenerate }: Props) {
+  const { rows, loading, loadError, refresh } = useLeaderboard()
   // No global winner by design (PRODUCT.md): a category is always selected.
   const [category, setCategory] = useState<Category>('Portraits')
   const [sortKey, setSortKey] = useState<SortKey>('winRate')
@@ -53,19 +42,19 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
 
   const ranked = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const filtered = MODELS_WITH_CATEGORIES.filter(
+    const filtered = rows.filter(
       (m) => !q || `${m.name} ${m.id} ${m.provider}`.toLowerCase().includes(q),
     )
-    const value = (m: LeaderboardEntry) =>
+    const value = (m: LeaderboardRow) =>
       sortKey === 'winRate'
-        ? winRateOf(m, category)
+        ? (categoryWinRate(m, category) ?? -1)
         : sortKey === 'elo'
-          ? eloOf(m)
+          ? (m.elo ?? Number.NEGATIVE_INFINITY)
           : sortKey === 'price'
-            ? m.pricePerImageUsd
-            : m.latencySeconds
+            ? (m.pricePerImageUsd ?? Number.POSITIVE_INFINITY)
+            : (m.latencySeconds ?? Number.POSITIVE_INFINITY)
     return [...filtered].sort((a, b) => (descending ? value(b) - value(a) : value(a) - value(b)))
-  }, [category, search, sortKey, descending, eloOf])
+  }, [category, rows, search, sortKey, descending])
 
   function toggleSort(key: SortKey) {
     if (key === sortKey) setDescending((d) => !d)
@@ -90,15 +79,14 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
     </Button>
   )
 
-
   return (
     <Stack gap={6}>
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Leaderboard</Heading>
         <Text color="fg.muted">
-          No overall winner by design: rankings are per category. Ranked by category win rate (mock);
-          Elo is cross-category strength; Win % counts head-to-head wins within the selected category.
-          {hasSessionVotes && ' Elo shown includes this browser session (±8 per win/loss).'}
+          No overall winner by design: rankings are per category, computed from decided blind votes.
+          Elo is cross-category Bradley–Terry strength; Win % counts head-to-head results within the
+          selected category (ties count half).
         </Text>
       </Box>
 
@@ -121,14 +109,31 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
 
       <Card.Root>
         <Card.Body>
-          {ranked.length === 0 ? (
+          {loading ? (
+            <Text color="fg.muted">Loading leaderboard…</Text>
+          ) : loadError ? (
             <EmptyState
-              title="No models match that search"
-              description="Try a model name or provider (e.g. “flux”, “google”)."
+              title="Couldn't load the leaderboard"
+              description={`The backend did not answer: ${loadError}`}
             >
-              <Button size="sm" variant="outline" onClick={() => setSearch('')}>
-                Clear search
+              <Button size="sm" variant="outline" colorPalette="brand" onClick={() => void refresh()}>
+                Reload leaderboard
               </Button>
+            </EmptyState>
+          ) : ranked.length === 0 ? (
+            <EmptyState
+              title={rows.length === 0 ? 'No ratings yet' : 'No models match that search'}
+              description={
+                rows.length === 0
+                  ? 'Generate images from at least two models and blind-rate them; rankings appear here.'
+                  : 'Try a model name or provider (e.g. “flux”, “google”).'
+              }
+            >
+              {rows.length > 0 && (
+                <Button size="sm" variant="outline" onClick={() => setSearch('')}>
+                  Clear search
+                </Button>
+              )}
             </EmptyState>
           ) : (
             <Box overflowX="auto">
@@ -138,36 +143,37 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                     <Table.ColumnHeader width="48px">#</Table.ColumnHeader>
                     <Table.ColumnHeader>Model</Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
-                      <Tooltip content="Bradley–Terry strength across all categories (mock).">
+                      <Tooltip content="Bradley–Terry strength across all categories, centered at 1500.">
                         {sortButton('elo', 'Elo')}
                       </Tooltip>
                     </Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end">{sortButton('winRate', `Win % (${category})`)}</Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
-                      <Tooltip content="Category pairs rated (mock). Below 50 pairs a rank is provisional.">
+                      <Tooltip content="Category pairs rated. Below 50 pairs a rank is provisional.">
                         <Text
                           as="span"
                           tabIndex={0}
-                          aria-label="Pairs rated in this category (mock). Below 50 pairs a rank is provisional."
+                          aria-label="Pairs rated in this category. Below 50 pairs a rank is provisional."
                         >
                           Pairs
                         </Text>
                       </Tooltip>
                     </Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end">
-                      <Tooltip content="Estimated cost per image at 1K (mock).">
+                      <Tooltip content="Average recorded cost per image across all generations.">
                         {sortButton('price', '$/img')}
                       </Tooltip>
                     </Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
                       {sortButton('latency', 'Latency')}
                     </Table.ColumnHeader>
-<Table.ColumnHeader aria-label="Actions" />
+                    <Table.ColumnHeader aria-label="Actions" />
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {ranked.map((entry, i) => {
-                    const n = mockCategoryN(entry.id, category, entry.ratedImages)
+                    const n = entry.categoryPairs[category] ?? 0
+                    const winRate = categoryWinRate(entry, category)
                     const expanded = expandedId === entry.id
                     return (
                       <Fragment key={entry.id}>
@@ -176,7 +182,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                           <Table.Cell>
                             <HStack gap={2}>
                               <Text fontWeight="medium">{entry.name}</Text>
-                              {i === 0 && sortKey === 'winRate' && (
+                              {i === 0 && sortKey === 'winRate' && winRate !== undefined && (
                                 <Badge colorPalette="brand">Top in {category}</Badge>
                               )}
                               {n < 50 && (
@@ -186,20 +192,18 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                             <Text color="fg.muted" fontSize="xs" fontFamily="mono">{entry.id} · {entry.provider}</Text>
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontWeight="semibold" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
-                            <HStack justify="flex-end" gap={1}>
-                              <Text>{eloOf(entry)}</Text>
-                              {(voteStats?.[entry.id]?.delta ?? 0) !== 0 && (
-                                <Badge colorPalette={(voteStats?.[entry.id]?.delta ?? 0) > 0 ? 'green' : 'red'} variant="subtle">
-                                  {(voteStats?.[entry.id]?.delta ?? 0) > 0 ? '+' : ''}
-                                  {voteStats?.[entry.id]?.delta}
-                                </Badge>
-                              )}
-                            </HStack>
+                            {entry.elo === null ? '—' : Math.round(entry.elo)}
                           </Table.Cell>
-                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">{winRateOf(entry, category)}%</Table.Cell>
+                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
+                            {winRate === undefined ? '—' : `${winRate}%`}
+                          </Table.Cell>
                           <Table.Cell textAlign="end" color="fg.muted" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{n}</Table.Cell>
-                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">{formatPerImage(entry.pricePerImageUsd)}</Table.Cell>
-                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{formatLatency(entry.latencySeconds)}</Table.Cell>
+                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
+                            {entry.pricePerImageUsd === null ? '—' : formatPerImage(entry.pricePerImageUsd)}
+                          </Table.Cell>
+                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
+                            {entry.latencySeconds === null ? '—' : formatLatency(entry.latencySeconds)}
+                          </Table.Cell>
                           <Table.Cell whiteSpace="nowrap">
                             <HStack gap={2}>
                               <Button size="xs" variant="outline" colorPalette="brand" onClick={() => onUseInGenerate(entry.id)}>
@@ -221,13 +225,15 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
                           <Table.Row key={`${entry.id}-detail`}>
                             <Table.Cell colSpan={8}>
                               <Text fontSize="sm" color="fg.muted">
-                                {entry.provider} · {formatPerImage(entry.pricePerImageUsd)}/img · ~{formatLatency(entry.latencySeconds)} ·{' '}
-                                {entry.ratedImages} images rated overall (mock)
+                                {entry.provider} ·{' '}
+                                {entry.pricePerImageUsd === null ? 'no cost data' : `${formatPerImage(entry.pricePerImageUsd)}/img`} ·{' '}
+                                {entry.latencySeconds === null ? 'no latency data' : `~${formatLatency(entry.latencySeconds)}`} ·{' '}
+                                {entry.ratedImages} image(s) rated overall
                               </Text>
                               <HStack gap={2} mt={2} flexWrap="wrap">
                                 {CATEGORIES.map((c) => (
                                   <Badge key={c} colorPalette={c === category ? 'brand' : 'gray'} variant="subtle">
-                                    {c}: {entry.categoryWinRates[c] ?? entry.winRate}% ({mockCategoryN(entry.id, c, entry.ratedImages)} pairs)
+                                    {c}: {entry.categoryWinRates[c] === undefined ? '—' : `${entry.categoryWinRates[c]}%`} ({entry.categoryPairs[c] ?? 0} pairs)
                                   </Badge>
                                 ))}
                               </HStack>
@@ -244,7 +250,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
         </Card.Body>
       </Card.Root>
 
-      <QualityCostCard eloOf={eloOf} />
+      <QualityCostCard entries={rows} />
     </Stack>
   )
 }

@@ -158,6 +158,48 @@ export interface GenerationResponse {
   created_at: string
 }
 
+export interface CategoryStandingResponse {
+  category: string
+  elo: number | null
+  win_rate: number | null
+  pairs_rated: number
+  wins: number
+  losses: number
+  ties: number
+}
+
+export interface LeaderboardEntryResponse {
+  model_slug: string
+  provider_name: string | null
+  elo: number | null
+  win_rate: number | null
+  pairs_rated: number
+  rated_images: number
+  avg_cost_usd: number | null
+  avg_latency_ms: number | null
+  categories: CategoryStandingResponse[]
+}
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntryResponse[]
+  category_pairs: Record<string, number>
+}
+
+/** Leaderboard row view model (nulls mean "no data", rendered as an em dash). */
+export interface LeaderboardRow {
+  id: string
+  name: string
+  provider: string
+  elo: number | null
+  winRate: number | null
+  pairsRated: number
+  ratedImages: number
+  pricePerImageUsd: number | null
+  latencySeconds: number | null
+  categoryWinRates: Partial<Record<Category, number>>
+  categoryPairs: Partial<Record<Category, number>>
+}
+
 /** Generate-form draft, owned by the App shell so it survives navigation. */
 export interface GenerateDraft {
   presetId: string

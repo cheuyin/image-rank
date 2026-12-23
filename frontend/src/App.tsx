@@ -92,7 +92,7 @@ export default function App() {
             />
           )}
           <Text color="fg.muted" fontSize="xs" mt={10} textAlign="center">
-            Frontend mockup: placeholder images/data. Generation and rating persist once backend endpoints land.
+            Generation, blind rating, and rankings persist on the backend.
           </Text>
         </Box>
       </Box>
