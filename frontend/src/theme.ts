@@ -26,12 +26,19 @@ const config = defineConfig({
       fonts: {
         heading: { value: 'Inter, system-ui, sans-serif' },
         body: { value: 'Inter, system-ui, sans-serif' },
+        mono: { value: '"JetBrains Mono", ui-monospace, monospace' },
       },
     },
     semanticTokens: {
       colors: {
         accent: {
           value: { base: '{colors.brand.600}', _dark: '{colors.brand.400}' },
+        },
+        /* Solid primary surfaces: white text on brand.600 measures 3.7:1
+           (detector F59); 700 passes WCAG AA in both color modes. Palette
+           roles: brand=primary, green/blue/red=status, purple=seed, orange=mock. */
+        primarySolid: {
+          value: { base: '{colors.brand.700}', _dark: '{colors.brand.700}' },
         },
       },
     },

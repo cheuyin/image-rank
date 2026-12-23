@@ -6,6 +6,8 @@
  * for an api/client.ts call as backend endpoints land — views don't change.
  */
 
+import type { Vote } from '../types'
+
 export interface MockModel {
   id: string
   name: string
@@ -31,16 +33,18 @@ export interface LeaderboardEntry extends MockModel {
 
 export interface RecentRun {
   id: string
-  promptPreview: string
+  promptFull: string
   models: number
   status: 'completed' | 'running' | 'failed'
   costUsd: number
   startedAgo: string
+  error?: string
 }
 
 export interface EvalPair {
   prompt: string
   category: string
+  aspect: string
   a: { model: string; seed: string }
   b: { model: string; seed: string }
 }
@@ -136,11 +140,17 @@ export const MOCK_MODELS: LeaderboardEntry[] = [
   },
 ]
 
-export const PROMPT_PRESETS: PromptPreset[] = [
+export interface BankPrompt extends PromptPreset {
+  /** Held-out prompts are never tuned against — generation is allowed, tuning comparisons are not. */
+  heldOut: boolean
+}
+
+export const PROMPT_PRESETS: BankPrompt[] = [
   {
     id: 'portrait-1',
     label: 'Portrait — golden hour',
     category: 'Portraits',
+    heldOut: false,
     prompt:
       'Editorial portrait of a fisherwoman in her 60s, golden-hour harbour light, weathered hands mending a net, shallow depth of field, photorealistic',
   },
@@ -148,6 +158,7 @@ export const PROMPT_PRESETS: PromptPreset[] = [
     id: 'text-1',
     label: 'Text rendering — café sign',
     category: 'Text rendering',
+    heldOut: true,
     prompt:
       'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections',
   },
@@ -155,6 +166,7 @@ export const PROMPT_PRESETS: PromptPreset[] = [
     id: 'landscape-1',
     label: 'Landscape — Banff dawn',
     category: 'Landscapes',
+    heldOut: false,
     prompt:
       'Wide alpine landscape at dawn, Moraine Lake turquoise water, snow-capped peaks with alpenglow, pine forest foreground, crisp air, photorealistic',
   },
@@ -162,25 +174,104 @@ export const PROMPT_PRESETS: PromptPreset[] = [
     id: 'product-1',
     label: 'Product — watch flat lay',
     category: 'Products',
+    heldOut: false,
     prompt:
       'Minimal product flat lay of a matte-black chronograph watch on slate, soft directional light, subtle shadow, studio photography',
   },
+  {
+    id: 'portrait-2',
+    label: 'Portrait — studio',
+    category: 'Portraits',
+    heldOut: true,
+    prompt:
+      'Studio portrait of a cellist holding her instrument, Rembrandt lighting, deep charcoal backdrop, editorial magazine quality',
+  },
+  {
+    id: 'landscape-2',
+    label: 'Landscape — desert road',
+    category: 'Landscapes',
+    heldOut: false,
+    prompt:
+      'Empty desert highway at blue hour, single car with headlights, mesas silhouetted, long shadows, cinematic wide shot',
+  },
+  {
+    id: 'illustration-1',
+    label: 'Illustration — tiny library',
+    category: 'Illustration',
+    heldOut: false,
+    prompt:
+      'Isometric illustration of a tiny library built inside a hollow oak tree, warm lantern light, miniature details, storybook style',
+  },
+  {
+    id: 'text-2',
+    label: 'Text rendering — poster',
+    category: 'Text rendering',
+    heldOut: false,
+    prompt:
+      'Bauhaus exhibition poster with large headline text "FORM FOLLOWS FUNCTION", red black and cream geometric shapes, print texture',
+  },
 ]
+
+/** The one category taxonomy every view shares (F53). */
+export const CATEGORIES = ['Portraits', 'Text rendering', 'Landscapes', 'Products', 'Illustration'] as const
+export type Category = (typeof CATEGORIES)[number]
+
+const EXTRA_CATEGORY_WIN_RATES: Record<string, Record<string, number>> = {
+  'openai/gpt-image-2': { Products: 88, Illustration: 52 },
+  'google/gemini-3-pro-image': { Products: 71, Illustration: 66 },
+  'black-forest-labs/flux.2-pro': { Products: 64, Illustration: 58 },
+  'bytedance-seed/seedream-4.5': { Products: 57, Illustration: 61 },
+  'qwen/qwen-image-3-pro': { Products: 62, Illustration: 54 },
+  'recraft/recraft-v4.1-flash': { Products: 73, Illustration: 79 },
+  'x-ai/grok-imagine-image-2.0': { Products: 49, Illustration: 57 },
+}
+
+/** Mock models with every category populated from the shared taxonomy. */
+export const MODELS_WITH_CATEGORIES: LeaderboardEntry[] = MOCK_MODELS.map((m) => ({
+  ...m,
+  categoryWinRates: { ...m.categoryWinRates, ...(EXTRA_CATEGORY_WIN_RATES[m.id] ?? {}) },
+}))
+
+const CATEGORY_SHARE: Record<string, number> = {
+  Portraits: 0.3,
+  'Text rendering': 0.22,
+  Landscapes: 0.24,
+  Products: 0.14,
+  Illustration: 0.1,
+}
+
+/** Deterministic mock per-category rated count (provisional marker source, F47). */
+export function mockCategoryN(modelId: string, category: string, ratedImages: number): number {
+  const share = CATEGORY_SHARE[category] ?? 0.15
+  let hash = 0
+  for (const ch of modelId + category) hash = (hash * 31 + ch.charCodeAt(0)) % 997
+  const jitter = 0.85 + ((hash % 30) / 100)
+  return Math.max(1, Math.round(ratedImages * share * jitter))
+}
 
 export const RECENT_RUNS: RecentRun[] = [
-  { id: 'run_8f2c', promptPreview: 'Editorial portrait of a fisherwoman…', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '12 min ago' },
-  { id: 'run_8f1a', promptPreview: 'Street photograph of a café storefront…', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '38 min ago' },
-  { id: 'run_8ee9', promptPreview: 'Wide alpine landscape at dawn…', models: 4, status: 'running', costUsd: 1.18, startedAgo: 'running now' },
-  { id: 'run_8ed4', promptPreview: 'Minimal product flat lay of a watch…', models: 5, status: 'completed', costUsd: 2.05, startedAgo: '2 h ago' },
-  { id: 'run_8ec0', promptPreview: 'Isometric illustration of a tiny library', models: 6, status: 'failed', costUsd: 0, startedAgo: '3 h ago' },
+  { id: 'run_8f2c', promptFull: 'Editorial portrait of a fisherwoman in her 60s, golden-hour harbour light, weathered hands mending a net, shallow depth of field, photorealistic', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '12 min ago' },
+  { id: 'run_8f1a', promptFull: 'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections', models: 7, status: 'completed', costUsd: 3.42, startedAgo: '38 min ago' },
+  { id: 'run_8ee9', promptFull: 'Wide alpine landscape at dawn, Moraine Lake turquoise water, snow-capped peaks with alpenglow, pine forest foreground, crisp air, photorealistic', models: 4, status: 'running', costUsd: 1.18, startedAgo: '2m elapsed' },
+  { id: 'run_8ed4', promptFull: 'Minimal product flat lay of a matte-black chronograph watch on slate, soft directional light, subtle shadow, studio photography', models: 5, status: 'completed', costUsd: 2.05, startedAgo: '2 h ago' },
+  { id: 'run_8ec0', promptFull: 'Isometric illustration of a tiny library built inside a hollow oak tree, warm lantern light, miniature details, storybook style', models: 6, status: 'failed', costUsd: 0, startedAgo: '3 h ago', error: 'Provider timeout after 120s on 2 of 6 models (mock)' },
 ]
 
-export const CATEGORY_WIN_RATES: { category: string; leader: string; winRate: number }[] = [
-  { category: 'Portraits', leader: 'Nano Banana Pro', winRate: 78 },
-  { category: 'Text rendering', leader: 'GPT Image 2', winRate: 91 },
-  { category: 'Landscapes', leader: 'FLUX.2 Pro', winRate: 74 },
-  { category: 'Products', leader: 'GPT Image 2', winRate: 69 },
-  { category: 'Illustration', leader: 'Recraft V4.1 Flash', winRate: 64 },
+export interface CategoryWinRate {
+  category: string
+  leader: string
+  winRate: number
+  runnerUp: string
+  runnerUpWinRate: number
+  pairsRated: number
+}
+
+export const CATEGORY_WIN_RATES: CategoryWinRate[] = [
+  { category: 'Portraits', leader: 'Nano Banana Pro', winRate: 78, runnerUp: 'GPT Image 2', runnerUpWinRate: 66, pairsRated: 214 },
+  { category: 'Text rendering', leader: 'GPT Image 2', winRate: 91, runnerUp: 'Recraft V4.1 Flash', runnerUpWinRate: 68, pairsRated: 156 },
+  { category: 'Landscapes', leader: 'FLUX.2 Pro', winRate: 74, runnerUp: 'Nano Banana Pro', runnerUpWinRate: 68, pairsRated: 171 },
+  { category: 'Products', leader: 'GPT Image 2', winRate: 88, runnerUp: 'Recraft V4.1 Flash', runnerUpWinRate: 73, pairsRated: 99 },
+  { category: 'Illustration', leader: 'Recraft V4.1 Flash', winRate: 79, runnerUp: 'Nano Banana Pro', runnerUpWinRate: 66, pairsRated: 71 },
 ]
 
 export const EVAL_PAIRS: EvalPair[] = [
@@ -188,6 +279,7 @@ export const EVAL_PAIRS: EvalPair[] = [
     prompt:
       'Editorial portrait of a fisherwoman in her 60s, golden-hour harbour light, weathered hands mending a net, shallow depth of field, photorealistic',
     category: 'Portraits',
+    aspect: '4:3',
     a: { model: 'gpt-image-2', seed: 'eval-p1-a' },
     b: { model: 'flux.2-pro', seed: 'eval-p1-b' },
   },
@@ -195,6 +287,7 @@ export const EVAL_PAIRS: EvalPair[] = [
     prompt:
       'Street photograph of a café storefront at dusk, hand-painted sign reading exactly "True North Coffee — est. 2016", warm window glow, wet pavement reflections',
     category: 'Text rendering',
+    aspect: '16:9',
     a: { model: 'seedream-4.5', seed: 'eval-p2-a' },
     b: { model: 'gpt-image-2', seed: 'eval-p2-b' },
   },
@@ -202,6 +295,7 @@ export const EVAL_PAIRS: EvalPair[] = [
     prompt:
       'Wide alpine landscape at dawn, Moraine Lake turquoise water, snow-capped peaks with alpenglow, pine forest foreground, crisp air, photorealistic',
     category: 'Landscapes',
+    aspect: '16:9',
     a: { model: 'flux.2-pro', seed: 'eval-p3-a' },
     b: { model: 'gemini-3-pro-image', seed: 'eval-p3-b' },
   },
@@ -209,23 +303,96 @@ export const EVAL_PAIRS: EvalPair[] = [
     prompt:
       'Minimal product flat lay of a matte-black chronograph watch on slate, soft directional light, subtle shadow, studio photography',
     category: 'Products',
+    aspect: '1:1',
     a: { model: 'qwen-image-3-pro', seed: 'eval-p4-a' },
     b: { model: 'recraft-v4.1-flash', seed: 'eval-p4-b' },
   },
 ]
 
+/** Human labels for votes — never render the raw enum (F41). */
+export const VOTE_LABELS: Record<Vote, string> = {
+  A: 'Prefer A',
+  B: 'Prefer B',
+  tie: 'Tie',
+  'both-bad': 'Both bad',
+}
+
 /**
- * Optional post-vote reason chips for blind eval. Diagnostics without rubric
- * burden: one tap after voting, captures *why* the winner won.
+ * Optional post-vote reason chips, branched by vote type (F39): winner
+ * reasons describe what the winner did better; tie/both-bad sets say why
+ * neither won. Diagnostics without rubric burden.
  */
-export const EVAL_REASON_OPTIONS: { id: string; label: string }[] = [
-  { id: 'adherence', label: 'Better prompt adherence' },
-  { id: 'composition', label: 'Better composition' },
-  { id: 'faces', label: 'Cleaner faces / hands' },
-  { id: 'text', label: 'Text rendered correctly' },
-  { id: 'artifacts', label: 'Fewer artifacts' },
-  { id: 'style', label: 'Stronger style' },
-]
+export const EVAL_REASONS_BY_VOTE: Record<Vote, { id: string; label: string }[]> = {
+  A: [
+    { id: 'adherence', label: 'Winner followed the prompt better' },
+    { id: 'composition', label: 'Winner: better composition' },
+    { id: 'faces', label: 'Winner: cleaner faces / hands' },
+    { id: 'text', label: 'Winner: text rendered correctly' },
+    { id: 'artifacts', label: 'Winner: fewer artifacts' },
+    { id: 'style', label: 'Winner: stronger style' },
+  ],
+  B: [
+    { id: 'adherence', label: 'Winner followed the prompt better' },
+    { id: 'composition', label: 'Winner: better composition' },
+    { id: 'faces', label: 'Winner: cleaner faces / hands' },
+    { id: 'text', label: 'Winner: text rendered correctly' },
+    { id: 'artifacts', label: 'Winner: fewer artifacts' },
+    { id: 'style', label: 'Winner: stronger style' },
+  ],
+  tie: [
+    { id: 'equal-adherence', label: 'Both follow the prompt equally' },
+    { id: 'too-close', label: 'Too close to call' },
+    { id: 'tradeoff', label: 'Different strengths cancel out' },
+  ],
+  'both-bad': [
+    { id: 'missed-prompt', label: 'Both missed the prompt' },
+    { id: 'artifact-heavy', label: 'Both artifact-heavy' },
+    { id: 'text-failed', label: 'Text unreadable in both' },
+  ],
+}
+
+/** Resolution tiers actually affect mock cost + dimensions (F21). */
+export const RESOLUTION_SPECS: Record<string, { scale: number; costMultiplier: number }> = {
+  '1K': { scale: 1, costMultiplier: 1 },
+  '2K': { scale: 1.5, costMultiplier: 1.6 },
+  '4K': { scale: 2.2, costMultiplier: 2.6 },
+}
+
+const BASE_DIMENSIONS: Record<string, [number, number]> = {
+  '1:1': [1024, 1024],
+  '16:9': [1376, 768],
+  '9:16': [768, 1376],
+  '4:3': [1152, 864],
+  '3:2': [1280, 854],
+}
+
+/** Mocked output dimensions for aspect × resolution (recorded on the snapshot). */
+export function mockDimensions(aspect: string, resolution: string): string {
+  const [w, h] = BASE_DIMENSIONS[aspect] ?? BASE_DIMENSIONS['16:9']
+  const scale = RESOLUTION_SPECS[resolution]?.scale ?? 1
+  const round16 = (n: number) => Math.round((n * scale) / 16) * 16
+  return `${round16(w)}×${round16(h)}`
+}
+
+export function mockResolutionCostMultiplier(resolution: string): number {
+  return RESOLUTION_SPECS[resolution]?.costMultiplier ?? 1
+}
+
+/** Fixed session size: progress is decided/23, clamped, with a completion state (F36). */
+export const EVAL_QUEUE_TOTAL = 23
+
+/**
+ * Deterministic mock queue: fixtures cycle, sides swap on odd cycles so
+ * position bias can't be learned from repetition. Real rig builds this from
+ * stored generations + a seeded shuffle.
+ */
+export function buildMockEvalQueue(): EvalPair[] {
+  return Array.from({ length: EVAL_QUEUE_TOTAL }, (_, i) => {
+    const base = EVAL_PAIRS[i % EVAL_PAIRS.length]
+    const cycle = Math.floor(i / EVAL_PAIRS.length)
+    return cycle % 2 === 1 ? { ...base, a: base.b, b: base.a } : base
+  })
+}
 
 export const ASPECT_DIMENSIONS: Record<string, string> = {
   '1:1': '2048×2048',
