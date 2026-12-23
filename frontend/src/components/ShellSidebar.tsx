@@ -85,12 +85,12 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
         <Stack gap={3}>
           <HStack gap={2} flexWrap="wrap">
             <Badge colorPalette="orange" variant="subtle" display={{ base: 'none', md: 'inline-flex' }}>
-              Mock data
+              Partial mock
             </Badge>
             <Badge colorPalette="orange" variant="subtle" display={{ base: 'inline-flex', md: 'none' }} fontSize="10px">
               Mock
             </Badge>
-            <Text srOnly>Data shown is mock fixture data</Text>
+            <Text srOnly>Some views use mock fixture data; Generate and the model catalog use the live API</Text>
             <Text srOnly aria-live="polite">
               {backendOnline === null
                 ? 'Checking backend connection'
