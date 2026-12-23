@@ -37,7 +37,7 @@ export default function PromptsView({ onUsePrompt }: Props) {
   return (
     <Stack gap={6}>
       <Box>
-        <Heading as="h1" size="2xl">Prompts</Heading>
+        <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Prompts</Heading>
         <Text color="fg.muted">
           The mock prompt bank (fixtures only, nothing spent). Dev prompts drive iteration;
           the held-out set is never tuned against, so rankings on it stay honest.
@@ -47,7 +47,14 @@ export default function PromptsView({ onUsePrompt }: Props) {
       <HStack gap={2} flexWrap="wrap">
         <Badge colorPalette="brand" variant="subtle">{dev.length} dev prompts</Badge>
         <Tooltip content="Held-out prompts are generated against but excluded from prompt-tuning comparisons — they measure models, not prompt tweaks.">
-          <Badge colorPalette="orange" variant="subtle" cursor="help">
+          <Badge
+            colorPalette="orange"
+            variant="subtle"
+            cursor="help"
+            tabIndex={0}
+            role="button"
+            aria-label={`${heldOut.length} held-out prompts. Definition: generated against but excluded from prompt-tuning comparisons.`}
+          >
             {heldOut.length} held-out prompts
           </Badge>
         </Tooltip>

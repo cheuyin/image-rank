@@ -24,9 +24,10 @@ const STATUS_PALETTE = { completed: 'green', running: 'blue', failed: 'red' } as
 interface Props {
   pendingCount: number
   onContinueRating: () => void
+  onOpenLeaderboard: () => void
 }
 
-export default function DashboardView({ pendingCount, onContinueRating }: Props) {
+export default function DashboardView({ pendingCount, onContinueRating, onOpenLeaderboard }: Props) {
   const [runs, setRuns] = useState<RecentRun[]>(RECENT_RUNS)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const heldOutCount = PROMPT_PRESETS.filter((p) => p.heldOut).length
@@ -41,7 +42,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
   return (
     <Stack gap={6}>
       <Box>
-        <Heading as="h1" size="2xl">Dashboard</Heading>
+        <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Dashboard</Heading>
         <Text color="fg.muted">Mock overview — figures are fixtures until generation/vote endpoints land.</Text>
       </Box>
 
@@ -60,7 +61,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
             <StatRoot>
               <StatLabel>Prompt presets</StatLabel>
               <StatValueText>{PROMPT_PRESETS.length}</StatValueText>
-              <StatHelpText>{heldOutCount} held-out · never tuned against</StatHelpText>
+              <StatHelpText>{heldOutCount} held-out · never tuned against (mock bank)</StatHelpText>
             </StatRoot>
           </Card.Body>
         </Card.Root>
@@ -103,7 +104,10 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
         <Card.Root>
           <Card.Header>
             <Card.Title as="h2">Win rate by category</Card.Title>
-            <Card.Description>Mock votes · leader, margin over runner-up, and pairs rated</Card.Description>
+            <Card.Description>Mock votes · computed just now · leader, margin over runner-up, and pairs rated</Card.Description>
+            <Button size="xs" variant="ghost" colorPalette="brand" px={0} mt={1} onClick={onOpenLeaderboard}>
+              Open leaderboard →
+            </Button>
           </Card.Header>
           <Card.Body>
             {CATEGORY_WIN_RATES.length === 0 ? (
@@ -178,14 +182,23 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
                               <Text color="fg.muted" fontSize="xs">{run.models} models</Text>
                             </Table.Cell>
                             <Table.Cell>
-                              <HStack gap={2}>
-                                <Badge colorPalette={STATUS_PALETTE[run.status]}>{run.status}</Badge>
-                                {run.status === 'failed' && (
-                                  <Button size="xs" variant="outline" colorPalette="red" onClick={() => retryRun(run.id)}>
-                                    Retry
-                                  </Button>
+                              <Stack gap={1}>
+                                <HStack gap={2}>
+                                  <Badge colorPalette={STATUS_PALETTE[run.status]}>{run.status}</Badge>
+                                    {run.status === 'failed' && (
+                                    <Button size="xs" variant="outline" colorPalette="red" onClick={() => retryRun(run.id)}>
+                                      Retry
+                                    </Button>
+                                  )}
+                                </HStack>
+                                {run.status === 'running' && (
+                                  <Progress.Root value={60} colorPalette="brand" size="xs" width="90px" aria-label="Run progress (mock)">
+                                    <Progress.Track>
+                                      <Progress.Range />
+                                    </Progress.Track>
+                                  </Progress.Root>
                                 )}
-                              </HStack>
+                              </Stack>
                             </Table.Cell>
                             <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
                               {run.status === 'running' ? `${formatMoney(run.costUsd)} so far` : formatMoney(run.costUsd)}
@@ -196,7 +209,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
                               <Table.Cell colSpan={4}>
                                 <Text fontSize="sm">{run.promptFull}</Text>
                                 {run.error && (
-                                  <Text fontSize="sm" color="red.400" mt={1}>{run.error}</Text>
+                                  <Text fontSize="sm" color="dangerText" mt={1}>{run.error}</Text>
                                 )}
                               </Table.Cell>
                             </Table.Row>
@@ -204,7 +217,7 @@ export default function DashboardView({ pendingCount, onContinueRating }: Props)
                           {!expanded && run.error && (
                             <Table.Row key={`${run.id}-error`}>
                               <Table.Cell colSpan={4}>
-                                <Text fontSize="xs" color="red.400">{run.error}</Text>
+                                <Text fontSize="xs" color="dangerText">{run.error}</Text>
                               </Table.Cell>
                             </Table.Row>
                           )}

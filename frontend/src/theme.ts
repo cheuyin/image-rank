@@ -31,14 +31,25 @@ const config = defineConfig({
     },
     semanticTokens: {
       colors: {
-        accent: {
-          value: { base: '{colors.brand.600}', _dark: '{colors.brand.400}' },
-        },
         /* Solid primary surfaces: white text on brand.600 measures 3.7:1
            (detector F59); 700 passes WCAG AA in both color modes. Palette
            roles: brand=primary, green/blue/red=status, purple=seed, orange=mock. */
         primarySolid: {
           value: { base: '{colors.brand.700}', _dark: '{colors.brand.700}' },
+        },
+        /* Status surfaces that must pass contrast in BOTH color modes (N7):
+           static dark backgrounds broke in light mode. */
+        heldOutBg: {
+          value: { base: '{colors.orange.50}', _dark: '{colors.orange.950}' },
+        },
+        heldOutBorder: {
+          value: { base: '{colors.orange.300}', _dark: '{colors.orange.800}' },
+        },
+        heldOutFg: {
+          value: { base: '{colors.orange.900}', _dark: '{colors.orange.100}' },
+        },
+        dangerText: {
+          value: { base: '{colors.red.600}', _dark: '{colors.red.300}' },
         },
       },
     },
