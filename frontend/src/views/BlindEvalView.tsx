@@ -14,29 +14,26 @@ import {
 } from '@chakra-ui/react'
 
 import { Button } from '../components/ui/button'
-import { Slider } from '../components/ui/slider'
-import { EVAL_PAIRS, mockImageUrl } from '../mock/data'
+import { EVAL_PAIRS, EVAL_REASON_OPTIONS, mockImageUrl } from '../mock/data'
 
 type Vote = 'A' | 'B' | 'tie' | 'both-bad'
-
-const RUBRIC_MARKS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) }))
 
 export default function BlindEvalView() {
   const [pairIndex, setPairIndex] = useState(0)
   const [vote, setVote] = useState<Vote | null>(null)
-  const [adherence, setAdherence] = useState(4)
-  const [aesthetics, setAesthetics] = useState(3)
-  const [artifacts, setArtifacts] = useState(2)
+  const [reasons, setReasons] = useState<string[]>([])
 
   const pair = EVAL_PAIRS[pairIndex % EVAL_PAIRS.length]
   const progress = ((pairIndex + 1) / EVAL_PAIRS.length) * 100
 
+  function toggleReason(id: string) {
+    setReasons((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]))
+  }
+
   function nextPair() {
     setPairIndex((i) => i + 1)
     setVote(null)
-    setAdherence(4)
-    setAesthetics(3)
-    setArtifacts(2)
+    setReasons([])
   }
 
   const sides = [
@@ -105,19 +102,40 @@ export default function BlindEvalView() {
               ))}
             </Grid>
 
-            <Stack gap={3}>
-              <Slider label="Prompt adherence" marks={RUBRIC_MARKS} showValue min={1} max={5} step={1} value={[adherence]} onValueChange={(e) => setAdherence(e.value[0])} />
-              <Slider label="Aesthetics" marks={RUBRIC_MARKS} showValue min={1} max={5} step={1} value={[aesthetics]} onValueChange={(e) => setAesthetics(e.value[0])} />
-              <Slider label="Artifacts (5 = clean)" marks={RUBRIC_MARKS} showValue min={1} max={5} step={1} value={[artifacts]} onValueChange={(e) => setArtifacts(e.value[0])} />
-            </Stack>
-
             {vote ? (
               <Stack gap={3}>
                 <Box bg="bg.subtle" borderWidth="1px" borderColor="border.subtle" rounded="lg" p={4}>
                   <Text fontWeight="semibold">Vote recorded: {vote}</Text>
                   <Text color="fg.muted" fontSize="sm">
-                    Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>. Rubric — adherence {adherence}/5, aesthetics {aesthetics}/5, artifacts {artifacts}/5.
+                    Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>.
+                    {reasons.length > 0 &&
+                      ` Reasons: ${reasons
+                        .map((id) => EVAL_REASON_OPTIONS.find((o) => o.id === id)?.label ?? id)
+                        .join(', ')}.`}
                   </Text>
+                </Box>
+                <Box>
+                  <Text fontSize="sm" fontWeight="medium" mb={2}>
+                    Why? <Text as="span" color="fg.muted">(optional — tap any that apply)</Text>
+                  </Text>
+                  <HStack gap={2} flexWrap="wrap">
+                    {EVAL_REASON_OPTIONS.map((option) => {
+                      const selected = reasons.includes(option.id)
+                      return (
+                        <Button
+                          key={option.id}
+                          size="sm"
+                          rounded="full"
+                          variant={selected ? 'solid' : 'outline'}
+                          colorPalette="teal"
+                          aria-pressed={selected}
+                          onClick={() => toggleReason(option.id)}
+                        >
+                          {option.label}
+                        </Button>
+                      )
+                    })}
+                  </HStack>
                 </Box>
                 <Button colorPalette="teal" size="lg" onClick={nextPair}>
                   Next pair

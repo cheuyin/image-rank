@@ -214,6 +214,19 @@ export const EVAL_PAIRS: EvalPair[] = [
   },
 ]
 
+/**
+ * Optional post-vote reason chips for blind eval. Diagnostics without rubric
+ * burden: one tap after voting, captures *why* the winner won.
+ */
+export const EVAL_REASON_OPTIONS: { id: string; label: string }[] = [
+  { id: 'adherence', label: 'Better prompt adherence' },
+  { id: 'composition', label: 'Better composition' },
+  { id: 'faces', label: 'Cleaner faces / hands' },
+  { id: 'text', label: 'Text rendered correctly' },
+  { id: 'artifacts', label: 'Fewer artifacts' },
+  { id: 'style', label: 'Stronger style' },
+]
+
 export const ASPECT_DIMENSIONS: Record<string, string> = {
   '1:1': '2048×2048',
   '16:9': '2048×1152',
