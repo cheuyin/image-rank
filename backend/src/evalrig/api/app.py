@@ -9,10 +9,11 @@ from pathlib import Path
 from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
-from evalrig.api.routes import health, models, prompts
+from evalrig.api.routes import generations, health, models, prompts
 from evalrig.core.config import Settings
 from evalrig.providers.base import ImageProvider
 from evalrig.providers.openrouter import OpenRouterProvider
+from evalrig.services.generation_service import GenerationService
 from evalrig.services.prompt_service import PromptService
 from evalrig.storage.database import make_session_factory
 
@@ -28,13 +29,21 @@ def create_app(
 
     prompt_service = PromptService(factory, Path(settings.prompts_seed_path))
     prompt_service.ensure_seeded()
+    generation_service = GenerationService(
+        factory,
+        provider,
+        Path(settings.data_dir) / "images",
+        budget_usd=settings.generation_budget_usd,
+    )
 
     app = FastAPI(title="LensBench")
     app.state.settings = settings
     app.state.image_provider = provider
     app.state.session_factory = factory
     app.state.prompt_service = prompt_service
+    app.state.generation_service = generation_service
     app.include_router(health.router, prefix="/api")
     app.include_router(models.router, prefix="/api")
     app.include_router(prompts.router, prefix="/api")
+    app.include_router(generations.router, prefix="/api")
     return app

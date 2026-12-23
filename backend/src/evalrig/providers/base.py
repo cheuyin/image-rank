@@ -23,6 +23,10 @@ class GenerationRequest:
     resolution: str | None = None
     seed: int | None = None
     n: int = 1
+    # Provider pinning for reproducible runs: restrict to these provider
+    # slugs and (by default when pinned) disable fallback retries.
+    provider_only: tuple[str, ...] = ()
+    allow_fallbacks: bool = True
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,16 @@ class ImageModelInfo:
     input_modalities: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class EndpointInfo:
+    """One provider endpoint serving a model: capabilities + headline price."""
+
+    provider_slug: str
+    provider_name: str | None
+    supported_parameters: frozenset[str]
+    cost_usd: float | None = None
+
+
 @runtime_checkable
 class ImageProvider(Protocol):
     """Minimal surface the rest of the app needs from an image vendor."""
@@ -59,5 +73,7 @@ class ImageProvider(Protocol):
     def name(self) -> str: ...
 
     async def list_image_models(self) -> list[ImageModelInfo]: ...
+
+    async def list_model_endpoints(self, model_id: str) -> list[EndpointInfo]: ...
 
     async def generate(self, request: GenerationRequest) -> GenerationResult: ...

@@ -17,6 +17,7 @@ import httpx
 
 from evalrig.core.config import Settings
 from evalrig.providers.base import (
+    EndpointInfo,
     GeneratedImage,
     GenerationRequest,
     GenerationResult,
@@ -69,6 +70,32 @@ class OpenRouterProvider:
             )
         return models
 
+    async def list_model_endpoints(self, model_id: str) -> list[EndpointInfo]:
+        async with self._client() as client:
+            response = await client.get(f"/images/models/{model_id}/endpoints")
+        payload = _json_or_raise(response)
+        endpoints: list[EndpointInfo] = []
+        for entry in payload.get("endpoints", []):
+            cost = next(
+                (
+                    line.get("cost_usd")
+                    for line in entry.get("pricing", [])
+                    if line.get("billable") == "output_image"
+                ),
+                None,
+            )
+            endpoints.append(
+                EndpointInfo(
+                    provider_slug=entry.get("provider_slug") or entry.get("provider_tag") or "",
+                    provider_name=entry.get("provider_name"),
+                    supported_parameters=frozenset(
+                        (entry.get("supported_parameters") or {}).keys()
+                    ),
+                    cost_usd=cost,
+                )
+            )
+        return endpoints
+
     async def generate(self, request: GenerationRequest) -> GenerationResult:
         body: dict[str, object] = {
             "model": request.model,
@@ -76,6 +103,11 @@ class OpenRouterProvider:
             "n": request.n,
             "response_format": "b64_json",
         }
+        if request.provider_only:
+            body["provider"] = {
+                "only": list(request.provider_only),
+                "allow_fallbacks": request.allow_fallbacks,
+            }
         if request.aspect_ratio is not None:
             body["aspect_ratio"] = request.aspect_ratio
         if request.resolution is not None:

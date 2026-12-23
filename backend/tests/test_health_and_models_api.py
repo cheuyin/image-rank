@@ -19,6 +19,9 @@ class FakeProvider:
             ImageModelInfo(id="fake/model-b", name="Model B"),
         ]
 
+    async def list_model_endpoints(self, model_id):  # pragma: no cover - not exercised here
+        return []
+
     async def generate(self, request):  # pragma: no cover - not exercised here
         raise NotImplementedError
 
