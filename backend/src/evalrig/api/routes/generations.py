@@ -44,6 +44,8 @@ def _generation_response(record: GenerationRecord) -> GenerationResponse:
         provider_name=record.provider_name,
         prompt_text=record.prompt_text,
         category=record.category,
+        aspect_ratio=record.aspect_ratio,
+        resolution=record.resolution,
         width=record.width,
         height=record.height,
         seed_used=record.seed_used,

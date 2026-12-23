@@ -89,6 +89,8 @@ class GenerationRow(Base):
     provider_name: Mapped[str | None] = mapped_column(String, nullable=True)
     prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[Category] = mapped_column(Enum(Category, native_enum=False), nullable=False)
+    aspect_ratio: Mapped[str | None] = mapped_column(String, nullable=True)
+    resolution: Mapped[str | None] = mapped_column(String, nullable=True)
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     height: Mapped[int | None] = mapped_column(Integer, nullable=True)
     seed_used: Mapped[int | None] = mapped_column(Integer, nullable=True)

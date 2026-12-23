@@ -63,6 +63,8 @@ class GenerationResponse(BaseModel):
     provider_name: str | None
     prompt_text: str
     category: str
+    aspect_ratio: str | None
+    resolution: str | None
     width: int | None
     height: int | None
     seed_used: int | None

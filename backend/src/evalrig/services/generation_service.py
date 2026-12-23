@@ -66,6 +66,8 @@ class GenerationRecord:
     provider_name: str | None
     prompt_text: str
     category: str
+    aspect_ratio: str | None
+    resolution: str | None
     width: int | None
     height: int | None
     seed_used: int | None
@@ -104,6 +106,8 @@ def _generation_record(row: GenerationRow) -> GenerationRecord:
         provider_name=row.provider_name,
         prompt_text=row.prompt_text,
         category=row.category.value,
+        aspect_ratio=row.aspect_ratio,
+        resolution=row.resolution,
         width=row.width,
         height=row.height,
         seed_used=row.seed_used,
@@ -237,6 +241,8 @@ class GenerationService:
                                 provider_name=result.provider_name,
                                 prompt_text=prompt_text,
                                 category=category,
+                                aspect_ratio=aspect_ratio,
+                                resolution=resolution,
                                 width=image.width,
                                 height=image.height,
                                 seed_used=seed_used,

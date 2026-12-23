@@ -51,6 +51,8 @@ def test_execute_multi_model_seed_rules_and_snapshots(tmp_path: Path, fake_provi
         assert (service.image_dir / gen.image_filename).is_file()
         assert gen.provider_name == "FakeProvider"
         assert gen.prompt_text == "a red panda"
+        assert gen.aspect_ratio == "1:1"
+        assert gen.resolution == "1K"
     assert sorted(g.seed_used for g in by_slug["m/a"]) == [7, 8]  # seed supported, per-image
     assert all(g.seed_used is None for g in by_slug["m/b"])  # unsupported: none sent
 
