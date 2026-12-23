@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from evalrig.storage.models import (
     Category,
@@ -105,6 +105,22 @@ class GenerationRepository:
     def get_by_sha256(self, sha256: str) -> GenerationRow | None:
         return self._session.scalar(select(GenerationRow).where(GenerationRow.sha256 == sha256))
 
+    def list_generation_summaries(
+        self,
+    ) -> list[tuple[str, str | None, float, float | None]]:
+        """(model_slug, provider, cost, latency) per generation, newest first."""
+        stmt = (
+            select(
+                GenerationRow.model_slug,
+                GenerationRow.provider_name,
+                GenerationRow.cost_usd,
+                GenerationRow.latency_ms,
+            )
+            .order_by(GenerationRow.created_at.desc())
+        )
+        rows = self._session.execute(stmt)
+        return [(slug, provider, cost, latency) for slug, provider, cost, latency in rows]
+
 
 class EvalRepository:
     def __init__(self, session: Session) -> None:
@@ -166,3 +182,18 @@ class EvalRepository:
 
     def list_votes(self) -> list[VoteRow]:
         return list(self._session.scalars(select(VoteRow)))
+
+    def list_decided_pairs(
+        self,
+    ) -> list[tuple[EvalPairRow, VoteRow, GenerationRow, GenerationRow]]:
+        """Voted pairs joined to both generations (canonical a/b slots)."""
+        gen_a = aliased(GenerationRow)
+        gen_b = aliased(GenerationRow)
+        stmt = (
+            select(EvalPairRow, VoteRow, gen_a, gen_b)
+            .join(VoteRow, VoteRow.pair_id == EvalPairRow.id)
+            .join(gen_a, gen_a.id == EvalPairRow.generation_a_id)
+            .join(gen_b, gen_b.id == EvalPairRow.generation_b_id)
+            .order_by(EvalPairRow.created_at)
+        )
+        return [(pair, vote, a, b) for pair, vote, a, b in self._session.execute(stmt)]

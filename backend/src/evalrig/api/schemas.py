@@ -123,3 +123,30 @@ class EvalVoteResponse(BaseModel):
     note: str
     left: EvalRevealSide
     right: EvalRevealSide
+
+
+class CategoryStandingResponse(BaseModel):
+    category: str
+    elo: float | None
+    win_rate: float | None
+    pairs_rated: int
+    wins: int
+    losses: int
+    ties: int
+
+
+class LeaderboardEntryResponse(BaseModel):
+    model_slug: str
+    provider_name: str | None
+    elo: float | None
+    win_rate: float | None
+    pairs_rated: int
+    rated_images: int
+    avg_cost_usd: float | None
+    avg_latency_ms: float | None
+    categories: list[CategoryStandingResponse]
+
+
+class LeaderboardResponse(BaseModel):
+    entries: list[LeaderboardEntryResponse]
+    category_pairs: dict[str, int]

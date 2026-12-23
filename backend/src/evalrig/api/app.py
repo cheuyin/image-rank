@@ -10,13 +10,14 @@ from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
 from evalrig.api.routes import eval as eval_routes
-from evalrig.api.routes import generations, health, models, prompts
+from evalrig.api.routes import generations, health, leaderboard, models, prompts
 from evalrig.core.config import Settings
 from evalrig.providers.base import ImageProvider
 from evalrig.providers.openrouter import OpenRouterProvider
 from evalrig.services.eval_service import EvalService
 from evalrig.services.generation_service import GenerationService
 from evalrig.services.prompt_service import PromptService
+from evalrig.services.stats_service import StatsService
 from evalrig.storage.database import make_session_factory
 
 
@@ -45,9 +46,11 @@ def create_app(
     app.state.prompt_service = prompt_service
     app.state.generation_service = generation_service
     app.state.eval_service = EvalService(factory)
+    app.state.stats_service = StatsService(factory)
     app.include_router(health.router, prefix="/api")
     app.include_router(models.router, prefix="/api")
     app.include_router(prompts.router, prefix="/api")
     app.include_router(generations.router, prefix="/api")
     app.include_router(eval_routes.router, prefix="/api")
+    app.include_router(leaderboard.router, prefix="/api")
     return app
