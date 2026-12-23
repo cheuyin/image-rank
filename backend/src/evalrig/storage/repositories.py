@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from evalrig.storage.models import (
@@ -115,6 +115,18 @@ class EvalRepository:
     def get_pair(self, pair_id: str) -> EvalPairRow | None:
         return self._session.get(EvalPairRow, pair_id)
 
+    def find_pair(self, generation_a_id: str, generation_b_id: str) -> EvalPairRow | None:
+        """Existing pair for this unordered generation pair, in either slot order."""
+        stmt = select(EvalPairRow).where(
+            or_(
+                (EvalPairRow.generation_a_id == generation_a_id)
+                & (EvalPairRow.generation_b_id == generation_b_id),
+                (EvalPairRow.generation_a_id == generation_b_id)
+                & (EvalPairRow.generation_b_id == generation_a_id),
+            )
+        )
+        return self._session.scalar(stmt)
+
     def list_open_pairs(self, limit: int = 100) -> list[EvalPairRow]:
         stmt = (
             select(EvalPairRow)
@@ -139,6 +151,14 @@ class EvalRepository:
         self._session.commit()
         self._session.refresh(row)
         return row
+
+    def delete_vote(self, pair_id: str) -> bool:
+        row = self._session.scalar(select(VoteRow).where(VoteRow.pair_id == pair_id))
+        if row is None:
+            return False
+        self._session.delete(row)
+        self._session.commit()
+        return True
 
     def list_votes(self) -> list[VoteRow]:
         return list(self._session.scalars(select(VoteRow)))
