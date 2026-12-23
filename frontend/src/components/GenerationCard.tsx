@@ -22,7 +22,7 @@ export default function GenerationCard({ gen, onRate, onDelete }: Props) {
     <Card.Root overflow="hidden">
       <Image
         src={gen.imageUrl}
-        alt={`Mock generation from ${gen.modelName}: ${gen.prompt.slice(0, 80)}`}
+        alt={`Generation from ${gen.modelName}: ${gen.prompt.slice(0, 80)}`}
         width="100%"
         aspectRatio={gen.aspect.replace(':', '/')}
         objectFit="cover"

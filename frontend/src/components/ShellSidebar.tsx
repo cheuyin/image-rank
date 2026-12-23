@@ -84,19 +84,12 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
       <Box mt="auto">
         <Stack gap={3}>
           <HStack gap={2} flexWrap="wrap">
-            <Badge colorPalette="orange" variant="subtle" display={{ base: 'none', md: 'inline-flex' }}>
-              Partial mock
-            </Badge>
-            <Badge colorPalette="orange" variant="subtle" display={{ base: 'inline-flex', md: 'none' }} fontSize="10px">
-              Mock
-            </Badge>
-            <Text srOnly>Some views use mock fixture data; Generate and the model catalog use the live API</Text>
             <Text srOnly aria-live="polite">
               {backendOnline === null
                 ? 'Checking backend connection'
                 : backendOnline
                   ? 'Backend online'
-                  : 'Backend offline. Mock fixtures still shown.'}
+                  : 'Backend offline. Catalog and prompt fixtures shown.'}
             </Text>
             <Box
               boxSize="10px"
@@ -115,7 +108,7 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
           </HStack>
           {backendOnline === false && (
             <Text fontSize="xs" color="fg.muted" display={{ base: 'none', md: 'block' }}>
-              Mock fixtures still shown: use Retry or start the backend (port 8000, or 8011 while occupied).
+              Catalog and prompt fixtures shown until the backend is reachable (port 8000, or 8011 while occupied).
             </Text>
           )}
           <HStack>
