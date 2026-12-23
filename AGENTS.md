@@ -46,13 +46,31 @@ Frontend (`frontend/src/`) mirrors this. UI framework is **Chakra UI v3**
 api/client.ts     # typed fetch wrapper; only place that knows URLs/proxy
 types.ts          # shared API types mirroring backend schemas
 theme.ts          # createSystem theme (semantic tokens; dark-mode aware)
-mock/data.ts      # typed mock fixtures for UI-first work (no backend needed)
+hooks/            # stateful logic hooks (useEvalSession, useGenerateJob, …)
+utils/            # pure formatters/helpers, no React
+mock/             # typed mock fixtures by domain: models.ts, prompts.ts, eval.ts
 views/            # one screen per file: DashboardView, GenerateView, …
 components/
   ui/             # CLI-generated Chakra snippets: regenerate, don't hand-edit
   …               # app components: presentational, data via props
-App.tsx           # shell/container: fetching + view state, delegates rendering
+App.tsx           # shell only: routing + layout + wiring hooks to views (<200 lines)
 ```
+
+Frontend structure rules (enforceable, not aspirational):
+
+- **Size budgets:** view files target ≤300 lines, `App.tsx` ≤200. Crossing a
+  budget means extracting in the same commit, not later. Check:
+  `wc -l frontend/src/views/*.tsx frontend/src/App.tsx`
+- **Hooks own state:** any logic block over ~40 lines, or a second `useEffect`
+  in a view, becomes a hook in `hooks/`. Views receive data + callbacks;
+  no handler bodies inline in JSX props.
+- **Subcomponents per section:** repeated or visually distinct blocks (cards,
+  form sections, dialogs, list rows) become components in `components/` or a
+  co-located file, named for what they render.
+- **No suppressions:** no `eslint-disable`, `@ts-ignore`, or `as any` in app
+  code. Fix hook deps with `useCallback`/`useMemo`, not comments.
+- `mock/` splits by domain file as it grows; one fixture file per domain
+  (models, prompts, eval), never a single god-file.
 
 Chakra rules:
 
@@ -125,7 +143,9 @@ npm run build                                # typecheck + production build
 ## Definition of done
 
 - Backend: `pytest` green, `ruff check` clean.
-- Frontend: `npm run build` green (includes `tsc`).
+- Frontend: `npm run build` and `npm run lint` green (includes `tsc`); no file
+  over its size budget (see Frontend structure rules) without extraction in
+  the same commit.
 - New provider behaviour: unit-tested with a mock transport: no live API
   calls in tests, no API spend in CI.
 - Docs/config touched in the same commit as the change they describe.
