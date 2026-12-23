@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     request_timeout_seconds: float = 120.0
     log_level: str = "INFO"
+    database_url: str = "sqlite:///./data/lensbench.db"
+    data_dir: str = "data"
+    prompts_seed_path: str = "prompts.jsonl"
+    # Abort a run once cumulative spend passes this cap (USD); None = uncapped.
+    generation_budget_usd: float | None = None
 
 
 @lru_cache

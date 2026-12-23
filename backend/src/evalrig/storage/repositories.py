@@ -1,0 +1,144 @@
+"""Repository functions: all SQL lives here; services own transactions."""
+
+from datetime import UTC, datetime
+
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from evalrig.storage.models import (
+    Category,
+    EvalPairRow,
+    GenerationRow,
+    GenerationRunRow,
+    PromptRow,
+    RunStatus,
+    VoteKind,
+    VoteRow,
+)
+
+
+class PromptSeed(BaseModel):
+    """One row of the versioned prompt-bank seed file."""
+
+    id: str
+    label: str
+    category: Category
+    prompt: str
+    held_out: bool = False
+    version: int = 1
+
+
+class PromptRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_prompts(self, held_out: bool | None = None) -> list[PromptRow]:
+        stmt = select(PromptRow).order_by(PromptRow.id)
+        if held_out is not None:
+            stmt = stmt.where(PromptRow.held_out.is_(held_out))
+        return list(self._session.scalars(stmt))
+
+    def get(self, prompt_id: str) -> PromptRow | None:
+        return self._session.get(PromptRow, prompt_id)
+
+    def seed(self, prompts: list[PromptSeed]) -> int:
+        """Idempotent upsert by id; bumps fields when the seed version changes."""
+        inserted = 0
+        for seed in prompts:
+            row = self._session.get(PromptRow, seed.id)
+            if row is None:
+                self._session.add(PromptRow(**seed.model_dump()))
+                inserted += 1
+            elif row.version != seed.version:
+                for field, value in seed.model_dump().items():
+                    setattr(row, field, value)
+        self._session.commit()
+        return inserted
+
+
+class GenerationRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create_run(self, run: GenerationRunRow) -> GenerationRunRow:
+        self._session.add(run)
+        self._session.commit()
+        self._session.refresh(run)
+        return run
+
+    def get_run(self, run_id: str) -> GenerationRunRow | None:
+        return self._session.get(GenerationRunRow, run_id)
+
+    def mark_running(self, run: GenerationRunRow) -> None:
+        run.status = RunStatus.RUNNING
+        self._session.commit()
+
+    def finish_run(
+        self, run: GenerationRunRow, *, total_cost_usd: float, error: str | None, completed: bool
+    ) -> None:
+        run.total_cost_usd = total_cost_usd
+        run.error = error
+        run.status = RunStatus.COMPLETED if completed else RunStatus.FAILED
+        run.completed_at = datetime.now(UTC)
+        self._session.commit()
+
+    def add_generation(self, generation: GenerationRow) -> GenerationRow:
+        self._session.add(generation)
+        self._session.commit()
+        self._session.refresh(generation)
+        return generation
+
+    def list_generations(self, run_id: str | None = None, limit: int = 100) -> list[GenerationRow]:
+        stmt = select(GenerationRow).order_by(GenerationRow.created_at.desc()).limit(limit)
+        if run_id is not None:
+            stmt = stmt.where(GenerationRow.run_id == run_id)
+        return list(self._session.scalars(stmt))
+
+    def get_generation(self, generation_id: str) -> GenerationRow | None:
+        return self._session.get(GenerationRow, generation_id)
+
+    def get_by_sha256(self, sha256: str) -> GenerationRow | None:
+        return self._session.scalar(select(GenerationRow).where(GenerationRow.sha256 == sha256))
+
+
+class EvalRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create_pair(self, pair: EvalPairRow) -> EvalPairRow:
+        self._session.add(pair)
+        self._session.commit()
+        self._session.refresh(pair)
+        return pair
+
+    def get_pair(self, pair_id: str) -> EvalPairRow | None:
+        return self._session.get(EvalPairRow, pair_id)
+
+    def list_open_pairs(self, limit: int = 100) -> list[EvalPairRow]:
+        stmt = (
+            select(EvalPairRow)
+            .outerjoin(VoteRow, VoteRow.pair_id == EvalPairRow.id)
+            .where(VoteRow.id.is_(None))
+            .order_by(EvalPairRow.created_at)
+            .limit(limit)
+        )
+        return list(self._session.scalars(stmt))
+
+    def upsert_vote(
+        self, pair_id: str, vote: VoteKind, reason_codes: list[str], note: str
+    ) -> VoteRow:
+        row = self._session.scalar(select(VoteRow).where(VoteRow.pair_id == pair_id))
+        if row is None:
+            row = VoteRow(pair_id=pair_id, vote=vote, reason_codes=reason_codes, note=note)
+            self._session.add(row)
+        else:
+            row.vote = vote
+            row.reason_codes = reason_codes
+            row.note = note
+        self._session.commit()
+        self._session.refresh(row)
+        return row
+
+    def list_votes(self) -> list[VoteRow]:
+        return list(self._session.scalars(select(VoteRow)))
