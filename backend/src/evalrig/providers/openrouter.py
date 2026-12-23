@@ -1,0 +1,159 @@
+"""OpenRouter adapter for the dedicated Images API.
+
+Quirks handled here (and nowhere else):
+- Discovery via GET /images/models (+ per-endpoint records); capabilities are
+  per-endpoint, so only send parameters an endpoint actually supports.
+- Generation via POST /images with b64_json so bytes are owned immediately
+  (signed URLs expire after 24h); URL responses are downloaded as a fallback.
+- Provenance headers (X-Generation-Id, X-Provider-Name) and usage.cost are
+  captured onto GenerationResult for reproducibility.
+"""
+
+import base64
+import binascii
+import time
+
+import httpx
+
+from evalrig.core.config import Settings
+from evalrig.providers.base import (
+    GeneratedImage,
+    GenerationRequest,
+    GenerationResult,
+    ImageModelInfo,
+    ProviderError,
+)
+
+
+class OpenRouterProvider:
+    def __init__(
+        self, settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
+        self._base_url = settings.openrouter_base_url.rstrip("/")
+        self._api_key = (
+            settings.openrouter_api_key.get_secret_value() if settings.openrouter_api_key else None
+        )
+        self._timeout = settings.request_timeout_seconds
+        self._transport = transport
+
+    @property
+    def name(self) -> str:
+        return "openrouter"
+
+    def _client(self) -> httpx.AsyncClient:
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        return httpx.AsyncClient(
+            base_url=self._base_url,
+            headers=headers,
+            timeout=self._timeout,
+            transport=self._transport,
+        )
+
+    async def list_image_models(self) -> list[ImageModelInfo]:
+        async with self._client() as client:
+            response = await client.get("/images/models")
+        payload = _json_or_raise(response)
+        models: list[ImageModelInfo] = []
+        for entry in payload.get("data", []):
+            supported = entry.get("supported_parameters") or {}
+            modalities = (entry.get("architecture") or {}).get("input_modalities") or []
+            models.append(
+                ImageModelInfo(
+                    id=entry["id"],
+                    name=entry.get("name", entry["id"]),
+                    supports_seed="seed" in supported,
+                    input_modalities=tuple(modalities),
+                )
+            )
+        return models
+
+    async def generate(self, request: GenerationRequest) -> GenerationResult:
+        body: dict[str, object] = {
+            "model": request.model,
+            "prompt": request.prompt,
+            "n": request.n,
+            "response_format": "b64_json",
+        }
+        if request.aspect_ratio is not None:
+            body["aspect_ratio"] = request.aspect_ratio
+        if request.resolution is not None:
+            body["resolution"] = request.resolution
+        if request.seed is not None:
+            body["seed"] = request.seed
+
+        started = time.perf_counter()
+        async with self._client() as client:
+            response = await client.post("/images", json=body)
+            payload = _json_or_raise(response)
+            images = []
+            for item in payload.get("data") or []:
+                data = await _image_bytes(client, item)
+                width, height = _dimensions(data)
+                images.append(
+                    GeneratedImage(
+                        data=data, media_type=item.get("media_type"), width=width, height=height
+                    )
+                )
+        latency_ms = (time.perf_counter() - started) * 1000
+
+        if not images:
+            raise ProviderError("OpenRouter returned no images")
+        usage = payload.get("usage") or {}
+        return GenerationResult(
+            images=tuple(images),
+            model=request.model,
+            provider_name=response.headers.get("X-Provider-Name"),
+            generation_id=response.headers.get("X-Generation-Id"),
+            cost_usd=usage.get("cost"),
+            latency_ms=latency_ms,
+        )
+
+
+async def _image_bytes(client: httpx.AsyncClient, item: dict) -> bytes:
+    if item.get("b64_json"):
+        try:
+            return base64.b64decode(item["b64_json"])
+        except (binascii.Error, ValueError) as exc:
+            raise ProviderError(f"invalid b64_json from provider: {exc}") from exc
+    if item.get("url"):
+        # Signed URL fallback: download now, bytes are the stored asset.
+        response = await client.get(item["url"])
+        if response.status_code >= 400:
+            raise ProviderError(
+                "failed to download generated image", status_code=response.status_code
+            )
+        return response.content
+    raise ProviderError("provider image entry has neither b64_json nor url")
+
+
+def _json_or_raise(response: httpx.Response) -> dict:
+    if response.status_code >= 400:
+        raise ProviderError(
+            f"OpenRouter HTTP {response.status_code}: {response.text[:500]}",
+            status_code=response.status_code,
+        )
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise ProviderError(f"invalid JSON from OpenRouter: {exc}") from exc
+
+
+def _dimensions(data: bytes) -> tuple[int | None, int | None]:
+    """Best-effort (width, height) for PNG/JPEG; None when unknown."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None, None
+            marker = data[i + 1]
+            length = int.from_bytes(data[i + 2 : i + 4], "big")
+            if marker in (0xC0, 0xC1, 0xC2):  # SOF0/1/2: height then width
+                return int.from_bytes(data[i + 7 : i + 9], "big"), int.from_bytes(
+                    data[i + 5 : i + 7], "big"
+                )
+            i += 2 + length
+    return None, None
