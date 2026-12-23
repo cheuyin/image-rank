@@ -2,7 +2,8 @@ import { Badge, Box, Card, Heading, HStack, Stack, Text } from '@chakra-ui/react
 
 import { Button } from '../components/ui/button'
 import { Tooltip } from '../components/ui/tooltip'
-import { PROMPT_PRESETS, type BankPrompt } from '../mock/data'
+import { usePromptBank } from '../hooks/usePromptBank'
+import type { BankPrompt } from '../mock/data'
 
 interface Props {
   onUsePrompt: (preset: BankPrompt) => void
@@ -31,16 +32,18 @@ function PromptList({ prompts, onUsePrompt }: { prompts: BankPrompt[]; onUseProm
 }
 
 export default function PromptsView({ onUsePrompt }: Props) {
-  const dev = PROMPT_PRESETS.filter((p) => !p.heldOut)
-  const heldOut = PROMPT_PRESETS.filter((p) => p.heldOut)
+  const { prompts, live } = usePromptBank()
+  const dev = prompts.filter((p) => !p.heldOut)
+  const heldOut = prompts.filter((p) => p.heldOut)
 
   return (
     <Stack gap={6}>
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Prompts</Heading>
         <Text color="fg.muted">
-          The mock prompt bank (fixtures only, nothing spent). Dev prompts drive iteration;
-          the held-out set is never tuned against, so rankings on it stay honest.
+          The versioned prompt bank{live ? '' : ' (offline fixtures: backend unreachable)'}.
+          Dev prompts drive iteration; the held-out set is never tuned against, so rankings on
+          it stay honest.
         </Text>
       </Box>
 

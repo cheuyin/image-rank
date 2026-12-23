@@ -27,12 +27,8 @@ import { SegmentedControl } from '../components/ui/segmented-control'
 import { toaster } from '../components/ui/toaster'
 import { useGenerateJob } from '../hooks/useGenerateJob'
 import { useModelCatalog } from '../hooks/useModelCatalog'
-import {
-  MOCK_MODELS,
-  PROMPT_PRESETS,
-  mockDimensions,
-  mockResolutionCostMultiplier,
-} from '../mock/data'
+import { usePromptBank } from '../hooks/usePromptBank'
+import { MOCK_MODELS, mockDimensions, mockResolutionCostMultiplier } from '../mock/data'
 import type { GenerateDraft, MockGeneration, RunResponse } from '../types'
 import { formatMoney } from '../utils/format'
 import { mapApiGeneration } from '../utils/mapGeneration'
@@ -51,6 +47,7 @@ export default function GenerateView(props: Props) {
   const [promptError, setPromptError] = useState<string | null>(null)
   const [pendingPresetId, setPendingPresetId] = useState<string | null>(null)
   const { models: checklistModels } = useModelCatalog()
+  const { prompts: presets } = usePromptBank()
   const promptRef = useRef<HTMLTextAreaElement>(null)
   const job = useGenerateJob()
 
@@ -71,7 +68,7 @@ export default function GenerateView(props: Props) {
     }
   }, [onGenerationsChange])
 
-  const activePreset = PROMPT_PRESETS.find((p) => p.id === draft.presetId)
+  const activePreset = presets.find((p) => p.id === draft.presetId)
   const promptDirty = activePreset ? draft.prompt !== activePreset.prompt : false
   const selectedModels = checklistModels.filter((m) => draft.modelIds.includes(m.id))
   const priceOf = (id: string) => MOCK_MODELS.find((m) => m.id === id)?.pricePerImageUsd
@@ -79,11 +76,11 @@ export default function GenerateView(props: Props) {
   const count = Number(draft.count) || 1
   const allPriced = selectedModels.length > 0 && selectedModels.every((m) => priceOf(m.id) !== undefined)
   const batchCost = selectedModels.reduce((sum, m) => sum + (priceOf(m.id) ?? 0) * resMult, 0) * count
-  const pendingPreset = pendingPresetId ? PROMPT_PRESETS.find((p) => p.id === pendingPresetId) : undefined
+  const pendingPreset = pendingPresetId ? presets.find((p) => p.id === pendingPresetId) : undefined
   const dimensions = mockDimensions(draft.aspect, draft.resolution)
 
   function applyPreset(presetId: string) {
-    const preset = PROMPT_PRESETS.find((p) => p.id === presetId)
+    const preset = presets.find((p) => p.id === presetId)
     if (!preset) return
     props.onDraftChange({ presetId: preset.id, prompt: preset.prompt })
     setPromptError(null)
@@ -187,6 +184,7 @@ export default function GenerateView(props: Props) {
             <Card.Body>
               <Stack gap={4}>
                 <PresetPromptFields
+                  presets={presets}
                   presetId={draft.presetId}
                   prompt={draft.prompt}
                   promptError={promptError}

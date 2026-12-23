@@ -6,9 +6,10 @@ import { Box, HStack, Text, Textarea } from '@chakra-ui/react'
 import { Button } from './ui/button'
 import { Field } from './ui/field'
 import { NativeSelectField, NativeSelectRoot } from './ui/native-select'
-import { PROMPT_PRESETS, type BankPrompt } from '../mock/data'
+import type { BankPrompt } from '../mock/data'
 
 interface Props {
+  presets: BankPrompt[]
   presetId: string
   prompt: string
   promptError: string | null
@@ -21,7 +22,7 @@ interface Props {
 }
 
 export default function PresetPromptFields(props: Props) {
-  const activePreset = PROMPT_PRESETS.find((p) => p.id === props.presetId)
+  const activePreset = props.presets.find((p) => p.id === props.presetId)
 
   return (
     <>
@@ -31,7 +32,7 @@ export default function PresetPromptFields(props: Props) {
             aria-label="Preset prompt"
             value={props.presetId}
             onChange={(e) => props.onPresetChange(e.target.value)}
-            items={PROMPT_PRESETS.map((p) => ({
+            items={props.presets.map((p) => ({
               value: p.id,
               label: `${p.label} · ${p.category} · ${p.heldOut ? 'Held-out' : 'Dev'}`,
             }))}

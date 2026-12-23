@@ -4,6 +4,7 @@ import type {
   GenerationResponse,
   HealthResponse,
   ImageModel,
+  PromptResponse,
   RunCreatePayload,
   RunResponse,
 } from '../types'
@@ -35,6 +36,10 @@ export function getHealth(): Promise<HealthResponse> {
 
 export function getImageModels(): Promise<ImageModel[]> {
   return getJson<ImageModel[]>('/api/models')
+}
+
+export function getPrompts(): Promise<PromptResponse[]> {
+  return getJson<PromptResponse[]>('/api/prompts')
 }
 
 export function createRun(payload: RunCreatePayload): Promise<RunResponse> {

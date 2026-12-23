@@ -13,6 +13,15 @@ export interface ImageModel {
   input_modalities: string[]
 }
 
+export interface PromptResponse {
+  id: string
+  label: string
+  category: string
+  prompt: string
+  held_out: boolean
+  version: number
+}
+
 /** Blind-eval vote values (UI labels live in mock/data.ts VOTE_LABELS). */
 export type Vote = 'A' | 'B' | 'tie' | 'both-bad'
 
