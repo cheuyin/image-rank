@@ -1,20 +1,20 @@
-/** Hash routing for the five views + focus management on view change (F1). */
+/** Hash routing for the two ranking views + focus management on change. Eval is the default screen. */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export const VIEW_IDS = ['dashboard', 'generate', 'prompts', 'eval', 'leaderboard'] as const
+export const VIEW_IDS = ['eval', 'leaderboard'] as const
 export type ViewId = (typeof VIEW_IDS)[number]
 
 function viewFromHash(): ViewId {
   const raw = window.location.hash.replace('#/', '').replace('#', '')
-  return (VIEW_IDS as readonly string[]).includes(raw) ? (raw as ViewId) : 'dashboard'
+  return (VIEW_IDS as readonly string[]).includes(raw) ? (raw as ViewId) : 'eval'
 }
 
 export function useHashView(): [ViewId, (view: ViewId) => void] {
   const [view, setView] = useState<ViewId>(() => viewFromHash())
 
   const navigate = useCallback((next: ViewId) => {
-    window.location.hash = next === 'dashboard' ? '#/' : `#/${next}`
+    window.location.hash = next === 'eval' ? '#/' : `#/${next}`
   }, [])
 
   useEffect(() => {

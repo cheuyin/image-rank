@@ -3,12 +3,8 @@
 import type {
   EvalPairResponse,
   EvalVoteResponse,
-  GenerationResponse,
-  LeaderboardResponse,
   HealthResponse,
-  ImageModel,
-  PromptResponse,
-  RunCreatePayload,
+  LeaderboardResponse,
   RunResponse,
   VoteRecord,
 } from '../types'
@@ -36,27 +32,6 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 
 export function getHealth(): Promise<HealthResponse> {
   return getJson<HealthResponse>('/api/health')
-}
-
-export function getImageModels(): Promise<ImageModel[]> {
-  return getJson<ImageModel[]>('/api/models')
-}
-
-export function getPrompts(): Promise<PromptResponse[]> {
-  return getJson<PromptResponse[]>('/api/prompts')
-}
-
-export function createRun(payload: RunCreatePayload): Promise<RunResponse> {
-  return postJson<RunResponse>('/api/runs', payload)
-}
-
-export function getRun(runId: string): Promise<RunResponse> {
-  return getJson<RunResponse>(`/api/runs/${runId}`)
-}
-
-export function listGenerations(runId?: string, limit = 100): Promise<GenerationResponse[]> {
-  const query = runId ? `?run_id=${encodeURIComponent(runId)}` : `?limit=${limit}`
-  return getJson<GenerationResponse[]>(`/api/generations${query}`)
 }
 
 export function listRuns(limit = 20): Promise<RunResponse[]> {

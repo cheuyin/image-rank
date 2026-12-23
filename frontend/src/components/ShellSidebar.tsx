@@ -1,16 +1,13 @@
 /** Primary navigation sidebar: brand, view links, data/backend status. */
 
 import { Badge, Box, HStack, IconButton, Stack, Text } from '@chakra-ui/react'
-import { LuEye, LuLayoutGrid, LuListChecks, LuRotateCw, LuSparkles, LuTrophy } from 'react-icons/lu'
+import { LuEye, LuRotateCw, LuTrophy } from 'react-icons/lu'
 
 import { Button } from './ui/button'
 import { ColorModeButton, useColorMode } from './ui/color-mode'
 import type { ViewId } from '../hooks/useHashView'
 
-const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuLayoutGrid }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LuLayoutGrid },
-  { id: 'generate', label: 'Generate', icon: LuSparkles },
-  { id: 'prompts', label: 'Prompts', icon: LuListChecks },
+const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuEye }[] = [
   { id: 'eval', label: 'Blind eval', icon: LuEye },
   { id: 'leaderboard', label: 'Leaderboard', icon: LuTrophy },
 ]
@@ -89,7 +86,7 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
                 ? 'Checking backend connection'
                 : backendOnline
                   ? 'Backend online'
-                  : 'Backend offline. Catalog and prompt fixtures shown.'}
+                  : 'Backend offline. The ranking queue needs the backend.'}
             </Text>
             <Box
               boxSize="10px"
@@ -108,7 +105,7 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
           </HStack>
           {backendOnline === false && (
             <Text fontSize="xs" color="fg.muted" display={{ base: 'none', md: 'block' }}>
-              Catalog and prompt fixtures shown until the backend is reachable (port 8000, or 8011 while occupied).
+              The queue needs the backend: start it on port 8000 (or 8011 while occupied), then Retry.
             </Text>
           )}
           <HStack>

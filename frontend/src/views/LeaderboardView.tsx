@@ -23,15 +23,11 @@ import { formatLatency, formatPerImage } from '../utils/format'
 
 type SortKey = 'winRate' | 'elo' | 'price' | 'latency'
 
-interface Props {
-  onUseInGenerate: (modelId: string) => void
-}
-
 function categoryWinRate(entry: LeaderboardRow, category: Category): number | undefined {
   return entry.categoryWinRates[category]
 }
 
-export default function LeaderboardView({ onUseInGenerate }: Props) {
+export default function LeaderboardView() {
   const { rows, loading, loadError, refresh } = useLeaderboard()
   // No global winner by design (PRODUCT.md): a category is always selected.
   const [category, setCategory] = useState<Category>('Portraits')
@@ -206,9 +202,6 @@ export default function LeaderboardView({ onUseInGenerate }: Props) {
                           </Table.Cell>
                           <Table.Cell whiteSpace="nowrap">
                             <HStack gap={2}>
-                              <Button size="xs" variant="outline" colorPalette="brand" onClick={() => onUseInGenerate(entry.id)}>
-                                Use in Generate
-                              </Button>
                               <Button
                                 size="xs"
                                 variant="ghost"

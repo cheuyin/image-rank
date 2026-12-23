@@ -7,21 +7,6 @@ export interface HealthResponse {
   service: string
 }
 
-export interface ImageModel {
-  id: string
-  name: string
-  input_modalities: string[]
-}
-
-export interface PromptResponse {
-  id: string
-  label: string
-  category: string
-  prompt: string
-  held_out: boolean
-  version: number
-}
-
 /** Blind-eval vote values (UI labels live in mock/data.ts VOTE_LABELS). */
 export type Vote = 'A' | 'B' | 'tie' | 'both-bad'
 
@@ -91,39 +76,7 @@ export interface EvalVoteResponse {
   right: EvalRevealSide
 }
 
-/**
- * A generation frozen at creation time (provenance snapshot). Rendered
- * verbatim forever: later form edits must never rewrite these fields.
- */
-export interface MockGeneration {
-  id: string
-  /** Batch/job that produced this snapshot (grouping + bulk rate-blind). */
-  batchId: string
-  imageUrl: string
-  modelId: string
-  modelName: string
-  provider: string
-  prompt: string
-  category: Category
-  aspect: string
-  resolution: string
-  dimensions: string
-  costUsd: number
-  latencySeconds: number
-}
-
-/** Backend generation-run DTOs: mirror backend api/schemas.py. */
-
-export interface RunCreatePayload {
-  prompt_id?: string | null
-  prompt_text?: string | null
-  category?: string | null
-  aspect_ratio: string
-  resolution: string
-  count: number
-  model_slugs: string[]
-}
-
+/** Backend run DTO (ingestion-side; the UI only lists runs to find pairs). */
 export interface RunResponse {
   id: string
   status: string
@@ -138,24 +91,6 @@ export interface RunResponse {
   error: string | null
   created_at: string
   completed_at: string | null
-}
-
-export interface GenerationResponse {
-  id: string
-  run_id: string
-  model_slug: string
-  provider_name: string | null
-  prompt_text: string
-  category: string
-  aspect_ratio: string | null
-  resolution: string | null
-  width: number | null
-  height: number | null
-  media_type: string | null
-  cost_usd: number
-  latency_ms: number | null
-  image_url: string
-  created_at: string
 }
 
 export interface CategoryStandingResponse {
@@ -198,14 +133,4 @@ export interface LeaderboardRow {
   latencySeconds: number | null
   categoryWinRates: Partial<Record<Category, number>>
   categoryPairs: Partial<Record<Category, number>>
-}
-
-/** Generate-form draft, owned by the App shell so it survives navigation. */
-export interface GenerateDraft {
-  presetId: string
-  prompt: string
-  modelIds: string[]
-  aspect: string
-  resolution: string
-  count: string
 }

@@ -34,11 +34,12 @@ rating; it cannot truthfully copy a frozen, re-runnable measurement.
 
 ## Operating Context
 
-Local development machine, browser-based dashboard (React/TS frontend,
-FastAPI backend). Workflow: curate/select prompts → generate across models →
-blind-rate pairs (vote + optional reason) → read per-category rankings →
-pick a model for real project work. API spend is the user's own OpenRouter
-key (env-only, never committed); mock mode exists so UI work costs nothing.
+Local development machine, browser-based ranking surface (React/TS frontend,
+FastAPI backend). Workflow: open Blind Eval → the queue is always ready with
+cross-model pairs from ingested generations → blind-rate (vote + optional
+reason) → read per-category rankings → pick a model for real project work.
+Generation has no UI by design: batches are ingested through the backend runs
+API (OpenRouter key env-only, never committed) and pair automatically.
 
 ## Capabilities and Constraints
 
@@ -60,19 +61,21 @@ Confirmed today:
   Votes carry optional reason codes and a note.
 - Statistics: per-category Bradley–Terry strengths and win rates from
   decided votes at `GET /api/leaderboard` (ties count half; both-bad
-  counts as rated without moving strengths). Dashboard and Leaderboard
-  views render these plus recent runs from `GET /api/runs`.
-- Frontend: Dashboard, Generate, Prompts, Blind Eval, and Leaderboard
-  views over the real API; typed mock fixtures remain only as the offline
-  fallback for the model catalog and prompt bank. Backend health shown
-  live in the shell.
+  counts as rated without moving strengths). The Leaderboard view renders
+  these and refills the eval queue from recent completed runs.
+- Frontend: ranking-only UI with exactly two views: Blind Eval (default
+  screen; auto-queued pairs, auto-refilling) and Leaderboard. There is
+  deliberately no generation, dashboard, or prompts screen. Model display
+  names come from a small fixture map in `mock/models.ts`. Backend health
+  shown live in the shell.
 - Conventions in AGENTS.md: layered backend (core → providers → api),
   Chakra v3 frontend, Conventional Commits in logical chunks.
 
 Explicitly not built yet (do not present as fact): accounts or multi-rater
-support. No live-provider generation has been run through the rig yet
-(only mock-transport tests and live model discovery), so end-to-end live
-behavior is unverified until a first real run is made.
+support, and a generation UI (intentional: the backend runs API is the
+ingestion path). Live-provider generations have been run through the rig
+(first runs 2026-12-23), with blind votes recorded and a populated
+leaderboard.
 
 Constraints: OpenRouter is the first provider behind a vendor-neutral
 interface; new vendors are new adapters. Default backend port 8000 (8011 in
@@ -92,9 +95,10 @@ beyond the existing Chakra v3 dark-default theme.
   during setup; model-level seed support varies (discovered, not assumed).
 - Backend test suite covers provider adapter, generation runs, eval
   pairs/votes, and statistics with a fake provider (no spend in tests).
-- Absences: no live generation or vote has been recorded yet, so the
-  leaderboard is empty until the first real run is blind-rated; do not
-  cite empty or fixture-derived figures as results.
+- Live data on hand: completed runs for text-1, illustration-1, and
+  portrait-1 across 3 models each (plus one custom prompt), with several
+  blind votes cast; leaderboard entries exist but are provisional (far
+  below 50 pairs per category) and must not be cited as settled rankings.
 
 ## Product Principles
 

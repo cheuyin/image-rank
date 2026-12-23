@@ -18,15 +18,14 @@ import {
 } from '../api/client'
 import { toaster } from '../components/ui/toaster'
 import { EVAL_REASONS_BY_VOTE } from '../mock/data'
-import type { EvalPair, EvalPairResponse, MockGeneration, Vote, VoteRecord } from '../types'
+import type { EvalPair, Vote, VoteRecord } from '../types'
 import { mapApiPair } from '../utils/mapEvalPair'
-import type { ViewId } from './useHashView'
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function useEvalSession(navigate: (view: ViewId) => void) {
+export function useEvalSession() {
   const [queue, setQueue] = useState<EvalPair[]>([])
   const [index, setIndexState] = useState(0)
   const [votes, setVotes] = useState<Record<string, VoteRecord>>({})
@@ -264,60 +263,6 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     })
   }, [index])
 
-  const prependPairs = useCallback((pairs: EvalPairResponse[]) => {
-    const mapped = pairs.map(mapApiPair)
-    setQueue((prev) => {
-      const known = new Set(prev.map((p) => p.id))
-      return [...mapped.filter((p) => !known.has(p.id)), ...prev]
-    })
-    setIndexState(0)
-    return mapped.length
-  }, [])
-
-  const buildPairsFromRun = useCallback(
-    async (runId: string) => {
-      try {
-        const pairs = await createPairsFromRun(runId)
-        if (pairs.length === 0) {
-          toaster.create({
-            title: 'No open blind pairs in this run',
-            description: 'It needs generations from at least two different models, or all its pairs are already rated.',
-            type: 'info',
-          })
-          return
-        }
-        prependPairs(pairs)
-        toaster.create({
-          title: `${pairs.length} blind pair(s) ready`,
-          description: 'Model identity stays hidden until you vote.',
-          type: 'success',
-        })
-        navigate('eval')
-      } catch (error) {
-        toaster.create({
-          title: 'Could not build blind pairs',
-          description: errorText(error),
-          type: 'error',
-        })
-      }
-    },
-    [navigate, prependPairs],
-  )
-
-  const rateGeneration = useCallback(
-    (gen: MockGeneration) => {
-      void buildPairsFromRun(gen.batchId)
-    },
-    [buildPairsFromRun],
-  )
-
-  const rateBatch = useCallback(
-    (gens: MockGeneration[]) => {
-      if (gens.length > 0) void buildPairsFromRun(gens[0].batchId)
-    },
-    [buildPairsFromRun],
-  )
-
   const restart = useCallback(() => {
     void refresh()
   }, [refresh])
@@ -338,7 +283,5 @@ export function useEvalSession(navigate: (view: ViewId) => void) {
     noteChange,
     skip,
     restart,
-    rateGeneration,
-    rateBatch,
   }
 }

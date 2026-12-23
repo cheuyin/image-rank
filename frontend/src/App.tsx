@@ -1,22 +1,15 @@
-/** Shell only: wiring hooks to views. All state lives in hooks/ (F2, budgets). */
+/** Shell only: wiring hooks to views. All state lives in hooks/. */
 
 import { Box, Flex, Text } from '@chakra-ui/react'
 
 import ShellSidebar from './components/ShellSidebar'
 import { useBackendHealth } from './hooks/useBackendHealth'
 import { useEvalSession } from './hooks/useEvalSession'
-import { useGenerateState } from './hooks/useGenerateState'
 import { useHashView } from './hooks/useHashView'
 import BlindEvalView from './views/BlindEvalView'
-import DashboardView from './views/DashboardView'
-import GenerateView from './views/GenerateView'
 import LeaderboardView from './views/LeaderboardView'
-import PromptsView from './views/PromptsView'
 
 const VIEW_LABELS: Record<string, string> = {
-  dashboard: 'Dashboard',
-  generate: 'Generate',
-  prompts: 'Prompts',
   eval: 'Blind eval',
   leaderboard: 'Leaderboard',
 }
@@ -24,48 +17,17 @@ const VIEW_LABELS: Record<string, string> = {
 export default function App() {
   const [view, navigate] = useHashView()
   const { online: backendOnline, retry: retryHealth } = useBackendHealth()
-  const generateState = useGenerateState()
-  const evalSession = useEvalSession(navigate)
+  const evalSession = useEvalSession()
 
   return (
     <Flex minH="100vh" bg="bg.canvas">
-      <ShellSidebar
-        view={view}
-        onNavigate={navigate}
-        backendOnline={backendOnline}
-        onRetryHealth={retryHealth}
-      />
+      <ShellSidebar view={view} onNavigate={navigate} backendOnline={backendOnline} onRetryHealth={retryHealth} />
 
       <Box as="main" flex="1" minWidth={0} p={{ base: 4, md: 8 }}>
         <Text srOnly aria-live="polite">
           {VIEW_LABELS[view]} view
         </Text>
         <Box maxWidth="1200px" mx="auto">
-          {view === 'dashboard' && (
-            <DashboardView
-              pendingCount={evalSession.pendingCount}
-              onContinueRating={() => navigate('eval')}
-              onOpenLeaderboard={() => navigate('leaderboard')}
-            />
-          )}
-          {view === 'generate' && (
-            <GenerateView
-              draft={generateState.draft}
-              onDraftChange={generateState.patchDraft}
-              generations={generateState.generations}
-              onGenerationsChange={generateState.setGenerations}
-              onRateGeneration={evalSession.rateGeneration}
-              onRateBatch={evalSession.rateBatch}
-            />
-          )}
-          {view === 'prompts' && (
-            <PromptsView
-              onUsePrompt={(preset) => {
-                generateState.patchDraft({ presetId: preset.id, prompt: preset.prompt })
-                navigate('generate')
-              }}
-            />
-          )}
           {view === 'eval' && (
             <BlindEvalView
               queue={evalSession.queue}
@@ -83,16 +45,9 @@ export default function App() {
               onRestart={evalSession.restart}
             />
           )}
-          {view === 'leaderboard' && (
-            <LeaderboardView
-              onUseInGenerate={(modelId) => {
-                generateState.patchDraft({ modelIds: [modelId] })
-                navigate('generate')
-              }}
-            />
-          )}
+          {view === 'leaderboard' && <LeaderboardView />}
           <Text color="fg.muted" fontSize="xs" mt={10} textAlign="center">
-            Generation, blind rating, and rankings persist on the backend.
+            Ranking only: generations arrive via the backend API and persist there.
           </Text>
         </Box>
       </Box>

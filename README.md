@@ -7,6 +7,11 @@ adapter interface so others can be added without touching the rest.
 
 **Stack:** Python 3.12+ / FastAPI backend · React + TypeScript (Vite) frontend.
 
+**UI:** ranking only — Blind Eval (default screen, auto-queued pairs) and
+Leaderboard. There is intentionally no generation screen: generations are
+ingested through the backend runs API below and become blind pairs
+automatically when a multi-model run completes.
+
 See [`AGENTS.md`](AGENTS.md) for architecture, style, and git conventions.
 
 ## Run
