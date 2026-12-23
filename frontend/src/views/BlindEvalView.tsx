@@ -1,7 +1,7 @@
 /**
  * Blind A/B rating, controlled by the App shell session (queue/index/votes
- * live there so navigation never loses progress). Model identities stay
- * hidden until a vote is cast; votes stay changeable until Next.
+ * live in useEvalSession). Model identities stay hidden until a vote is
+ * cast; votes stay changeable until Next.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -10,19 +10,20 @@ import {
   Box,
   Card,
   Grid,
-  GridItem,
   Heading,
   HStack,
   Image,
-  Input,
   Kbd,
   Progress,
   Stack,
   Text,
 } from '@chakra-ui/react'
 
+import EvalCompletion from '../components/EvalCompletion'
+import PairImageCard from '../components/PairImageCard'
+import ReasonChips from '../components/ReasonChips'
+import VoteControls from '../components/VoteControls'
 import { Button } from '../components/ui/button'
-import { EmptyState } from '../components/ui/empty-state'
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -31,6 +32,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from '../components/ui/dialog'
+import { EmptyState } from '../components/ui/empty-state'
 import {
   EVAL_REASONS_BY_VOTE,
   VOTE_LABELS,
@@ -38,12 +40,10 @@ import {
   type EvalPair,
 } from '../mock/data'
 import type { Vote, VoteRecord } from '../types'
-import { formatPerImage } from '../utils/format'
 
 interface Props {
   queue: EvalPair[]
   index: number
-  /** Keyed by stable pair ID: survives queue reordering (N1). */
   votes: Record<string, VoteRecord>
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
@@ -77,10 +77,9 @@ export default function BlindEvalView(props: Props) {
   const prevIndex = useRef(index)
   const prevVote = useRef<Vote | null>(null)
   const [zoomSeed, setZoomSeed] = useState<string | null>(null)
-  const [confirmRestart, setConfirmRestart] = useState(false)
   const [announcement, setAnnouncement] = useState('')
 
-  // Focus management: new pair → heading; vote cast → Next button (F42).
+  // Focus management: new pair → heading; first vote → Next button (N3).
   useEffect(() => {
     if (prevIndex.current !== index) {
       prevIndex.current = index
@@ -91,7 +90,6 @@ export default function BlindEvalView(props: Props) {
 
   useEffect(() => {
     if (vote && prevVote.current !== vote) {
-      // Focus Next only on the FIRST vote; corrections announce without stealing focus (N3).
       if (prevVote.current === null) {
         nextButtonRef.current?.focus({ preventScroll: true })
       }
@@ -106,9 +104,9 @@ export default function BlindEvalView(props: Props) {
     setAnnouncement('Vote cleared')
   }
 
-  // Keyboard shortcuts for the rating loop; scoped to avoid collisions (N2):
-  // ignored while typing, with modifier chords, behind the zoom dialog, and
-  // Enter/arrows on focused buttons (native activation wins there).
+  // Keyboard shortcuts, scoped to avoid collisions (N2): ignored while
+  // typing, with modifier chords, behind the zoom dialog, and Enter/arrows
+  // on focused buttons. Digits 1-6 toggle the branched reason chips (F35).
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -117,8 +115,7 @@ export default function BlindEvalView(props: Props) {
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       if (target?.isContentEditable) return
       const key = e.key.toLowerCase()
-      const onButton = target?.tagName === 'BUTTON'
-      if (onButton && (key === 'enter' || key.startsWith('arrow'))) return
+      if (target?.tagName === 'BUTTON' && (key === 'enter' || key.startsWith('arrow'))) return
       if (key === 'a') props.onVote('A')
       else if (key === 'b') props.onVote('B')
       else if (key === 't') props.onVote('tie')
@@ -136,10 +133,10 @@ export default function BlindEvalView(props: Props) {
   }, [index, total, vote, zoomSeed, props])
 
   if (complete) {
-    const counts = (['A', 'B', 'tie', 'both-bad'] as Vote[]).map((v) => ({
-      label: VOTE_LABELS[v],
-      n: Object.values(votes).filter((r) => r.vote === v).length,
-    }))
+    const counts = (Object.keys(VOTE_LABELS) as Vote[]).reduce(
+      (acc, v) => ({ ...acc, [v]: Object.values(votes).filter((r) => r.vote === v).length }),
+      {} as Record<Vote, number>,
+    )
     return (
       <Stack gap={6}>
         <Box>
@@ -147,37 +144,7 @@ export default function BlindEvalView(props: Props) {
             Blind eval
           </Heading>
         </Box>
-        <Card.Root>
-          <Card.Body>
-            <Stack gap={3}>
-              <Heading size="lg">Session complete</Heading>
-              <Text color="fg.muted">
-                All {total} pairs decided (mock session: votes persist in this browser only).
-              </Text>
-              <HStack gap={2} flexWrap="wrap">
-                {counts.map((c) => (
-                  <Badge key={c.label} colorPalette="brand" variant="subtle">
-                    {c.label}: {c.n}
-                  </Badge>
-                ))}
-              </HStack>
-              {confirmRestart ? (
-                <HStack gap={2} flexWrap="wrap">
-                  <Button bg="primarySolid" color="white" colorPalette="red" size="lg" width="fit-content" onClick={props.onRestart}>
-                    Confirm restart: clears all votes
-                  </Button>
-                  <Button variant="outline" size="lg" onClick={() => setConfirmRestart(false)}>
-                    Keep session
-                  </Button>
-                </HStack>
-              ) : (
-                <Button bg="primarySolid" color="white" size="lg" width="fit-content" onClick={() => setConfirmRestart(true)}>
-                  Start a new session
-                </Button>
-              )}
-            </Stack>
-          </Card.Body>
-        </Card.Root>
+        <EvalCompletion total={total} counts={counts} frozenVotes={decidedCount} onRestart={props.onRestart} />
       </Stack>
     )
   }
@@ -203,24 +170,17 @@ export default function BlindEvalView(props: Props) {
     { key: 'B' as const, ...pair.b },
   ]
   const imgHeight = aspectHeight(pair.aspect)
-  const reasonOptions = vote ? EVAL_REASONS_BY_VOTE[vote] : []
 
   return (
     <Stack gap={6}>
       <Box>
-        <Heading
-          as="h1"
-          size="2xl"
-          tabIndex={-1}
-          ref={headingRef}
-          _focus={{ outline: 'none' }}
-        >
+        <Heading as="h1" size="2xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
           Blind eval
         </Heading>
         <Text color="fg.muted">
           Same prompt, same size: model names hidden until you vote. Keys: <Kbd>A</Kbd> <Kbd>B</Kbd>{' '}
           <Kbd>T</Kbd> tie · <Kbd>X</Kbd> both bad · <Kbd>S</Kbd> skip · <Kbd>←</Kbd> back ·{' '}
-          <Kbd>Enter</Kbd> next
+          <Kbd>1</Kbd>–<Kbd>6</Kbd> reasons · <Kbd>Enter</Kbd> next
         </Text>
       </Box>
       <Text srOnly aria-live="polite">
@@ -247,42 +207,16 @@ export default function BlindEvalView(props: Props) {
           <Stack gap={5}>
             <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={4}>
               {sides.map((side) => (
-                <GridItem key={side.key}>
-                  <Stack gap={2}>
-                    <Image
-                      src={mockImageUrl(side.seed, 800, imgHeight)}
-                      alt={`Image ${side.key}: ${pair.aspect} mock placeholder generation (${side.dimensions} at ${side.resolution}, seed ${side.seed}) for prompt "${pair.prompt.slice(0, 60)}…"`}
-                      width="100%"
-                      aspectRatio={pair.aspect.replace(':', '/')}
-                      objectFit="cover"
-                      rounded="lg"
-                      outline={vote === side.key ? '3px solid' : undefined}
-                      outlineColor="brand.400"
-                      cursor="zoom-in"
-                      onClick={() => setZoomSeed(side.seed)}
-                    />
-                    <HStack justify="space-between">
-                      <Text fontSize="sm" fontWeight="medium">
-                        Image {side.key}
-                      </Text>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        aria-label={`Zoom image ${side.key}`}
-                        onClick={() => setZoomSeed(side.seed)}
-                      >
-                        Zoom
-                      </Button>
-                    </HStack>
-                    {vote && (
-                      <Text fontSize="xs" color="fg.muted" fontFamily="mono">
-                        {side.model} · {side.provider} · endpoint pinned (mock) · {side.dimensions} (
-                        {side.resolution}) · seed {side.seed} · {side.runId} · {formatPerImage(side.costUsd)}{' '}
-                        (mock)
-                      </Text>
-                    )}
-                  </Stack>
-                </GridItem>
+                <PairImageCard
+                  key={side.key}
+                  sideKey={side.key}
+                  side={side}
+                  prompt={pair.prompt}
+                  aspect={pair.aspect}
+                  imgHeight={imgHeight}
+                  voted={vote === side.key}
+                  onZoom={setZoomSeed}
+                />
               ))}
             </Grid>
             <Text fontSize="xs" color="fg.muted">
@@ -299,116 +233,27 @@ export default function BlindEvalView(props: Props) {
                     change the vote below any time before Next.
                   </Text>
                 </Box>
-                <Box>
-                  <Text fontSize="sm" fontWeight="medium" mb={2}>
-                    Why? <Text as="span" color="fg.muted">(optional: tap any that apply)</Text>
-                  </Text>
-                  <HStack gap={2} flexWrap="wrap">
-                    {reasonOptions.map((option, i) => {
-                      const selected = reasons.includes(option.id)
-                      return (
-                        <Button
-                          key={option.id}
-                          size="sm"
-                          rounded="full"
-                          variant={selected ? 'solid' : 'outline'}
-                          colorPalette="brand"
-                          bg={selected ? 'primarySolid' : undefined}
-                          color={selected ? 'white' : undefined}
-                          aria-pressed={selected}
-                          onClick={() => props.onToggleReason(option.id)}
-                        >
-                          {i + 1}. {option.label}
-                        </Button>
-                      )
-                    })}
-                  </HStack>
-                </Box>
-                <Input
-                  aria-label="Optional note for this pair"
-                  placeholder="Optional note…"
-                  value={note}
-                  onChange={(e) => props.onNoteChange(e.target.value)}
+                <ReasonChips
+                  vote={vote}
+                  reasons={reasons}
+                  note={note}
+                  onToggleReason={props.onToggleReason}
+                  onNoteChange={props.onNoteChange}
                 />
               </Stack>
             )}
 
-            <Stack gap={2}>
-              <HStack gap={3} flexWrap="wrap">
-                <Button
-                  variant="ghost"
-                  aria-label="Previous pair"
-                  disabled={index === 0}
-                  onClick={() => props.onSetIndex(index - 1)}
-                >
-                  ← Back
-                </Button>
-                <Button
-                  flex="1"
-                  size="lg"
-                  bg={vote === 'A' ? 'primarySolid' : undefined}
-                  color={vote === 'A' ? 'white' : undefined}
-                  variant={vote === 'A' ? 'solid' : 'outline'}
-                  colorPalette="brand"
-                  aria-pressed={vote === 'A'}
-                  onClick={() => props.onVote('A')}
-                >
-                  Prefer A <Kbd>A</Kbd>
-                </Button>
-                <Button
-                  flex="1"
-                  size="lg"
-                  bg={vote === 'B' ? 'primarySolid' : undefined}
-                  color={vote === 'B' ? 'white' : undefined}
-                  variant={vote === 'B' ? 'solid' : 'outline'}
-                  colorPalette="brand"
-                  aria-pressed={vote === 'B'}
-                  onClick={() => props.onVote('B')}
-                >
-                  Prefer B <Kbd>B</Kbd>
-                </Button>
-              </HStack>
-              <HStack gap={3} flexWrap="wrap">
-                <Button
-                  variant={vote === 'tie' ? 'solid' : 'outline'}
-                  colorPalette="brand"
-                  aria-pressed={vote === 'tie'}
-                  onClick={() => props.onVote('tie')}
-                >
-                  Tie <Kbd>T</Kbd>
-                </Button>
-                <Button
-                  variant={vote === 'both-bad' ? 'solid' : 'outline'}
-                  colorPalette="red"
-                  aria-pressed={vote === 'both-bad'}
-                  onClick={() => props.onVote('both-bad')}
-                >
-                  Both bad <Kbd>X</Kbd>
-                </Button>
-                <Button variant="ghost" onClick={props.onSkip}>
-                  Skip <Kbd>S</Kbd>
-                </Button>
-                {vote && (
-                  <>
-                    <Button variant="ghost" colorPalette="red" onClick={handleUndo}>
-                      Undo vote
-                    </Button>
-                    <Button
-                      ref={nextButtonRef}
-                      bg="primarySolid"
-                      color="white"
-                      colorPalette="brand"
-                      size="lg"
-                      flex="1"
-                      disabled={index >= total - 1}
-                      onClick={() => props.onSetIndex(index + 1)}
-                    >
-                      Next pair <Kbd>Enter</Kbd>
-                    </Button>
-                  </>
-                )}
-              </HStack>
-            </Stack>
+            <VoteControls
+              vote={vote}
+              index={index}
+              total={total}
+              nextRef={nextButtonRef}
+              onVote={props.onVote}
+              onUndo={handleUndo}
+              onSkip={props.onSkip}
+              onBack={() => props.onSetIndex(index - 1)}
+              onNext={() => props.onSetIndex(index + 1)}
+            />
           </Stack>
         </Card.Body>
       </Card.Root>

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import {
   Badge,
   Box,
@@ -6,13 +6,13 @@ import {
   Heading,
   HStack,
   Input,
-  Progress,
   Stack,
   Table,
   Text,
 } from '@chakra-ui/react'
 
 import { Button } from '../components/ui/button'
+import QualityCostCard from '../components/QualityCostCard'
 import { EmptyState } from '../components/ui/empty-state'
 import { SegmentedControl } from '../components/ui/segmented-control'
 import { Tooltip } from '../components/ui/tooltip'
@@ -39,7 +39,10 @@ function winRateOf(entry: LeaderboardEntry, category: Category): number {
 }
 
 export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
-  const eloOf = (m: LeaderboardEntry) => m.elo + (voteStats?.[m.id]?.delta ?? 0)
+  const eloOf = useCallback(
+    (m: LeaderboardEntry) => m.elo + (voteStats?.[m.id]?.delta ?? 0),
+    [voteStats],
+  )
   const hasSessionVotes = voteStats ? Object.keys(voteStats).length > 0 : false
   // No global winner by design (PRODUCT.md): a category is always selected.
   const [category, setCategory] = useState<Category>('Portraits')
@@ -62,8 +65,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
             ? m.pricePerImageUsd
             : m.latencySeconds
     return [...filtered].sort((a, b) => (descending ? value(b) - value(a) : value(a) - value(b)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, search, sortKey, descending, voteStats])
+  }, [category, search, sortKey, descending, eloOf])
 
   function toggleSort(key: SortKey) {
     if (key === sortKey) setDescending((d) => !d)
@@ -88,10 +90,6 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
     </Button>
   )
 
-  const byElo = [...MODELS_WITH_CATEGORIES].sort((a, b) => eloOf(b) - eloOf(a)).slice(0, 5)
-  // Anchored absolute scale (1000–1500) so bar lengths stay honest (N12).
-  const eloBarValue = (m: LeaderboardEntry) => Math.min(100, Math.max(0, ((eloOf(m) - 1000) / 500) * 100))
-  const maxPrice = Math.max(...byElo.map((m) => m.pricePerImageUsd))
 
   return (
     <Stack gap={6}>
@@ -258,49 +256,7 @@ export default function LeaderboardView({ onUseInGenerate, voteStats }: Props) {
         </Card.Body>
       </Card.Root>
 
-      <Card.Root>
-        <Card.Header>
-          <Card.Title as="h2">Quality vs cost: top 5 by Elo</Card.Title>
-          <Card.Description>Teal = quality (Elo scaled), orange = price per image. Shorter orange is cheaper.</Card.Description>
-        </Card.Header>
-        <Card.Body>
-          <Stack gap={4}>
-            {byElo.map((entry) => (
-              <Box key={entry.id}>
-                <HStack justify="space-between" mb={1}>
-                  <Text fontSize="sm" fontWeight="medium">{entry.name}</Text>
-                  <Text fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
-                    Elo {eloOf(entry)} · {formatPerImage(entry.pricePerImageUsd)}/img
-                  </Text>
-                </HStack>
-                <Stack gap={1}>
-                  <Progress.Root
-                    value={eloBarValue(entry)}
-                    colorPalette="brand"
-                    size="sm"
-                    aria-label={`${entry.name} quality (Elo)`}
-                  >
-                    <Progress.Track><Progress.Range /></Progress.Track>
-                  </Progress.Root>
-                  <Progress.Root
-                    value={(entry.pricePerImageUsd / maxPrice) * 100}
-                    colorPalette="orange"
-                    size="sm"
-                    aria-label={`${entry.name} price per image`}
-                  >
-                    <Progress.Track><Progress.Range /></Progress.Track>
-                  </Progress.Root>
-                </Stack>
-              </Box>
-            ))}
-          </Stack>
-          <HStack justify="space-between" mt={2} fontSize="xs" color="fg.muted" fontVariantNumeric="tabular-nums" aria-hidden="true">
-            <Text>Elo 1000</Text>
-            <Text>1250</Text>
-            <Text>1500</Text>
-          </HStack>
-        </Card.Body>
-      </Card.Root>
+      <QualityCostCard eloOf={eloOf} />
     </Stack>
   )
 }
