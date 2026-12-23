@@ -1,10 +1,10 @@
 /**
  * Generation form, controlled by the shell draft (survives navigation).
- * Every result is a frozen snapshot captured at submit time: prompt,
- * params, cost and dimensions on the card never re-read from this form.
+ * Submits real runs to the backend and polls to completion; result cards
+ * render server snapshots (actual provider/cost/dims), never live form state.
  */
 
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   Box,
   Card,
@@ -16,28 +16,27 @@ import {
   Text,
 } from '@chakra-ui/react'
 
+import { createRun, listGenerations } from '../api/client'
 import GenerationResults from '../components/GenerationResults'
-import PresetPromptFields from '../components/PresetPromptFields'
+import SeedField from '../components/SeedField'
+import SizeFields from '../components/SizeFields'
 import ModelChecklist from '../components/ModelChecklist'
+import PresetPromptFields from '../components/PresetPromptFields'
 import { Button } from '../components/ui/button'
 import { Field } from '../components/ui/field'
-import {
-  NumberInputField,
-  NumberInputRoot,
-} from '../components/ui/number-input'
 import { SegmentedControl } from '../components/ui/segmented-control'
 import { toaster } from '../components/ui/toaster'
 import { useGenerateJob } from '../hooks/useGenerateJob'
+import { useModelCatalog } from '../hooks/useModelCatalog'
 import {
   MOCK_MODELS,
   PROMPT_PRESETS,
   mockDimensions,
-  mockImageUrl,
   mockResolutionCostMultiplier,
-  type MockModel,
 } from '../mock/data'
-import type { GenerateDraft, MockGeneration } from '../types'
+import type { GenerateDraft, MockGeneration, RunResponse } from '../types'
 import { formatMoney } from '../utils/format'
+import { mapApiGeneration } from '../utils/mapGeneration'
 
 interface Props {
   draft: GenerateDraft
@@ -48,34 +47,45 @@ interface Props {
   onRateBatch: (gens: MockGeneration[]) => void
 }
 
-function requestSize(dimensions: string): [number, number] {
-  const [w, h] = dimensions.split('×').map(Number)
-  return [Math.max(320, Math.round((w || 1024) / 2)), Math.max(240, Math.round((h || 640) / 2))]
-}
-
 export default function GenerateView(props: Props) {
-  const { draft, generations } = props
+  const { draft, generations, onGenerationsChange } = props
   const [promptError, setPromptError] = useState<string | null>(null)
   const [seedError, setSeedError] = useState<string | null>(null)
   const [pendingPresetId, setPendingPresetId] = useState<string | null>(null)
+  const { models: checklistModels } = useModelCatalog()
   const promptRef = useRef<HTMLTextAreaElement>(null)
   const job = useGenerateJob()
 
+  // Hydrate cards from server-persisted generations.
+  useEffect(() => {
+    let cancelled = false
+    listGenerations()
+      .then((gens) => {
+        if (!cancelled && gens.length) {
+          onGenerationsChange(gens.map(mapApiGeneration))
+        }
+      })
+      .catch(() => {
+        /* backend offline: empty state explains, mock fallback not used for results */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [onGenerationsChange])
+
   const activePreset = PROMPT_PRESETS.find((p) => p.id === draft.presetId)
   const promptDirty = activePreset ? draft.prompt !== activePreset.prompt : false
-  const selectedModels = useMemo(
-    () => MOCK_MODELS.filter((m) => draft.modelIds.includes(m.id)),
-    [draft.modelIds],
-  )
+  const selectedModels = checklistModels.filter((m) => draft.modelIds.includes(m.id))
   const seedCapable = selectedModels.filter((m) => m.supportsSeed)
   const seedUnsupported = selectedModels.filter((m) => !m.supportsSeed)
-  const dimensions = mockDimensions(draft.aspect, draft.resolution)
+  const priceOf = (id: string) => MOCK_MODELS.find((m) => m.id === id)?.pricePerImageUsd
   const resMult = mockResolutionCostMultiplier(draft.resolution)
   const count = Number(draft.count) || 1
-  const batchCost = selectedModels.reduce((sum, m) => sum + m.pricePerImageUsd * resMult, 0) * count
-  const estSeconds = selectedModels.length ? Math.max(...selectedModels.map((m) => m.latencySeconds)) * count : 0
+  const allPriced = selectedModels.length > 0 && selectedModels.every((m) => priceOf(m.id) !== undefined)
+  const batchCost = selectedModels.reduce((sum, m) => sum + (priceOf(m.id) ?? 0) * resMult, 0) * count
   const seedNumber = draft.seed.trim() === '' ? null : Number(draft.seed)
   const pendingPreset = pendingPresetId ? PROMPT_PRESETS.find((p) => p.id === pendingPresetId) : undefined
+  const dimensions = mockDimensions(draft.aspect, draft.resolution)
 
   function applyPreset(presetId: string) {
     const preset = PROMPT_PRESETS.find((p) => p.id === presetId)
@@ -93,15 +103,15 @@ export default function GenerateView(props: Props) {
     applyPreset(presetId)
   }
 
-  function toggleModel(model: MockModel, checked: boolean) {
+  function toggleModel(modelId: string, checked: boolean) {
     if (!checked && draft.modelIds.length === 1) return
     const modelIds = checked
-      ? [...draft.modelIds, model.id]
-      : draft.modelIds.filter((id) => id !== model.id)
+      ? [...draft.modelIds, modelId]
+      : draft.modelIds.filter((id) => id !== modelId)
     props.onDraftChange({ modelIds })
   }
 
-  function handleGenerate() {
+  async function handleGenerate() {
     if (!draft.prompt.trim()) {
       setPromptError('Describe the image first: the prompt cannot be empty.')
       promptRef.current?.focus()
@@ -111,54 +121,65 @@ export default function GenerateView(props: Props) {
       setSeedError('Seed must be a whole number >= 0 (or empty for no seed).')
       return
     }
-    const snapshot = {
-      batchId: `batch-${Date.now()}`,
-      prompt: draft.prompt,
-      category: activePreset?.category ?? ('Products' as const),
-      aspect: draft.aspect,
-      resolution: draft.resolution,
-      dimensions,
-      count,
-      models: selectedModels,
-      baseSeed: seedCapable.length && seedNumber !== null ? seedNumber : null,
-      resMult,
-    }
-    job.start(900, () => {
-      const fresh: MockGeneration[] = []
-      for (const model of snapshot.models) {
-        for (let i = 0; i < snapshot.count; i++) {
-          const seedUsed = snapshot.baseSeed !== null && model.supportsSeed ? snapshot.baseSeed + i : null
-          const [w, h] = requestSize(snapshot.dimensions)
-          fresh.push({
-            id: `${model.id}-${Date.now()}-${i}`,
-            batchId: snapshot.batchId,
-            imageUrl: mockImageUrl(`${model.id}-${snapshot.prompt.slice(0, 18)}-${i}`, w, h),
-            modelId: model.id,
-            modelName: model.name,
-            provider: model.provider,
-            prompt: snapshot.prompt,
-            category: snapshot.category,
-            aspect: snapshot.aspect,
-            resolution: snapshot.resolution,
-            dimensions: snapshot.dimensions,
-            costUsd: model.pricePerImageUsd * snapshot.resMult,
-            latencySeconds: model.latencySeconds,
-            seedUsed,
-          })
-        }
-      }
-      props.onGenerationsChange((prev) => [...fresh, ...prev])
-      toaster.create({
-        title: 'Mock generation complete',
-        description: `${fresh.length} image(s) · ${formatMoney(fresh.reduce((s, g) => s + g.costUsd, 0))} (mock: no API spend)`,
-        type: 'success',
+    const untouchedPreset = activePreset && draft.prompt === activePreset.prompt
+    try {
+      const run = await createRun({
+        prompt_id: untouchedPreset ? activePreset.id : null,
+        prompt_text: draft.prompt,
+        category: activePreset?.category ?? 'Products',
+        aspect_ratio: draft.aspect,
+        resolution: draft.resolution,
+        seed: seedNumber,
+        count,
+        model_slugs: draft.modelIds,
       })
-    })
+      job.poll(
+        run.id,
+        (finished: RunResponse) => {
+          void (async () => {
+            const gens = await listGenerations(finished.id).catch(() => [])
+            if (gens.length) {
+              props.onGenerationsChange((prev) => [...gens.map(mapApiGeneration), ...prev])
+            }
+            if (finished.status === 'completed') {
+              toaster.create({
+                title: 'Generation complete',
+                description: `${gens.length} image(s) · ${formatMoney(finished.total_cost_usd)} actual cost`,
+                type: 'success',
+              })
+            } else {
+              toaster.create({
+                title: 'Generation failed',
+                description: finished.error ?? 'The provider returned an error.',
+                type: 'error',
+              })
+            }
+          })()
+        },
+        (error) => {
+          toaster.create({
+            title: 'Lost touch with the run',
+            description: error instanceof Error ? error.message : String(error),
+            type: 'error',
+          })
+        },
+      )
+    } catch (error) {
+      toaster.create({
+        title: 'Could not start the run',
+        description: error instanceof Error ? error.message : String(error),
+        type: 'error',
+      })
+    }
   }
 
   function handleCancel() {
     job.cancel()
-    toaster.create({ title: 'Generation cancelled (mock)', type: 'info' })
+    toaster.create({
+      title: 'Stopped waiting',
+      description: 'The run keeps going on the server; refresh or reopen Generate to see its results.',
+      type: 'info',
+    })
   }
 
   return (
@@ -166,7 +187,7 @@ export default function GenerateView(props: Props) {
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Generate</Heading>
         <Text color="fg.muted">
-          Queue a prompt against one or more models. Mock mode: placeholder images, no credits spent.
+          Real runs via OpenRouter (pinned endpoints, actual cost recorded). Results persist on the server.
         </Text>
       </Box>
 
@@ -198,31 +219,21 @@ export default function GenerateView(props: Props) {
                       : 'Every selected model supports seed') + ' Keep at least one model selected.'
                   }
                 >
-                  <ModelChecklist selectedIds={draft.modelIds} onToggle={toggleModel} />
+                  <ModelChecklist models={checklistModels} selectedIds={draft.modelIds} onToggle={toggleModel} />
                 </Field>
 
-                <Field label="Aspect ratio" helperText={`Output approx ${dimensions} at ${draft.resolution} (mock)`}>
-                  <SegmentedControl
-                    aria-label="Aspect ratio"
-                    items={['1:1', '16:9', '4:3', '3:2', '9:16']}
-                    value={draft.aspect}
-                    onValueChange={(e) => e.value && props.onDraftChange({ aspect: e.value })}
-                  />
-                </Field>
+                <SizeFields
+                  aspect={draft.aspect}
+                  resolution={draft.resolution}
+                  dimensions={dimensions}
+                  onAspectChange={(aspect) => props.onDraftChange({ aspect })}
+                  onResolutionChange={(resolution) => props.onDraftChange({ resolution })}
+                />
 
-                <Field label="Resolution" helperText="4K costs more and takes longer: reflected in the estimate below">
-                  <SegmentedControl
-                    aria-label="Resolution"
-                    items={['1K', '2K', '4K']}
-                    value={draft.resolution}
-                    onValueChange={(e) => e.value && props.onDraftChange({ resolution: e.value })}
-                  />
-                </Field>
-
-                <Field
-                  label="Seed"
-                  invalid={!!seedError}
-                  errorText={seedError ?? undefined}
+                <SeedField
+                  value={draft.seed}
+                  disabled={seedCapable.length === 0}
+                  error={seedError}
                   helperText={
                     seedCapable.length === 0
                       ? 'No selected model supports seed: none will be sent'
@@ -230,21 +241,11 @@ export default function GenerateView(props: Props) {
                         ? 'Empty = no seed sent (provider picks)'
                         : `Per-image seeds: ${seedNumber}, ${seedNumber + 1}, …`
                   }
-                >
-                  <NumberInputRoot
-                    value={draft.seed}
-                    disabled={seedCapable.length === 0}
-                    min={0}
-                    max={999999}
-                    step={1}
-                    onValueChange={(e) => {
-                      props.onDraftChange({ seed: e.value })
-                      setSeedError(null)
-                    }}
-                  >
-                    <NumberInputField placeholder="42" aria-label="Seed" />
-                  </NumberInputRoot>
-                </Field>
+                  onChange={(value) => {
+                    props.onDraftChange({ seed: value })
+                    setSeedError(null)
+                  }}
+                />
 
                 <Field label="Images per model">
                   <SegmentedControl
@@ -257,23 +258,23 @@ export default function GenerateView(props: Props) {
 
                 <HStack justify="space-between">
                   <Text color="fg.muted" fontSize="sm">
-                    Estimated {selectedModels.length} model(s) × {count} · ~{estSeconds}s · via OpenRouter, pinned endpoint per model (mock)
+                    Estimated {selectedModels.length} model(s) × {count} · via OpenRouter, pinned endpoint per model
                   </Text>
-                  <Text fontWeight="semibold">{formatMoney(batchCost)}</Text>
+                  <Text fontWeight="semibold">{allPriced ? formatMoney(batchCost) : 'actuals after run'}</Text>
                 </HStack>
 
                 {job.generating ? (
                   <HStack gap={2}>
-                    <Button flex="1" loading loadingText="Generating (mock)…" bg="primarySolid" color="white" colorPalette="brand" size="lg">
+                    <Button flex="1" loading loadingText="Generating…" bg="primarySolid" color="white" colorPalette="brand" size="lg">
                       Generating
                     </Button>
                     <Button variant="outline" colorPalette="red" size="lg" onClick={handleCancel}>
-                      Cancel
+                      Stop waiting
                     </Button>
                   </HStack>
                 ) : (
-                  <Button bg="primarySolid" color="white" colorPalette="brand" size="lg" width="100%" onClick={handleGenerate}>
-                    Run generation (mock)
+                  <Button bg="primarySolid" color="white" colorPalette="brand" size="lg" width="100%" onClick={() => void handleGenerate()}>
+                    Run generation
                   </Button>
                 )}
               </Stack>

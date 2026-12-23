@@ -34,7 +34,7 @@ export default function GenerationResults(props: Props) {
     return (
       <EmptyState
         title="No generations yet"
-        description="Pick a preset, tweak the params, and run a mock generation: results land here as frozen snapshots with provider, cost, latency and dimensions recorded."
+        description="Pick a preset, tweak the params, and run a generation: results land here as frozen snapshots with provider, cost, latency and dimensions recorded (server-persisted)."
         icon={<LuSparkles aria-hidden="true" />}
       >
         <Button size="sm" variant="outline" onClick={props.onFocusPrompt}>
@@ -61,7 +61,7 @@ export default function GenerationResults(props: Props) {
                 setConfirmClear(false)
               }}
             >
-              Confirm clear all
+              Confirm clear view
             </Button>
             <Button size="xs" variant="outline" onClick={() => setConfirmClear(false)}>
               Keep
@@ -69,7 +69,7 @@ export default function GenerationResults(props: Props) {
           </HStack>
         ) : (
           <Button size="xs" variant="ghost" colorPalette="red" onClick={() => setConfirmClear(true)}>
-            Clear all
+            Clear view
           </Button>
         )}
       </HStack>

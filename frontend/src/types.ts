@@ -46,6 +46,55 @@ export interface MockGeneration {
   seedUsed: number | null
 }
 
+/** Backend generation-run DTOs: mirror backend api/schemas.py. */
+
+export interface RunCreatePayload {
+  prompt_id?: string | null
+  prompt_text?: string | null
+  category?: string | null
+  aspect_ratio: string
+  resolution: string
+  seed?: number | null
+  count: number
+  model_slugs: string[]
+}
+
+export interface RunResponse {
+  id: string
+  status: string
+  prompt_id: string | null
+  prompt_text: string
+  category: string
+  aspect_ratio: string
+  resolution: string
+  seed: number | null
+  count: number
+  model_slugs: string[]
+  total_cost_usd: number
+  error: string | null
+  created_at: string
+  completed_at: string | null
+}
+
+export interface GenerationResponse {
+  id: string
+  run_id: string
+  model_slug: string
+  provider_name: string | null
+  prompt_text: string
+  category: string
+  aspect_ratio: string | null
+  resolution: string | null
+  width: number | null
+  height: number | null
+  seed_used: number | null
+  media_type: string | null
+  cost_usd: number
+  latency_ms: number | null
+  image_url: string
+  created_at: string
+}
+
 /** Generate-form draft, owned by the App shell so it survives navigation. */
 export interface GenerateDraft {
   presetId: string
