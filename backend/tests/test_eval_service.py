@@ -170,5 +170,10 @@ def test_create_pairs_for_run_only_crosses_models(tmp_path: Path) -> None:
     pairs = service.create_pairs_for_run(run.id)
     assert len(pairs) == 2  # m/a x m/b twice; the m/b-m/b combo is skipped
     assert {p.id for p in service.create_pairs_for_run(run.id)} == {p.id for p in pairs}
+
+    service.record_vote(pairs[0].id, "A", [], "")
+    remaining = service.create_pairs_for_run(run.id)
+    assert [p.id for p in remaining] == [pairs[1].id]  # voted pairs are not re-served
+
     with pytest.raises(RunNotFoundError):
         service.create_pairs_for_run("missing-run")

@@ -43,6 +43,16 @@ def _completed_run(client: TestClient) -> tuple[str, list[dict]]:
     return run_id, generations
 
 
+def test_pairs_auto_created_when_run_completes(tmp_path: Path, fake_provider) -> None:
+    client = _client(tmp_path, fake_provider)
+    run_id, _generations = _completed_run(client)
+    # No manual pair creation: finishing a two-model run already queued a pair.
+    open_pairs = client.get("/api/eval/pairs").json()
+    assert len(open_pairs) == 1
+    created = client.post("/api/eval/pairs/from-run", json={"run_id": run_id})
+    assert [p["id"] for p in created.json()] == [open_pairs[0]["id"]]
+
+
 def test_pair_vote_lifecycle(tmp_path: Path, fake_provider) -> None:
     client = _client(tmp_path, fake_provider)
     run_id, generations = _completed_run(client)

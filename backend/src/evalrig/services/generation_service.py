@@ -15,6 +15,7 @@ from evalrig.providers.base import (
     ImageProvider,
     ProviderError,
 )
+from evalrig.services.eval_service import EvalService
 from evalrig.storage.models import Category, GenerationRow, GenerationRunRow
 from evalrig.storage.repositories import GenerationRepository
 
@@ -121,11 +122,13 @@ class GenerationService:
         provider: ImageProvider,
         image_dir: Path,
         budget_usd: float | None = None,
+        eval_service: EvalService | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._provider = provider
         self._image_dir = image_dir
         self._budget_usd = budget_usd
+        self._eval_service = eval_service
 
     @property
     def image_dir(self) -> Path:
@@ -261,3 +264,8 @@ class GenerationService:
                     error="; ".join(errors) if errors else None,
                     completed=successes > 0,
                 )
+
+        # Pairs are created only after the run is durably finished, so a
+        # pairing failure cannot mark a successful generation as failed.
+        if successes > 0 and self._eval_service is not None:
+            self._eval_service.create_pairs_for_run(run_id)

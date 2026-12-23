@@ -32,11 +32,13 @@ def create_app(
 
     prompt_service = PromptService(factory, Path(settings.prompts_seed_path))
     prompt_service.ensure_seeded()
+    eval_service = EvalService(factory)
     generation_service = GenerationService(
         factory,
         provider,
         Path(settings.data_dir) / "images",
         budget_usd=settings.generation_budget_usd,
+        eval_service=eval_service,
     )
 
     app = FastAPI(title="LensBench")
@@ -45,7 +47,7 @@ def create_app(
     app.state.session_factory = factory
     app.state.prompt_service = prompt_service
     app.state.generation_service = generation_service
-    app.state.eval_service = EvalService(factory)
+    app.state.eval_service = eval_service
     app.state.stats_service = StatsService(factory)
     app.include_router(health.router, prefix="/api")
     app.include_router(models.router, prefix="/api")

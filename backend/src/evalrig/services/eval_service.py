@@ -158,7 +158,12 @@ class EvalService:
             return self._pair_record(session, pair, revealed=False)
 
     def create_pairs_for_run(self, run_id: str) -> list[EvalPairRecord]:
-        """Every cross-model pair in a run; existing pairs are reused, not duplicated."""
+        """Create every cross-model pair in a run; return only the open ones.
+
+        Existing pairs are reused, not duplicated, and pairs that already
+        carry a vote are excluded so callers can treat the result as the
+        next batch to rate.
+        """
         with self._session_factory() as session:
             repo = GenerationRepository(session)
             if repo.get_run(run_id) is None:
@@ -172,7 +177,9 @@ class EvalService:
             if gen_a.model_slug == gen_b.model_slug:
                 continue
             records.append(self.create_pair(gen_a.id, gen_b.id))
-        return records
+        with self._session_factory() as session:
+            open_ids = {p.id for p in EvalRepository(session).list_open_pairs(limit=100000)}
+        return [r for r in records if r.id in open_ids]
 
     def list_open_pairs(self, limit: int = 100) -> list[EvalPairRecord]:
         with self._session_factory() as session:
