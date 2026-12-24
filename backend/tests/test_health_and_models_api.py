@@ -28,7 +28,7 @@ def test_health() -> None:
     client = TestClient(create_app(image_provider=FakeProvider()))
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "service": "lensbench"}
+    assert response.json() == {"status": "ok", "service": "image-rank"}
 
 
 def test_list_models() -> None:

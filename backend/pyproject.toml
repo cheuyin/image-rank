@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "lensbench"
+name = "image-rank"
 version = "0.1.0"
 description = "Reproducible evaluation rig for image-generation models"
 requires-python = ">=3.12"

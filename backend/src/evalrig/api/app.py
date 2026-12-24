@@ -41,7 +41,7 @@ def create_app(
         eval_service=eval_service,
     )
 
-    app = FastAPI(title="LensBench")
+    app = FastAPI(title="Image Rank")
     app.state.settings = settings
     app.state.image_provider = provider
     app.state.session_factory = factory

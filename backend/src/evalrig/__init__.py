@@ -1,1 +1,1 @@
-"""LensBench backend package."""
+"""Image Rank backend package."""
