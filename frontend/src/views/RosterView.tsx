@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Card, Heading, HStack, Input, Stack, Text } from '@chakra-ui/react'
+import { Box, Card, Heading, HStack, Stack, Text } from '@chakra-ui/react'
 
 import QualifyReceiptDialog from '../components/QualifyReceiptDialog'
 import RosterInbox from '../components/RosterInbox'
@@ -7,6 +7,7 @@ import RosterLabChips from '../components/RosterLabChips'
 import RosterLeague from '../components/RosterLeague'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
+import { NativeSelectField, NativeSelectRoot } from '../components/ui/native-select'
 import { toaster } from '../components/ui/toaster'
 import { useLeaderboard } from '../hooks/useLeaderboard'
 import type { RosterState } from '../hooks/useRoster'
@@ -29,7 +30,10 @@ export default function RosterView({ roster }: Props) {
   const rowsBySlug = new Map(leaderboardRows.map((r) => [r.id, r]))
   const [preview, setPreview] = useState<QualifyPreviewResponse | null>(null)
   const [confirming, setConfirming] = useState(false)
-  const [newLab, setNewLab] = useState('')
+  const [selectedLab, setSelectedLab] = useState('')
+  const unwatchedLabs = roster.catalogLabs.filter((l) => !l.watched)
+  const effectiveLab =
+    unwatchedLabs.find((l) => l.lab === selectedLab)?.lab ?? unwatchedLabs[0]?.lab ?? ''
 
   async function handleQualify(proposalId: string) {
     try {
@@ -66,11 +70,9 @@ export default function RosterView({ roster }: Props) {
   }
 
   async function handleAddLab() {
-    const lab = newLab.trim().toLowerCase()
-    if (!lab) return
+    if (!effectiveLab) return
     try {
-      await roster.addLab(lab)
-      setNewLab('')
+      await roster.addLab(effectiveLab)
     } catch (error) {
       toastError('Could not add lab', error)
     }
@@ -112,7 +114,7 @@ export default function RosterView({ roster }: Props) {
         </EmptyState>
       ) : (
         <>
-          <RosterLeague entries={roster.entries} targetSize={roster.targetSize} rowsBySlug={rowsBySlug} />
+          <RosterLeague entries={roster.entries} targetSize={roster.targetSize} rowsBySlug={rowsBySlug} loading={roster.loading} />
 
           <RosterInbox
             proposals={roster.proposals}
@@ -135,17 +137,25 @@ export default function RosterView({ roster }: Props) {
               <Stack gap={3}>
                 <RosterLabChips labs={roster.labs} onRemove={(lab) => void handleRemoveLab(lab)} />
                 <HStack gap={2}>
-                  <Input
-                    aria-label="New lab slug"
-                    placeholder="e.g. stability-ai"
-                    value={newLab}
-                    onChange={(e) => setNewLab(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void handleAddLab()
-                    }}
-                    width={{ base: '100%', md: '280px' }}
-                  />
-                  <Button variant="outline" colorPalette="brand" onClick={() => void handleAddLab()} disabled={!newLab.trim()}>
+                  <NativeSelectRoot width={{ base: '100%', md: '280px' }}>
+                    <NativeSelectField
+                      aria-label="Catalog lab to watch"
+                      value={effectiveLab}
+                      onChange={(e) => setSelectedLab(e.target.value)}
+                      items={unwatchedLabs.map((l) => ({
+                        value: l.lab,
+                        label: `${l.lab} (${l.modelCount} models)`,
+                      }))}
+                      placeholder={
+                        roster.loading
+                          ? 'Loading catalog labs…'
+                          : unwatchedLabs.length === 0
+                            ? 'All catalog labs watched'
+                            : undefined
+                      }
+                    />
+                  </NativeSelectRoot>
+                  <Button variant="outline" colorPalette="brand" onClick={() => void handleAddLab()} disabled={!effectiveLab}>
                     Add lab
                   </Button>
                 </HStack>

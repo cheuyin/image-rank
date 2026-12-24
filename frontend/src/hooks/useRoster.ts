@@ -10,6 +10,7 @@ import {
   addLab,
   approveQualify,
   dismissProposal,
+  getImageModels,
   getRoster,
   listProposals,
   previewQualify,
@@ -18,6 +19,7 @@ import {
 } from '../api/client'
 import { toaster } from '../components/ui/toaster'
 import type {
+  CatalogLab,
   QualifyPreviewResponse,
   RosterEntryResponse,
   RosterProposalResponse,
@@ -30,6 +32,7 @@ function errorText(error: unknown): string {
 export interface RosterState {
   entries: RosterEntryResponse[]
   labs: string[]
+  catalogLabs: CatalogLab[]
   proposals: RosterProposalResponse[]
   targetSize: number
   loading: boolean
@@ -47,6 +50,7 @@ export interface RosterState {
 export function useRoster(): RosterState {
   const [entries, setEntries] = useState<RosterEntryResponse[]>([])
   const [labs, setLabs] = useState<string[]>([])
+  const [catalogLabs, setCatalogLabs] = useState<CatalogLab[]>([])
   const [proposals, setProposals] = useState<RosterProposalResponse[]>([])
   const [targetSize, setTargetSize] = useState(7)
   const [loading, setLoading] = useState(true)
@@ -58,6 +62,23 @@ export function useRoster(): RosterState {
     setLabs(roster.labs)
     setTargetSize(roster.target_size)
     setProposals(props)
+    // Catalog labs for the picker: derivation failure must not break the roster.
+    try {
+      const models = await getImageModels()
+      const counts = new Map<string, number>()
+      for (const model of models) {
+        const lab = model.id.split('/')[0]
+        counts.set(lab, (counts.get(lab) ?? 0) + 1)
+      }
+      const watched = new Set(roster.labs)
+      setCatalogLabs(
+        [...counts.entries()]
+          .map(([lab, modelCount]) => ({ lab, modelCount, watched: watched.has(lab) }))
+          .sort((a, b) => b.modelCount - a.modelCount || a.lab.localeCompare(b.lab)),
+      )
+    } catch {
+      setCatalogLabs([])
+    }
   }, [])
 
   function notifySync(sync: Awaited<ReturnType<typeof refreshRoster>>) {
@@ -161,6 +182,7 @@ export function useRoster(): RosterState {
   return {
     entries,
     labs,
+    catalogLabs,
     proposals,
     targetSize,
     loading,

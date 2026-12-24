@@ -132,6 +132,19 @@ export interface LeaderboardResponse {
   entries: LeaderboardEntryResponse[]
 }
 
+export interface ImageModel {
+  id: string
+  name: string
+  input_modalities: string[]
+}
+
+/** One lab present in the live catalog, with its model count and watch state. */
+export interface CatalogLab {
+  lab: string
+  modelCount: number
+  watched: boolean
+}
+
 export interface RosterEntryResponse {
   id: string
   model_slug: string

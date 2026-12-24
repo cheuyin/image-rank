@@ -17,9 +17,10 @@ interface Props {
   entries: RosterEntryResponse[]
   targetSize: number
   rowsBySlug: Map<string, LeaderboardRow>
+  loading?: boolean
 }
 
-export default function RosterLeague({ entries, targetSize, rowsBySlug }: Props) {
+export default function RosterLeague({ entries, targetSize, rowsBySlug, loading = false }: Props) {
   const actives = entries
     .filter((e) => e.status === 'active')
     .sort(
@@ -36,7 +37,9 @@ export default function RosterLeague({ entries, targetSize, rowsBySlug }: Props)
         <Card.Description>Ranked by current Elo from decided blind votes.</Card.Description>
       </Card.Header>
       <Card.Body>
-        {actives.length === 0 && challengers.length === 0 ? (
+        {loading ? (
+          <Text color="fg.muted" fontSize="sm">Loading league…</Text>
+        ) : actives.length === 0 && challengers.length === 0 ? (
           <Text color="fg.muted" fontSize="sm">No ranked models yet.</Text>
         ) : (
           <Stack gap={2}>

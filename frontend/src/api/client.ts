@@ -4,6 +4,7 @@ import type {
   EvalPairResponse,
   EvalVoteResponse,
   HealthResponse,
+  ImageModel,
   LeaderboardResponse,
   PromptCreatePayload,
   PromptResponse,
@@ -52,6 +53,10 @@ async function patchJson<T>(path: string, body: unknown): Promise<T> {
 
 export function getHealth(): Promise<HealthResponse> {
   return getJson<HealthResponse>('/api/health')
+}
+
+export function getImageModels(): Promise<ImageModel[]> {
+  return getJson<ImageModel[]>('/api/models')
 }
 
 export function getPrompts(): Promise<PromptResponse[]> {
