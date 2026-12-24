@@ -77,8 +77,8 @@ export function createPairsFromRun(runId: string): Promise<EvalPairResponse[]> {
 export function submitVote(pairId: string, record: VoteRecord): Promise<EvalVoteResponse> {
   return postJson<EvalVoteResponse>(`/api/eval/pairs/${pairId}/votes`, {
     vote: record.vote,
-    reason_codes: record.reasons,
-    note: record.note,
+    reason_codes: [],
+    note: '',
   })
 }
 

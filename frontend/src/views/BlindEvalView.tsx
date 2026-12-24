@@ -10,11 +10,10 @@ import { Box, Card, Grid, Heading, HStack, Kbd, Progress, Stack, Text } from '@c
 import EvalCompletion from '../components/EvalCompletion'
 import PairImageCard from '../components/PairImageCard'
 import PairZoomDialog from '../components/PairZoomDialog'
-import ReasonChips from '../components/ReasonChips'
 import VoteControls from '../components/VoteControls'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
-import { EVAL_REASONS_BY_VOTE, VOTE_LABELS } from '../mock/data'
+import { VOTE_LABELS } from '../mock/data'
 import type { EvalPair, Vote, VoteRecord } from '../types'
 
 interface Props {
@@ -27,8 +26,6 @@ interface Props {
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
   onClearVote: () => void
-  onToggleReason: (id: string) => void
-  onNoteChange: (note: string) => void
   onSkip: () => void
   onRestart: () => void
 }
@@ -45,8 +42,6 @@ export default function BlindEvalView(props: Props) {
   const pair = queue[index]
   const record = pair ? votes[pair.id] : undefined
   const vote = record?.vote ?? null
-  const reasons = record?.reasons ?? []
-  const note = record?.note ?? ''
 
   const decidedCount = Object.keys(votes).length
   const total = queue.length
@@ -86,9 +81,9 @@ export default function BlindEvalView(props: Props) {
     setAnnouncement('Vote cleared')
   }
 
-  // Keyboard shortcuts, scoped to avoid collisions (N2): ignored while
-  // typing, with modifier chords, behind the zoom dialog, and Enter/arrows
-  // on focused buttons. Digits 1-6 toggle the branched reason chips (F35).
+  // Keyboard shortcuts, scoped to avoid collisions: ignored while typing,
+  // with modifier chords, behind the zoom dialog, and Enter/arrows on
+  // focused buttons. Voting keys only — no reasons/notes to slow the loop.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -105,10 +100,6 @@ export default function BlindEvalView(props: Props) {
       else if (key === 's') props.onSkip()
       else if (key === 'arrowleft' && index > 0) props.onSetIndex(index - 1)
       else if (key === 'enter' && vote && index < total - 1) props.onSetIndex(index + 1)
-      else if (vote && /^[1-6]$/.test(key)) {
-        const option = EVAL_REASONS_BY_VOTE[vote][Number(key) - 1]
-        if (option) props.onToggleReason(option.id)
-      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -186,7 +177,7 @@ export default function BlindEvalView(props: Props) {
         <Text color="fg.muted">
           Same prompt, same size: model names hidden until you vote. Keys: <Kbd>A</Kbd> <Kbd>B</Kbd>{' '}
           <Kbd>T</Kbd> tie · <Kbd>X</Kbd> both bad · <Kbd>S</Kbd> skip · <Kbd>←</Kbd> back ·{' '}
-          <Kbd>1</Kbd>–<Kbd>6</Kbd> reasons · <Kbd>Enter</Kbd> next
+          <Kbd>Enter</Kbd> next
         </Text>
       </Box>
       <Text srOnly aria-live="polite">
@@ -243,13 +234,6 @@ export default function BlindEvalView(props: Props) {
                     )}
                   </Text>
                 </Box>
-                <ReasonChips
-                  vote={vote}
-                  reasons={reasons}
-                  note={note}
-                  onToggleReason={props.onToggleReason}
-                  onNoteChange={props.onNoteChange}
-                />
               </Stack>
             )}
 

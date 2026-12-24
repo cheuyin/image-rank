@@ -17,7 +17,6 @@ import {
   submitVote,
 } from '../api/client'
 import { toaster } from '../components/ui/toaster'
-import { EVAL_REASONS_BY_VOTE } from '../mock/data'
 import type { EvalPair, Vote, VoteRecord } from '../types'
 import { mapApiPair } from '../utils/mapEvalPair'
 
@@ -36,7 +35,6 @@ export function useEvalSession() {
   const queueRef = useRef(queue)
   const votedIdsRef = useRef<Set<string>>(new Set())
   const refillingRef = useRef(false)
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     votesRef.current = votes
@@ -192,13 +190,9 @@ export function useEvalSession() {
   const vote = useCallback(
     (value: Vote) => {
       if (!currentPair) return
-      const existing = votes[currentPair.id]
-      const reasons = (existing?.reasons ?? []).filter((id) =>
-        EVAL_REASONS_BY_VOTE[value].some((option) => option.id === id),
-      )
-      applyRecord(currentPair.id, { vote: value, reasons, note: existing?.note ?? '' })
+      applyRecord(currentPair.id, { vote: value })
     },
-    [applyRecord, currentPair, votes],
+    [applyRecord, currentPair],
   )
 
   const clearVote = useCallback(() => {
@@ -222,36 +216,6 @@ export function useEvalSession() {
       setVotes((prev) => ({ ...prev, [pairId]: previous }))
     })
   }, [currentPair, votes])
-
-  const toggleReason = useCallback(
-    (id: string) => {
-      if (!currentPair) return
-      const rec = votes[currentPair.id]
-      if (!rec) return
-      const reasons = rec.reasons.includes(id)
-        ? rec.reasons.filter((r) => r !== id)
-        : [...rec.reasons, id]
-      applyRecord(currentPair.id, { ...rec, reasons })
-    },
-    [applyRecord, currentPair, votes],
-  )
-
-  const noteChange = useCallback(
-    (note: string) => {
-      if (!currentPair) return
-      const pairId = currentPair.id
-      const rec = votesRef.current[pairId]
-      if (!rec) return
-      setVotes((prev) => ({ ...prev, [pairId]: { ...rec, note } }))
-      // Notes persist debounced (one save per pause in typing, not per keystroke).
-      if (noteTimer.current) clearTimeout(noteTimer.current)
-      noteTimer.current = setTimeout(() => {
-        const latest = votesRef.current[pairId]
-        if (latest) void persistVote(pairId, latest, undefined)
-      }, 600)
-    },
-    [currentPair, persistVote],
-  )
 
   const skip = useCallback(() => {
     setQueue((prev) => {
@@ -279,8 +243,6 @@ export function useEvalSession() {
     setIndex,
     vote,
     clearVote,
-    toggleReason,
-    noteChange,
     skip,
     restart,
   }

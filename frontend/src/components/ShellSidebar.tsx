@@ -49,7 +49,7 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
         </Text>
         <Text srOnly>LensBench</Text>
         <Text color="fg.muted" fontSize="xs" display={{ base: 'none', md: 'block' }}>
-          Reproducible image-model evals
+          Personal, minimalist eval of the best image models
         </Text>
       </Stack>
 

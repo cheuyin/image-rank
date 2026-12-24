@@ -41,8 +41,6 @@ export default function App() {
               onSetIndex={evalSession.setIndex}
               onVote={evalSession.vote}
               onClearVote={evalSession.clearVote}
-              onToggleReason={evalSession.toggleReason}
-              onNoteChange={evalSession.noteChange}
               onSkip={evalSession.skip}
               onRestart={evalSession.restart}
             />
