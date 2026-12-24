@@ -3,14 +3,17 @@
 from datetime import UTC, datetime
 
 from pydantic import BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from evalrig.storage.models import (
+    BigLabRow,
     EvalPairRow,
     GenerationRow,
     GenerationRunRow,
     PromptRow,
+    RosterEntryRow,
+    RosterProposalRow,
     RunStatus,
     VoteKind,
     VoteRow,
@@ -113,6 +116,15 @@ class GenerationRepository:
     def get_generation(self, generation_id: str) -> GenerationRow | None:
         return self._session.get(GenerationRow, generation_id)
 
+    def list_model_slugs_by_first_use(self) -> list[str]:
+        """Distinct generation model slugs, earliest generation first."""
+        stmt = (
+            select(GenerationRow.model_slug)
+            .group_by(GenerationRow.model_slug)
+            .order_by(func.min(GenerationRow.created_at))
+        )
+        return list(self._session.scalars(stmt))
+
     def get_by_sha256(self, sha256: str) -> GenerationRow | None:
         return self._session.scalar(select(GenerationRow).where(GenerationRow.sha256 == sha256))
 
@@ -208,3 +220,71 @@ class EvalRepository:
             .order_by(EvalPairRow.created_at)
         )
         return [(pair, vote, a, b) for pair, vote, a, b in self._session.execute(stmt)]
+
+
+class RosterRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_labs(self) -> list[str]:
+        stmt = select(BigLabRow.lab).order_by(BigLabRow.lab)
+        return list(self._session.scalars(stmt))
+
+    def add_lab(self, lab: str) -> bool:
+        if self._session.get(BigLabRow, lab) is not None:
+            return False
+        self._session.add(BigLabRow(lab=lab))
+        self._session.commit()
+        return True
+
+    def remove_lab(self, lab: str) -> bool:
+        row = self._session.get(BigLabRow, lab)
+        if row is None:
+            return False
+        self._session.delete(row)
+        self._session.commit()
+        return True
+
+    def list_entries(self) -> list[RosterEntryRow]:
+        stmt = select(RosterEntryRow).order_by(RosterEntryRow.created_at)
+        return list(self._session.scalars(stmt))
+
+    def get_entry_by_slug(self, model_slug: str) -> RosterEntryRow | None:
+        return self._session.scalar(
+            select(RosterEntryRow).where(RosterEntryRow.model_slug == model_slug)
+        )
+
+    def add_entry(self, entry: RosterEntryRow) -> RosterEntryRow:
+        self._session.add(entry)
+        self._session.commit()
+        self._session.refresh(entry)
+        return entry
+
+    def save_entry(self, entry: RosterEntryRow) -> RosterEntryRow:
+        self._session.commit()
+        self._session.refresh(entry)
+        return entry
+
+    def add_proposal(self, proposal: RosterProposalRow) -> RosterProposalRow:
+        self._session.add(proposal)
+        self._session.commit()
+        self._session.refresh(proposal)
+        return proposal
+
+    def save_proposal(self, proposal: RosterProposalRow) -> RosterProposalRow:
+        self._session.commit()
+        self._session.refresh(proposal)
+        return proposal
+
+    def get_proposal(self, proposal_id: str) -> RosterProposalRow | None:
+        return self._session.get(RosterProposalRow, proposal_id)
+
+    def list_proposals(self, limit: int = 100) -> list[RosterProposalRow]:
+        stmt = select(RosterProposalRow).order_by(RosterProposalRow.created_at.desc()).limit(limit)
+        return list(self._session.scalars(stmt))
+
+    def known_slugs(self) -> set[str]:
+        """Slugs with any roster entry or any proposal (never re-propose these)."""
+        slugs = set(self._session.scalars(select(RosterEntryRow.model_slug)))
+        slugs.update(self._session.scalars(select(RosterProposalRow.model_slug)))
+        return slugs

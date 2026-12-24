@@ -145,3 +145,51 @@ class LeaderboardEntryResponse(BaseModel):
 
 class LeaderboardResponse(BaseModel):
     entries: list[LeaderboardEntryResponse]
+
+
+class RosterEntryResponse(BaseModel):
+    id: str
+    model_slug: str
+    lab: str
+    status: str
+    seated_at: datetime | None
+    created_at: datetime
+
+
+class RosterResponse(BaseModel):
+    entries: list[RosterEntryResponse]
+    labs: list[str]
+    target_size: int
+
+
+class RosterProposalResponse(BaseModel):
+    id: str
+    kind: str
+    status: str
+    model_slug: str
+    lab: str
+    payload: dict
+    created_at: datetime
+    decided_at: datetime | None
+
+
+class RosterSyncResponse(BaseModel):
+    discovered: int
+    proposals_created: int
+    retired: list[str]
+
+
+class QualifyPreviewResponse(BaseModel):
+    proposal_id: str
+    model_slug: str
+    champion_slug: str | None
+    median_slug: str | None
+    prompt_ids: list[str]
+    prompt_labels: list[str]
+    generations: int
+    est_cost_usd: float
+    expected_votes: int
+
+
+class LabCreateRequest(BaseModel):
+    lab: str = Field(min_length=1, max_length=80)

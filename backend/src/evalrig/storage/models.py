@@ -105,6 +105,68 @@ class EvalPairRow(Base):
     vote: Mapped["VoteRow | None"] = relationship(back_populates="pair", uselist=False)
 
 
+class RosterStatus(StrEnum):
+    ACTIVE = "active"
+    CHALLENGER = "challenger"
+    RETIRED = "retired"
+    ARCHIVED = "archived"
+
+
+class ProposalKind(StrEnum):
+    CANDIDATE = "candidate"
+    PROMOTION = "promotion"
+    RETIRE = "retire"
+
+
+class ProposalStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    DISMISSED = "dismissed"
+    COMPLETED = "completed"
+
+
+class BigLabRow(Base):
+    __tablename__ = "big_labs"
+
+    lab: Mapped[str] = mapped_column(String, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
+
+
+class RosterEntryRow(Base):
+    """One model in (or formerly in) the ranked league."""
+
+    __tablename__ = "roster_entries"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    model_slug: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    lab: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[RosterStatus] = mapped_column(
+        Enum(RosterStatus, native_enum=False), nullable=False
+    )
+    seated_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now, nullable=False)
+
+
+class RosterProposalRow(Base):
+    """Inbox item: a candidate awaiting approval, or a logged system event."""
+
+    __tablename__ = "roster_proposals"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    kind: Mapped[ProposalKind] = mapped_column(
+        Enum(ProposalKind, native_enum=False), nullable=False
+    )
+    status: Mapped[ProposalStatus] = mapped_column(
+        Enum(ProposalStatus, native_enum=False), nullable=False
+    )
+    model_slug: Mapped[str] = mapped_column(String, nullable=False)
+    lab: Mapped[str] = mapped_column(String, nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+
 class VoteRow(Base):
     __tablename__ = "votes"
     __table_args__ = (UniqueConstraint("pair_id", name="uq_votes_pair_id"),)
