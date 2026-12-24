@@ -10,7 +10,6 @@ function mapPrompt(row: PromptResponse): PromptEntry {
     id: row.id,
     label: row.label,
     prompt: row.prompt,
-    heldOut: row.held_out,
     version: row.version,
   }
 }

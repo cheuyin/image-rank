@@ -28,8 +28,7 @@ Reproducibility first. Public leaderboards (Design Arena, vendor benchmarks)
 can't be re-checked: prompts, providers, routing, and seeds drift silently.
 This rig freezes runs as immutable snapshots: exact model slug, pinned
 provider endpoint, parameters, provenance headers, cost, and actual output
-dimensions per generation: against a prompt bank split into a dev set and a
-held-out set that is never tuned against. A neighboring product could copy a
+dimensions per generation, against a fixed prompt bank. A neighboring product could copy a
 rating; it cannot truthfully copy a frozen, re-runnable measurement.
 
 ## Operating Context
@@ -54,7 +53,7 @@ Confirmed today:
   (provider, generation id, cost, latency, actual dimensions) and image
   bytes stored by content hash, served at `GET /api/images/{filename}`.
 - Prompt bank persisted: seeded idempotently from the versioned
-  `backend/prompts.jsonl` (dev + held-out), served at `GET /api/prompts`.
+  `backend/prompts.jsonl`, served at `GET /api/prompts`.
 - Blind eval persisted: cross-model pairs from a run's generations
   (`POST /api/eval/pairs`, `.../from-run`), served blind with no model
   identity until a vote (`POST /api/eval/pairs/{id}/votes`) reveals it.
@@ -104,6 +103,6 @@ beyond the existing Chakra v3 dark-default theme.
 ## Product Principles
 
 1. **Reproducibility over speed.** Freeze the run; provenance or it didn't happen.
-2. **Blind and held-out honesty.** Models hidden during rating; held-out prompts never tuned against.
+2. **Blind honesty.** Models hidden during rating; frozen prompt snapshots keep every run re-checkable.
 3. **One ranking.** Every model ranked on the same blind evidence, $/image and latency next to quality. (Per-category rankings were cut for simplicity; the prompt mix is the test set, not a ranking axis.)
 4. **Local and small.** Single-user tool; add platform complexity only when a second rater exists.

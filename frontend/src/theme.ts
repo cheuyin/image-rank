@@ -39,15 +39,6 @@ const config = defineConfig({
         },
         /* Status surfaces that must pass contrast in BOTH color modes (N7):
            static dark backgrounds broke in light mode. */
-        heldOutBg: {
-          value: { base: '{colors.orange.50}', _dark: '{colors.orange.950}' },
-        },
-        heldOutBorder: {
-          value: { base: '{colors.orange.300}', _dark: '{colors.orange.800}' },
-        },
-        heldOutFg: {
-          value: { base: '{colors.orange.900}', _dark: '{colors.orange.100}' },
-        },
         dangerText: {
           value: { base: '{colors.red.600}', _dark: '{colors.red.300}' },
         },

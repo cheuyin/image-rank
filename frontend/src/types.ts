@@ -9,16 +9,14 @@ export interface PromptResponse {
   id: string
   label: string
   prompt: string
-  held_out: boolean
   version: number
 }
 
-/** Prompt bank row as rendered by the Prompts view (held_out camelCased at the boundary). */
+/** Prompt bank row as rendered by the Prompts view. */
 export interface PromptEntry {
   id: string
   label: string
   prompt: string
-  heldOut: boolean
   version: number
 }
 
@@ -26,13 +24,11 @@ export interface PromptCreatePayload {
   id?: string | null
   label: string
   prompt: string
-  held_out: boolean
 }
 
 export interface PromptUpdatePayload {
   label?: string
   prompt?: string
-  held_out?: boolean
 }
 
 /** Blind-eval vote values (UI labels live in mock/data.ts VOTE_LABELS). */

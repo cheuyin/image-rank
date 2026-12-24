@@ -47,7 +47,7 @@ cd frontend && npm run build
 |---|---|
 | `GET /api/health` | Service status |
 | `GET /api/models` | Image models discoverable via the active provider (live OpenRouter catalog out of the box) |
-| `GET /api/prompts` | Versioned prompt bank (dev + held-out), seeded from `backend/prompts.jsonl` |
+| `GET /api/prompts` | Versioned prompt bank, seeded from `backend/prompts.jsonl` |
 | `POST /api/prompts` / `PATCH /api/prompts/{id}` | Add a prompt (id slugified from label if omitted) / edit one (bumps its version; seeding never clobbers newer local edits) |
 | `POST /api/runs` | Queue a generation run (pinned endpoints, background execution); `prompt_id` or `prompt_text` |
 | `GET /api/runs` / `GET /api/runs/{id}` | Recent runs / one run (poll for status, cost, error) |

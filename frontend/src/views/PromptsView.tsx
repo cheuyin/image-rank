@@ -22,7 +22,6 @@ export default function PromptsView() {
         await editPrompt(dialog.prompt.id, {
           label: values.label,
           prompt: values.prompt,
-          held_out: values.heldOut,
         })
         toaster.create({ title: 'Prompt updated', description: values.label, type: 'success' })
       } else {
@@ -30,7 +29,6 @@ export default function PromptsView() {
           id: values.id || null,
           label: values.label,
           prompt: values.prompt,
-          held_out: values.heldOut,
         })
         toaster.create({ title: 'Prompt added', description: values.label, type: 'success' })
       }
@@ -46,12 +44,9 @@ export default function PromptsView() {
     }
   }
 
-  const dev = prompts.filter((p) => !p.heldOut)
-  const heldOut = prompts.filter((p) => p.heldOut)
-
   const renderList = (rows: PromptEntry[]) =>
     rows.length === 0 ? (
-      <Text color="fg.muted" fontSize="sm">No prompts in this set yet.</Text>
+      <Text color="fg.muted" fontSize="sm">No prompts yet. Add the first one above.</Text>
     ) : (
       <Stack gap={3}>
         {rows.map((prompt) => (
@@ -85,8 +80,8 @@ export default function PromptsView() {
           <Box>
             <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Prompts</Heading>
             <Text color="fg.muted">
-              The versioned prompt bank behind every pair. Dev prompts drive iteration; the held-out
-              set is never tuned against, so rankings on it stay honest.
+              The versioned prompt bank behind every pair. Edits bump the version; generations
+              already made keep the prompt text they were created with.
             </Text>
           </Box>
           <Button
@@ -112,31 +107,13 @@ export default function PromptsView() {
           </Button>
         </EmptyState>
       ) : (
-        <>
-          <HStack gap={2} flexWrap="wrap">
-            <Badge colorPalette="brand" variant="subtle">{dev.length} dev prompts</Badge>
-            <Badge colorPalette="orange" variant="subtle">{heldOut.length} held-out prompts</Badge>
-          </HStack>
-
-          <Card.Root>
-            <Card.Header>
-              <Card.Title as="h2">Dev set</Card.Title>
-              <Card.Description>Iterate freely: tune prompts against these.</Card.Description>
-            </Card.Header>
-            <Card.Body>{renderList(dev)}</Card.Body>
-          </Card.Root>
-
-          <Card.Root>
-            <Card.Header>
-              <Card.Title as="h2">Held-out set</Card.Title>
-              <Card.Description>
-                Generation allowed; excluded from tuning comparisons. Held-out edits are allowed
-                here but change what the test measures, so version history matters.
-              </Card.Description>
-            </Card.Header>
-            <Card.Body>{renderList(heldOut)}</Card.Body>
-          </Card.Root>
-        </>
+        <Card.Root>
+          <Card.Header>
+            <Card.Title as="h2">Prompt bank</Card.Title>
+            <Card.Description>{prompts.length} prompt(s), seeded from the versioned bank file.</Card.Description>
+          </Card.Header>
+          <Card.Body>{renderList(prompts)}</Card.Body>
+        </Card.Root>
       )}
 
       <PromptFormDialog
