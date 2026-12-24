@@ -10,7 +10,7 @@ export function formatPerImage(usd: number): string {
   return `$${usd.toFixed(3)}`
 }
 
-/** Latency in seconds: 42s / 1.5s */
+/** Latency in seconds: 42s / 1.5s (one decimal max, recorded ms are noisy) */
 export function formatLatency(seconds: number): string {
-  return `${seconds}s`
+  return `${Number(seconds.toFixed(1))}s`
 }

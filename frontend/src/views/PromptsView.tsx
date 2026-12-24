@@ -57,7 +57,7 @@ export default function PromptsView() {
                 <Badge colorPalette="gray" variant="subtle" fontFamily="mono">{prompt.id}</Badge>
                 <Badge colorPalette="brand" variant="subtle">v{prompt.version}</Badge>
               </HStack>
-              <Text color="fg.muted" fontSize="sm" lineClamp={2}>{prompt.prompt}</Text>
+              <Text color="fg.muted" fontSize="sm" lineClamp={{ base: 'none', md: 2 }}>{prompt.prompt}</Text>
             </Box>
             <Button
               size="sm"
@@ -78,7 +78,7 @@ export default function PromptsView() {
       <Box>
         <HStack justify="space-between" align="start" flexWrap="wrap" gap={3}>
           <Box>
-            <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Prompts</Heading>
+            <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Prompts</Heading>
             <Text color="fg.muted">
               The versioned prompt bank behind every pair. Edits bump the version; generations
               already made keep the prompt text they were created with.

@@ -42,11 +42,12 @@ export default function QualityCostCard({ entries }: Props) {
                 <Stack gap={1}>
                   <Progress.Root
                     value={eloBarValue(entry)}
-                    colorPalette="brand"
                     size="sm"
                     aria-label={`${entry.name} quality (Elo)`}
                   >
-                    <Progress.Track><Progress.Range /></Progress.Track>
+                    <Progress.Track>
+                      <Progress.Range bg={{ base: 'brand.600', _dark: 'brand.400' }} />
+                    </Progress.Track>
                   </Progress.Root>
                   <Progress.Root
                     value={maxPrice > 0 ? ((entry.pricePerImageUsd ?? 0) / maxPrice) * 100 : 0}

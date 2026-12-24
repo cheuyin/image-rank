@@ -6,8 +6,23 @@ import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
  * light/dark mode both work without per-component color logic.
  */
 const config = defineConfig({
+  globalCss: {
+    '::selection': { background: '{colors.brand.500}', color: '#04211d' },
+    '*::-webkit-scrollbar': { width: '10px', height: '10px' },
+    '*::-webkit-scrollbar-thumb': { background: '{colors.brand.900}', borderRadius: 'full', border: '3px solid transparent', backgroundClip: 'padding-box' },
+    '*::-webkit-scrollbar-track': { background: 'transparent' },
+  },
   theme: {
+    keyframes: {
+      pairIn: {
+        from: { opacity: '0', transform: 'translateY(6px)' },
+        to: { opacity: '1', transform: 'translateY(0)' },
+      },
+    },
     tokens: {
+      animations: {
+        pairIn: { value: 'pairIn 0.18s ease-out' },
+      },
       colors: {
         brand: {
           50: { value: '#f0fdfa' },

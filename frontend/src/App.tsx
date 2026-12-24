@@ -25,11 +25,11 @@ export default function App() {
     <Flex minH="100vh" bg="bg.canvas">
       <ShellSidebar view={view} onNavigate={navigate} backendOnline={backendOnline} onRetryHealth={retryHealth} />
 
-      <Box as="main" flex="1" minWidth={0} p={{ base: 4, md: 8 }}>
+      <Box as="main" flex="1" minWidth={0} p={{ base: 4, md: 6 }} display="flex" flexDirection="column">
         <Text srOnly aria-live="polite">
           {VIEW_LABELS[view]} view
         </Text>
-        <Box maxWidth="1200px" mx="auto">
+        <Box maxWidth="1200px" mx="auto" width="100%" flex="1" display="flex" flexDirection="column">
           {view === 'eval' && (
             <BlindEvalView
               queue={evalSession.queue}
@@ -47,7 +47,7 @@ export default function App() {
           )}
           {view === 'prompts' && <PromptsView />}
           {view === 'leaderboard' && <LeaderboardView />}
-          <Text color="fg.muted" fontSize="xs" mt={10} textAlign="center">
+          <Text color="fg.muted" fontSize="xs" mt="auto" pt={10} textAlign="center">
             Ranking only: generations arrive via the backend API and persist there.
           </Text>
         </Box>

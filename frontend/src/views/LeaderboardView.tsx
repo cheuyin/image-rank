@@ -2,7 +2,6 @@ import { Fragment, useMemo, useState } from 'react'
 import {
   Badge,
   Box,
-  Card,
   Heading,
   HStack,
   Input,
@@ -70,7 +69,7 @@ export default function LeaderboardView() {
   return (
     <Stack gap={6}>
       <Box>
-        <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Leaderboard</Heading>
+        <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Leaderboard</Heading>
         <Text color="fg.muted">
           Computed from decided blind votes. Elo is Bradley–Terry strength; Win % is the head-to-head
           record (ties count half). Below 50 rated pairs a rank is provisional.
@@ -87,8 +86,7 @@ export default function LeaderboardView() {
         />
       </HStack>
 
-      <Card.Root>
-        <Card.Body>
+      <Box borderTopWidth="1px" borderColor="border.subtle" pt={2}>
           {loading ? (
             <Text color="fg.muted">Loading leaderboard…</Text>
           ) : loadError ? (
@@ -120,15 +118,15 @@ export default function LeaderboardView() {
               <Table.Root>
                 <Table.Header>
                   <Table.Row>
-                    <Table.ColumnHeader width="48px">#</Table.ColumnHeader>
-                    <Table.ColumnHeader>Model</Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" width="48px">#</Table.ColumnHeader>
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide">Model</Table.ColumnHeader>
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
                       <Tooltip content="Bradley–Terry strength, centered at 1500.">
                         {sortButton('elo', 'Elo')}
                       </Tooltip>
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="end">{sortButton('winRate', 'Win %')}</Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" textAlign="end" display={{ base: 'none', md: 'table-cell' }}>{sortButton('winRate', 'Win %')}</Table.ColumnHeader>
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
                       <Tooltip content="Pairs rated. Below 50 pairs a rank is provisional.">
                         <Text
                           as="span"
@@ -139,15 +137,15 @@ export default function LeaderboardView() {
                         </Text>
                       </Tooltip>
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="end">
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
                       <Tooltip content="Average recorded cost per image across all generations.">
                         {sortButton('price', '$/img')}
                       </Tooltip>
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
                       {sortButton('latency', 'Latency')}
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader aria-label="Actions" />
+                    <Table.ColumnHeader color="fg.muted" fontSize="xs" textTransform="uppercase" letterSpacing="wide" aria-label="Actions" />
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
@@ -157,10 +155,10 @@ export default function LeaderboardView() {
                     const expanded = expandedId === entry.id
                     return (
                       <Fragment key={entry.id}>
-                        <Table.Row background={i === 0 && sortKey === 'winRate' ? 'bg.subtle' : undefined}>
+                        <Table.Row background={i === 0 && sortKey === 'winRate' ? 'bg.subtle' : undefined} _hover={{ bg: 'bg.subtle' }}>
                           <Table.Cell fontWeight="semibold" fontVariantNumeric="tabular-nums">{i + 1}</Table.Cell>
-                          <Table.Cell>
-                            <HStack gap={2}>
+                          <Table.Cell minWidth={0}>
+                            <HStack gap={2} flexWrap="wrap">
                               <Text fontWeight="medium">{entry.name}</Text>
                               {i === 0 && sortKey === 'winRate' && winRate !== null && (
                                 <Badge colorPalette="brand">Top rated</Badge>
@@ -169,16 +167,19 @@ export default function LeaderboardView() {
                                 <Badge colorPalette="orange" variant="subtle">provisional</Badge>
                               )}
                             </HStack>
-                            <Text color="fg.muted" fontSize="xs" fontFamily="mono">{entry.id} · {entry.provider}</Text>
+                            <Text color="fg.muted" fontSize="xs" fontFamily="mono" overflowWrap="anywhere">
+                              <Text as="span" display={{ base: 'inline', md: 'none' }}>{winRate === null ? '—' : `${winRate}%`} · </Text>
+                              {entry.id} · {entry.provider}
+                            </Text>
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontWeight="semibold" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
                             {entry.elo === null ? '—' : Math.round(entry.elo)}
                           </Table.Cell>
-                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
+                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
                             {winRate === null ? '—' : `${winRate}%`}
                           </Table.Cell>
                           <Table.Cell textAlign="end" color="fg.muted" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{n}</Table.Cell>
-                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
+                          <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
                             {entry.pricePerImageUsd === null ? '—' : formatPerImage(entry.pricePerImageUsd)}
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
@@ -217,8 +218,7 @@ export default function LeaderboardView() {
               </Table.Root>
             </Box>
           )}
-        </Card.Body>
-      </Card.Root>
+      </Box>
 
       <QualityCostCard entries={rows} />
     </Stack>

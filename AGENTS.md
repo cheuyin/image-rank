@@ -1,4 +1,4 @@
-# AGENTS.md: LensBench
+# AGENTS.md: Image Rank
 
 ## Project
 

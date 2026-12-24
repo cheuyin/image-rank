@@ -113,7 +113,7 @@ export default function BlindEvalView(props: Props) {
     return (
       <Stack gap={6}>
         <Box>
-          <Heading as="h1" size="2xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
+          <Heading as="h1" size="xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
             Blind eval
           </Heading>
         </Box>
@@ -125,7 +125,7 @@ export default function BlindEvalView(props: Props) {
   if (drained) {
     return (
       <Stack gap={6}>
-        <Heading as="h1" size="2xl" tabIndex={-1}>Blind eval</Heading>
+        <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Blind eval</Heading>
         <Text color="fg.muted">Queue cleared — looking for more pairs…</Text>
       </Stack>
     )
@@ -134,7 +134,7 @@ export default function BlindEvalView(props: Props) {
   if (!pair) {
     return (
       <Stack gap={6}>
-        <Heading as="h1" size="2xl" tabIndex={-1}>Blind eval</Heading>
+        <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Blind eval</Heading>
         {props.loading ? (
           <Text color="fg.muted">Loading open pairs…</Text>
         ) : props.loadError ? (
@@ -171,7 +171,7 @@ export default function BlindEvalView(props: Props) {
   return (
     <Stack gap={6}>
       <Box>
-        <Heading as="h1" size="2xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
+        <Heading as="h1" size="xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
           Blind eval
         </Heading>
         <Text color="fg.muted">
@@ -191,16 +191,16 @@ export default function BlindEvalView(props: Props) {
               Pair {index + 1} of {total} · {decidedCount} decided
             </Text>
           </HStack>
-          <Progress.Root value={progress} colorPalette="brand" size="sm" mt={3} aria-label="Eval progress">
+          <Progress.Root value={progress} size="xs" mt={3} aria-label="Eval progress">
             <Progress.Track>
-              <Progress.Range />
+              <Progress.Range bg={{ base: 'brand.600', _dark: 'brand.400' }} />
             </Progress.Track>
           </Progress.Root>
           <Text mt={3} fontStyle="italic">“{pair.prompt}”</Text>
         </Card.Header>
 
         <Card.Body>
-          <Stack gap={5}>
+          <Stack gap={5} key={pair.id} animation="pairIn">
             <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={4}>
               {sides.map((side) => (
                 <PairImageCard
@@ -210,32 +210,11 @@ export default function BlindEvalView(props: Props) {
                   prompt={pair.prompt}
                   aspect={pair.aspect}
                   voted={vote === side.key}
+                  revealed={revealed}
                   onZoom={(url) => setZoom({ url, label: side.key })}
                 />
               ))}
             </Grid>
-            <Text fontSize="xs" color="fg.muted">
-              Both images are the recorded generations for this prompt, shown at the same size. Model,
-              provider, and cost are revealed only after a vote is saved.
-            </Text>
-
-            {vote && (
-              <Stack gap={3}>
-                <Box bg="bg.subtle" borderWidth="1px" borderColor="border.subtle" rounded="lg" p={4}>
-                  <Text fontWeight="semibold">Vote recorded: {VOTE_LABELS[vote]}</Text>
-                  <Text color="fg.muted" fontSize="sm">
-                    {revealed ? (
-                      <>
-                        Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>. You
-                        can change the vote below any time before Next.
-                      </>
-                    ) : (
-                      'Saving your vote…'
-                    )}
-                  </Text>
-                </Box>
-              </Stack>
-            )}
 
             <VoteControls
               vote={vote}
@@ -248,6 +227,29 @@ export default function BlindEvalView(props: Props) {
               onBack={() => props.onSetIndex(index - 1)}
               onNext={() => props.onSetIndex(index + 1)}
             />
+
+            {vote && (
+              <Box bg="bg.subtle" borderWidth="1px" borderColor="border.subtle" rounded="md" px={3} py={2}>
+                <Text fontSize="sm">
+                  <Text as="span" fontWeight="semibold">Vote recorded: {VOTE_LABELS[vote]}</Text>{' '}
+                  <Text as="span" color="fg.muted">
+                    {revealed ? (
+                      <>
+                        Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong> — change
+                        it any time before Next.
+                      </>
+                    ) : (
+                      'Saving your vote…'
+                    )}
+                  </Text>
+                </Text>
+              </Box>
+            )}
+
+            <Text fontSize="xs" color="fg.muted">
+              Both images are the recorded generations for this prompt, shown at the same size. Model,
+              provider, and cost are revealed only after a vote is saved.
+            </Text>
           </Stack>
         </Card.Body>
       </Card.Root>

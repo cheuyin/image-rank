@@ -1,6 +1,6 @@
 /** Primary navigation sidebar: brand, view links, data/backend status. */
 
-import { Badge, Box, HStack, IconButton, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, HStack, IconButton, Image, Stack, Text } from '@chakra-ui/react'
 import { LuEye, LuListChecks, LuRotateCw, LuTrophy } from 'react-icons/lu'
 
 import { Button } from './ui/button'
@@ -27,12 +27,13 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
     <Box
       as="nav"
       aria-label="Primary"
-      width={{ base: '72px', md: '248px' }}
+      width={{ base: '64px', md: '224px' }}
       flexShrink={0}
       borderRightWidth="1px"
       borderColor="border.subtle"
-      bg="bg.subtle"
-      p={4}
+      bg="bg.canvas"
+      px={{ base: 2, md: 3 }}
+      py={4}
       display="flex"
       flexDirection="column"
       gap={6}
@@ -40,18 +41,18 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
       top={0}
       height="100dvh"
     >
-      <Stack gap={1}>
-        <Text fontWeight="bold" fontSize="lg" display={{ base: 'none', md: 'block' }}>
-          LensBench
-        </Text>
-        <Text fontWeight="bold" fontSize="lg" display={{ base: 'block', md: 'none' }} aria-hidden="true">
-          LB
-        </Text>
-        <Text srOnly>LensBench</Text>
-        <Text color="fg.muted" fontSize="xs" display={{ base: 'none', md: 'block' }}>
-          Personal, minimalist eval of the best image models
-        </Text>
-      </Stack>
+      <HStack gap={3} align="center" justify={{ base: 'center', md: 'flex-start' }}>
+        <Image src="/logo.svg" alt="" boxSize="30px" flexShrink={0} />
+        <Stack gap={0} display={{ base: 'none', md: 'flex' }}>
+          <Text fontWeight="semibold" fontSize="md" letterSpacing="tight" lineHeight="short">
+            Image Rank
+          </Text>
+          <Text color="fg.muted" fontSize="11px" lineHeight="short">
+            Personal, minimalist eval of the best image models
+          </Text>
+        </Stack>
+        <Text srOnly>Image Rank</Text>
+      </HStack>
 
       <Stack gap={1}>
         {NAV_ITEMS.map((item) => {
@@ -60,11 +61,12 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
           return (
             <Button
               key={item.id}
-              variant={active ? 'solid' : 'ghost'}
-              colorPalette="gray"
-              bg={active ? 'primarySolid' : undefined}
-              color={active ? 'white' : undefined}
-              _hover={active ? { bg: 'primarySolid' } : undefined}
+              variant="ghost"
+              size="sm"
+              bg={active ? 'bg.subtle' : undefined}
+              color={active ? 'fg' : 'fg.muted'}
+              fontWeight={active ? 'semibold' : 'normal'}
+              _hover={{ bg: 'bg.subtle', color: 'fg' }}
               justifyContent={{ base: 'center', md: 'flex-start' }}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
@@ -98,6 +100,9 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
             <Badge colorPalette={backendOnline ? 'green' : 'gray'} variant="subtle" display={{ base: 'none', md: 'inline-flex' }}>
               {backendOnline === null ? 'checking backend…' : backendOnline ? 'backend online' : 'backend offline'}
             </Badge>
+            <Text fontSize="9px" color="fg.muted" display={{ base: 'block', md: 'none' }} width="100%" textAlign="center">
+              {backendOnline === null ? 'checking' : backendOnline ? 'online' : 'offline'}
+            </Text>
             {backendOnline === false && (
               <IconButton size="xs" variant="outline" aria-label="Retry backend connection" onClick={onRetryHealth}>
                 <LuRotateCw aria-hidden="true" />
@@ -114,9 +119,6 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
               aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-pressed={colorMode === 'dark'}
             />
-            <Text color="fg.muted" fontSize="xs" display={{ base: 'none', md: 'block' }}>
-              Chakra v3
-            </Text>
           </HStack>
         </Stack>
       </Box>

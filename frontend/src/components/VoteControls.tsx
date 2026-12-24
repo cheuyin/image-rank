@@ -32,8 +32,10 @@ export default function VoteControls(props: Props) {
           ← Back
         </Button>
         <Button
-          flex="1"
+          flex={{ base: '1 1 100%', md: '1' }}
+          minWidth={0}
           size="lg"
+          h="48px"
           bg={vote === 'A' ? 'primarySolid' : undefined}
           color={vote === 'A' ? 'white' : undefined}
           variant={vote === 'A' ? 'solid' : 'outline'}
@@ -44,8 +46,10 @@ export default function VoteControls(props: Props) {
           Prefer A <Kbd>A</Kbd>
         </Button>
         <Button
-          flex="1"
+          flex={{ base: '1 1 100%', md: '1' }}
+          minWidth={0}
           size="lg"
+          h="48px"
           bg={vote === 'B' ? 'primarySolid' : undefined}
           color={vote === 'B' ? 'white' : undefined}
           variant={vote === 'B' ? 'solid' : 'outline'}
