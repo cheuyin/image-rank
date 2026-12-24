@@ -20,7 +20,7 @@ interface Props {
 export default function PairZoomDialog({ zoom, prompt, onClose }: Props) {
   return (
     <DialogRoot open={zoom !== null} onOpenChange={(e) => !e.open && onClose()}>
-      <DialogContent>
+      <DialogContent maxW={{ base: '94vw', md: '1100px' }} width="100%">
         <DialogHeader>
           <DialogTitle>Pair image {zoom?.label}</DialogTitle>
         </DialogHeader>

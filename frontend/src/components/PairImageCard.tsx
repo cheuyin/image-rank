@@ -24,8 +24,9 @@ export default function PairImageCard({ sideKey, side, prompt, aspect, voted, on
           src={side.imageUrl}
           alt={`Image ${sideKey}: ${aspect} generation (${side.dimensions} at ${side.resolution}) for prompt "${prompt.slice(0, 60)}…"`}
           width="100%"
-          aspectRatio={aspect.replace(':', '/')}
-          objectFit="cover"
+          height={{ base: '320px', md: '560px' }}
+          objectFit="contain"
+          bg="bg.subtle"
           rounded="lg"
           outline={voted ? '3px solid' : undefined}
           outlineColor="brand.400"
