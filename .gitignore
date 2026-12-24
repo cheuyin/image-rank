@@ -28,3 +28,10 @@ data/
 
 # Logs
 *.log
+
+# Impeccable process artifacts (DESIGN.md, design.json, and the surface
+# brief under .impeccable/surfaces/ are committed; the rest is scratch)
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/decision-payload.json
+.impeccable/brief-*.md

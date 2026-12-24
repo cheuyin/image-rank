@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T17:27:41Z",
+  "title": "Design System: Image Rank",
+  "extensions": {
+    "colorMeta": {
+      "brand-50": {
+        "role": "primary",
+        "displayName": "Brand 50",
+        "canonical": "#f0fdfa",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-100": {
+        "role": "primary",
+        "displayName": "Brand 100",
+        "canonical": "#ccfbf1",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-200": {
+        "role": "primary",
+        "displayName": "Brand 200",
+        "canonical": "#99f6e4",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-300": {
+        "role": "primary",
+        "displayName": "Brand 300",
+        "canonical": "#5eead4",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-400": {
+        "role": "primary",
+        "displayName": "Brand 400 — dark-mode range / pick outline",
+        "canonical": "#2dd4bf",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-500": {
+        "role": "primary",
+        "displayName": "Brand 500 — selection",
+        "canonical": "#14b8a6",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-600": {
+        "role": "primary",
+        "displayName": "Brand 600 — light-mode range / logo front frame",
+        "canonical": "#0d9488",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-700": {
+        "role": "primary",
+        "displayName": "Brand 700 — solid base",
+        "canonical": "#0f766e",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-800": {
+        "role": "primary",
+        "displayName": "Brand 800",
+        "canonical": "#115e59",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-900": {
+        "role": "primary",
+        "displayName": "Brand 900 — scrollbar thumb",
+        "canonical": "#134e4a",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "brand-950": {
+        "role": "primary",
+        "displayName": "Brand 950",
+        "canonical": "#042f2e",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "primary-solid": {
+        "role": "primary",
+        "displayName": "Primary Solid (brand.700 both modes)",
+        "canonical": "#0f766e",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "selection-text": {
+        "role": "neutral",
+        "displayName": "Selection Text",
+        "canonical": "#04211d",
+        "tonalRamp": [
+          "#042f2e",
+          "#134e4a",
+          "#115e59",
+          "#0f766e",
+          "#14b8a6",
+          "#5eead4",
+          "#ccfbf1",
+          "#f0fdfa"
+        ]
+      },
+      "logo-frame-outline": {
+        "role": "neutral",
+        "displayName": "Logo Frame Outline",
+        "canonical": "#7C8B85",
+        "tonalRamp": [
+          "#111111",
+          "#18181b",
+          "#27272a",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#fafafa"
+        ]
+      },
+      "logo-bars": {
+        "role": "neutral",
+        "displayName": "Logo Bars (white)",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#111111",
+          "#18181b",
+          "#27272a",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#fafafa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Page titles only (Heading size xl in all three views)."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Sidebar brand line beside the 30px logo mark."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text; model names in medium weight; italic prompt line."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Descriptions and secondary copy, usually fg.muted."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase leaderboard column headers, wide-tracked, fg.muted."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Model slugs, provider, dimensions, run id, and costs in provenance and secondary lines."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "pairIn",
+        "value": "pairIn 0.18s ease-out",
+        "purpose": "Pair entrance on pair change: opacity 0 to 1 with translateY(6px) to 0 (theme.ts keyframes + animations token), applied via animation=\"pairIn\" on the pair-keyed stack in BlindEvalView."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "480px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Solid brand.700 action (Add prompt, Save changes, Next pair) in both modes.",
+      "html": "<button class=\"ds-btn-primary\">Add prompt</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border:1px solid transparent;border-radius:4px;background:#0f766e;color:#FFFFFF;font:500 14px Inter,system-ui,sans-serif;line-height:1.2;cursor:pointer;transition:background 0.15s ease}.ds-btn-primary:hover{background:color-mix(in srgb,#0f766e 90%,transparent)}.ds-btn-primary:active{background:color-mix(in srgb,#0f766e 90%,transparent)}.ds-btn-primary:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.ds-btn-primary:disabled{opacity:0.4;cursor:not-allowed}"
+    },
+    {
+      "name": "Vote Pair Buttons",
+      "kind": "button",
+      "refersTo": "button-vote-primary",
+      "description": "Prefer A/B at 48px height; pressed side is primarySolid with white text, unpressed is brand outline.",
+      "html": "<button class=\"ds-btn-vote ds-is-on\" aria-pressed=\"true\">Prefer A <kbd>A</kbd></button><button class=\"ds-btn-vote\" aria-pressed=\"false\">Prefer B <kbd>B</kbd></button>",
+      "css": ".ds-btn-vote{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border:1px solid #0d9488;border-radius:4px;background:transparent;color:#5eead4;font:500 16px Inter,system-ui,sans-serif;cursor:pointer}.ds-btn-vote:hover{background:rgba(45,212,191,0.10)}.ds-btn-vote:active{background:rgba(45,212,191,0.18)}.ds-btn-vote:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.ds-btn-vote.ds-is-on{background:#0f766e;border-color:transparent;color:#FFFFFF}.ds-btn-vote kbd{font:600 11px Inter,system-ui,sans-serif;border:1px solid currentColor;border-radius:4px;padding:1px 5px;opacity:0.75}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "button-primary",
+      "description": "Ghost nav items; active item takes bg.subtle ground, fg colour, and semibold weight.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item ds-is-on\" aria-current=\"page\">Blind eval</button><button class=\"ds-nav-item\">Leaderboard</button></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:4px}.ds-nav-item{display:inline-flex;align-items:center;justify-content:flex-start;height:36px;padding:0 12px;border:none;border-radius:4px;background:transparent;color:#a1a1aa;font:400 14px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}.ds-nav-item:hover{background:#111111;color:#fafafa}.ds-nav-item:active{background:#111111}.ds-nav-item:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.ds-nav-item.ds-is-on{background:#111111;color:#fafafa;font-weight:600}"
+    },
+    {
+      "name": "Pair Image Frame",
+      "kind": "custom",
+      "refersTo": "pair-image",
+      "description": "Fixed 420px contain-fit frame at md+; both sides reveal provenance after any vote, only the pick is outlined.",
+      "html": "<div class=\"ds-pair ds-is-pick\"><div class=\"ds-pair-frame\">Image A generation</div><span class=\"ds-pair-prov\">model - provider - dimensions (resolution) - run - $/img</span></div>",
+      "css": ".ds-pair{display:flex;flex-direction:column;gap:8px;width:100%}.ds-pair-frame{display:flex;align-items:center;justify-content:center;width:100%;height:420px;border:1px solid #111111;border-radius:6px;background:#111111;color:#a1a1aa;font:400 14px Inter,system-ui,sans-serif;cursor:zoom-in;box-sizing:border-box}.ds-pair-frame:hover{border-color:#27272a}.ds-pair-frame:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.ds-pair.ds-is-pick .ds-pair-frame{outline:3px solid #2dd4bf}.ds-pair-prov{font:12px \"JetBrains Mono\",ui-monospace,monospace;color:#a1a1aa}"
+    },
+    {
+      "name": "Quality vs Cost Bars",
+      "kind": "custom",
+      "refersTo": "progress-quality-range",
+      "description": "Teal Elo range is explicit brand.600 light / brand.400 dark; orange price bar is relative to the top-five maximum.",
+      "html": "<div class=\"ds-bars\"><div class=\"ds-track\"><div class=\"ds-range-quality\" style=\"width:72%\"></div></div><div class=\"ds-track\"><div class=\"ds-range-price\" style=\"width:38%\"></div></div></div>",
+      "css": ".ds-bars{display:flex;flex-direction:column;gap:4px}.ds-track{height:8px;border-radius:9999px;background:#27272a;overflow:hidden}.ds-range-quality{height:100%;background:#0d9488;border-radius:9999px}.ds-range-price{height:100%;background:#f97316;border-radius:9999px}@media (prefers-color-scheme:dark){.ds-range-quality{background:#2dd4bf}}"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "button-primary",
+      "description": "Top rated (brand) and provisional (orange subtle, under 50 rated pairs) badges; tabular numerals by recipe.",
+      "html": "<span class=\"ds-badge ds-badge-brand\">Top rated</span><span class=\"ds-badge ds-badge-orange\">provisional</span><span class=\"ds-badge ds-badge-brand\">v1</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;min-height:20px;padding:2px 6px;border-radius:4px;font:500 12px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}.ds-badge-brand{background:rgba(45,212,191,0.16);color:#5eead4}.ds-badge-orange{background:rgba(249,115,22,0.16);color:#fdba74}"
+    },
+    {
+      "name": "Leaderboard Row",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Ruled table row: tabular numerals, right-aligned figures, mono secondary line; numeric columns and Win % hidden at base.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>#</th><th>Model</th><th class=\"ds-num\">Elo</th><th class=\"ds-num\">Win %</th><th></th></tr></thead><tbody><tr class=\"ds-is-top\"><td class=\"ds-num ds-rank\">1</td><td><span class=\"ds-name\">Example model</span><span class=\"ds-sub\">author/example - provider</span></td><td class=\"ds-num\">1520</td><td class=\"ds-num\">63%</td><td><button class=\"ds-details\">Details</button></td></tr></tbody></table>",
+      "css": ".ds-table{border-collapse:collapse;width:100%;font:400 14px Inter,system-ui,sans-serif;color:#fafafa}.ds-table th{font-size:12px;text-transform:uppercase;letter-spacing:0.025em;color:#a1a1aa;text-align:left;padding:8px}.ds-table td{padding:10px 8px;border-top:1px solid #111111;vertical-align:top}.ds-table tr.ds-is-top td{background:#111111}.ds-table tbody tr:hover td{background:#111111}.ds-num{text-align:right;font-variant-numeric:tabular-nums}.ds-rank{font-weight:600}.ds-name{font-weight:500;display:block}.ds-sub{display:block;margin-top:2px;font:12px \"JetBrains Mono\",ui-monospace,monospace;color:#a1a1aa}.ds-details{border:none;background:transparent;color:#fafafa;font:500 12px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 8px;border-radius:4px}.ds-details:hover{background:#111111}.ds-details:active{background:#27272a}.ds-details:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}"
+    },
+    {
+      "name": "Logo Mark",
+      "kind": "custom",
+      "refersTo": "logo-mark",
+      "description": "Two overlapping frames (blind pair); front frame solid brand.600 with ascending white bars (ranking).",
+      "html": "<svg class=\"ds-logo\" width=\"30\" height=\"30\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Image Rank\"><rect x=\"6\" y=\"22\" width=\"30\" height=\"30\" rx=\"6\" fill=\"none\" stroke=\"#7C8B85\" stroke-width=\"5\"/><rect x=\"28\" y=\"12\" width=\"30\" height=\"30\" rx=\"6\" fill=\"#0D9488\"/><rect x=\"36\" y=\"31\" width=\"4.5\" height=\"6\" rx=\"1.5\" fill=\"#FFFFFF\"/><rect x=\"43\" y=\"26\" width=\"4.5\" height=\"11\" rx=\"1.5\" fill=\"#FFFFFF\"/><rect x=\"50\" y=\"21\" width=\"4.5\" height=\"16\" rx=\"1.5\" fill=\"#FFFFFF\"/></svg>",
+      "css": ".ds-logo{display:block;flex-shrink:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Blind Pair",
+    "overview": "Image Rank is a one-rater operating surface, not a reporting dashboard. The rater lands on Blind Eval, reads one prompt, and settles a pair in a single gesture — click **Prefer A**, **Prefer B**, **Tie**, or **Both bad**, or press `A` / `B` / `T` / `X` — sees both model identities revealed, and advances. The queue refills itself and the Leaderboard answers \"which model\" at a glance, with cost and latency next to quality. The first viewport is a slim sidebar (brand, tagline, three nav items, backend status) beside a compact title row with pair progress, the prompt line, two large contain-fit images mirrored side by side, and the vote bar directly beneath the images as the visual centre of gravity.\n\nThe world is the category standard executed impeccably: a neutral canvas shell in dark by default, hairline borders, no nested cards, Inter with tabular numerals, and one teal accent reserved for action and selection. State colours appear only where they mean something. It refuses the decorated eval dashboard of stat cards and widgets — there is deliberately no generation screen and no dashboard screen; generation arrives through the backend runs API and pairs appear automatically.\n\nProvenance for this build: the direction roll (seed `803b16798024fc45`) assigned Club Ladder; the user chose the challenger **canon** (category standard) instead, with split-flap competitive and ticket wallet left in the re-roll pool. Declined challengers Japanese density, Crouwel, centre-rail, and Labanotation each left a recorded raise that the built world honours: visible ruled-grid alignment, strict bilateral pair symmetry, hairline structure over nested cards, and one centre axis for actions. The canon sketch at `.impeccable/mocks/decision/canon.html` is a decision artefact, not a token source — every value below comes from the shipped code. The finish review disposition was \"ship\" after two fix rounds, the detector ran clean, and captures live in `.impeccable/review/`.",
+    "keyCharacteristics": [
+      "Zero ceremony: open the app, two images, one gesture, next.",
+      "Pair first, chrome last: the prompt, the two images, and the vote bar carry the viewport.",
+      "Identities stay hidden until a vote; provenance then appears on both sides at once.",
+      "One teal accent (brand) for action and selection; orange only for cost/provisional data; green, blue, and red keep their status meanings.",
+      "Flat hairline structure — tonal layering and 1px borders, no nested cards and no shadows.",
+      "Every number earns its column: tabular numerals, `$`/img to three decimals, latency to one."
+    ],
+    "rules": [
+      {
+        "name": "The Teal Reservation Rule",
+        "body": "Teal (the brand palette and `primarySolid`) is reserved for action and selection — the selected vote, Next, primary buttons, the pick outline, the `Top rated` badge, and the quality range. Orange is the documented exception for data/state (cost bars, provisional badges); green/blue/red status semantics are preserved and never borrowed for branding.",
+        "section": "colors"
+      },
+      {
+        "name": "The Solid Contrast Rule",
+        "body": "`primarySolid` is brand.700 in both modes (`{ base: '{colors.brand.700}', _dark: '{colors.brand.700}' }` in theme.ts) because white text on brand.600 measures 3.7:1 and fails, while brand.700 passes WCAG AA in both modes. Solid text surfaces never use brand.600.",
+        "section": "colors"
+      },
+      {
+        "name": "The Progress Range Rule",
+        "body": "Quality progress ranges carry explicit colours — `bg={{ base: 'brand.600', _dark: 'brand.400' }}` on `Progress.Range` in `QualityCostCard.tsx`. The custom brand palette's `colorPalette.solid` rendered white in dark mode, so do not revert progress ranges to the palette token.",
+        "section": "colors"
+      },
+      {
+        "name": "The Both-Modes Status Text Rule",
+        "body": "`dangerText` resolves to red.600 in light and red.300 in dark (theme.ts semantic tokens), because status surfaces must pass contrast in both colour modes — a static dark background for status text broke in light mode, so status text never sits on a static dark ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Number Rule",
+        "body": "Numeric columns, cells, badges, and figures set `fontVariantNumeric=\"tabular-nums\"` (leaderboard `#`, Elo, Win %, Pairs, $/img, and Latency cells; Quality-vs-cost figures; the Chakra badge recipe applies it by default). Formatting is centralised in `utils/format.ts`: latency is one decimal via `formatLatency` (`42s`, `1.5s`), per-image cost is three decimals via `formatPerImage` (`$0.042`), and standard money is two decimals via `formatMoney`. Missing values render `—`, never zero.",
+        "section": "typography"
+      },
+      {
+        "name": "The Equal Pair Rule",
+        "body": "Pair images are fixed equal boxes at md and up: `width=\"100%\"`, `height=\"420px\"`, `objectFit=\"contain\"`, on `bg.subtle` with a 1px `border.subtle` border and md radius, mirrored side by side in a two-column grid; at base the height is `auto` (natural height). A single shared `revealed` flag (`pair.a.model !== ''`) shows provenance on **both** sides after any vote — never just the winner; the picked side alone gets the outline.",
+        "section": "layout"
+      },
+      {
+        "name": "The Mobile Column Rule",
+        "body": "At base the leaderboard hides the Elo, Pairs, $/img, and Latency columns **and** the Win % column (`display={{ base: 'none', md: 'table-cell' }}`); Win % is instead rendered in the model cell's secondary mono line at base, beside slug and provider. The rank, Model, and Details/Less action columns are retained at every width.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Hairline Rule",
+        "body": "Structure comes from ruled hairlines and tonal steps, never from elevation or nested cards. A region that looks like a card inside a card is a layout error in this world.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pick Outline Rule",
+        "body": "The user's pick carries `outline: 3px solid` in brand.400 (`outlineColor=\"brand.400\"` on the pair image); the unpicked side carries none. Outline marks only the pick — provenance text, by contrast, appears on both sides.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "reserve teal (brand palette, `primarySolid`, brand.400 outline) for action and selection, and keep orange for data/state only — cost bars and provisional badges.",
+      "build solid primary surfaces from `primarySolid` (brand.700, white text) in both modes; brand.600 at 3.7:1 with white text does not pass.",
+      "give quality progress ranges explicit colours — brand.600 in light, brand.400 in dark — and leave `colorPalette.solid` out of progress ranges, where it rendered white in dark mode.",
+      "set status text through mode-aware tokens such as `dangerText` (red.600 light / red.300 dark) so contrast holds in both modes with no static dark backgrounds.",
+      "frame pairs as fixed 420px equal contain-fit boxes at md and up, natural height at base, with the vote bar directly beneath.",
+      "reveal provenance on both sides after any vote via the shared `revealed` flag, and mark only the pick, with the 3px brand.400 outline.",
+      "hide Elo, Pairs, $/img, Latency, and Win % at base; render Win % in the model cell's secondary line at base and always retain Details.",
+      "format latency to one decimal (`formatLatency`), $/img to three decimals (`formatPerImage`), and set tabular numerals on every numeric column and figure.",
+      "animate pair changes with the `pairIn` token (0.18s ease-out, opacity and 6px rise) applied on pair change, and keep the brand selection and scrollbar global CSS in theme.ts.",
+      "draw the mark once in `logo.svg` (with `<title>`) and regenerate `favicon.svg` (no `<title>`) from it whenever the mark changes.",
+      "separate regions with 1px `border.subtle` hairlines and tonal steps on `bg.canvas`/`bg.panel`/`bg.subtle`."
+    ],
+    "donts": [
+      "build a decorated eval dashboard of stat cards and nested cards — the flat hairline structure is the world.",
+      "use brand.600 as a solid background behind text, or white text on it; that pairing measures 3.7:1.",
+      "revert progress ranges to the `colorPalette.solid` palette token — it rendered white in dark mode for this custom palette.",
+      "place status text on a static dark background; it broke contrast in light mode.",
+      "reveal only the winning side's provenance, or outline both images — both sides reveal, only the pick is outlined.",
+      "let pair images crop or mismatch heights at md; equal contain-fit boxes are the comparison contract.",
+      "show the full numeric column set at base, and don't drop the Details action on small screens.",
+      "round $/img to two decimals or latency to whole milliseconds; sub-cent prices and one-decimal seconds are the recorded conventions.",
+      "fork the logo artwork into the favicon by hand — regenerate `favicon.svg` from `logo.svg`.",
+      "add shadows, display type, or a second accent; state colours (green/yellow/gray/red, orange for cost) appear only where they mean something."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "608be9a3e573559d72c5095c13e4b8fb762bbd24f2c3474219a1c1cc6c6e0942"
+  }
+}
