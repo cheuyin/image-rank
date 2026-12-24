@@ -1,7 +1,7 @@
 /** Primary navigation sidebar: brand, view links, data/backend status. */
 
 import { Badge, Box, HStack, IconButton, Image, Stack, Text } from '@chakra-ui/react'
-import { LuEye, LuListChecks, LuRotateCw, LuTrophy } from 'react-icons/lu'
+import { LuEye, LuListChecks, LuRotateCw, LuTrophy, LuUsers } from 'react-icons/lu'
 
 import { Button } from './ui/button'
 import { ColorModeButton, useColorMode } from './ui/color-mode'
@@ -9,6 +9,7 @@ import type { ViewId } from '../hooks/useHashView'
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuEye }[] = [
   { id: 'eval', label: 'Blind eval', icon: LuEye },
+  { id: 'roster', label: 'Roster', icon: LuUsers },
   { id: 'prompts', label: 'Prompts', icon: LuListChecks },
   { id: 'leaderboard', label: 'Leaderboard', icon: LuTrophy },
 ]
@@ -18,9 +19,11 @@ interface Props {
   onNavigate: (view: ViewId) => void
   backendOnline: boolean | null
   onRetryHealth: () => void
+  /** Pending roster candidates, shown as a badge on the Roster nav item. */
+  rosterPendingCount?: number
 }
 
-export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryHealth }: Props) {
+export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryHealth, rosterPendingCount = 0 }: Props) {
   const { colorMode } = useColorMode()
 
   return (
@@ -76,6 +79,11 @@ export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryH
               <Text as="span" display={{ base: 'none', md: 'inline' }}>
                 {item.label}
               </Text>
+              {item.id === 'roster' && rosterPendingCount > 0 && (
+                <Badge colorPalette="orange" variant="solid" size="sm" ml={{ base: 0, md: 1 }}>
+                  {rosterPendingCount}
+                </Badge>
+              )}
             </Button>
           )
         })}

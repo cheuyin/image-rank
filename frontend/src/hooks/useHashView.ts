@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export const VIEW_IDS = ['eval', 'prompts', 'leaderboard'] as const
+export const VIEW_IDS = ['eval', 'roster', 'prompts', 'leaderboard'] as const
 export type ViewId = (typeof VIEW_IDS)[number]
 
 function viewFromHash(): ViewId {

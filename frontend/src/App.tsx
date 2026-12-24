@@ -6,12 +6,15 @@ import ShellSidebar from './components/ShellSidebar'
 import { useBackendHealth } from './hooks/useBackendHealth'
 import { useEvalSession } from './hooks/useEvalSession'
 import { useHashView } from './hooks/useHashView'
+import { useRoster } from './hooks/useRoster'
 import BlindEvalView from './views/BlindEvalView'
 import LeaderboardView from './views/LeaderboardView'
 import PromptsView from './views/PromptsView'
+import RosterView from './views/RosterView'
 
 const VIEW_LABELS: Record<string, string> = {
   eval: 'Blind eval',
+  roster: 'Roster',
   prompts: 'Prompts',
   leaderboard: 'Leaderboard',
 }
@@ -20,10 +23,17 @@ export default function App() {
   const [view, navigate] = useHashView()
   const { online: backendOnline, retry: retryHealth } = useBackendHealth()
   const evalSession = useEvalSession()
+  const roster = useRoster()
 
   return (
     <Flex minH="100vh" bg="bg.canvas">
-      <ShellSidebar view={view} onNavigate={navigate} backendOnline={backendOnline} onRetryHealth={retryHealth} />
+      <ShellSidebar
+        view={view}
+        onNavigate={navigate}
+        backendOnline={backendOnline}
+        onRetryHealth={retryHealth}
+        rosterPendingCount={roster.pendingCount}
+      />
 
       <Box as="main" flex="1" minWidth={0} p={{ base: 4, md: 6 }} display="flex" flexDirection="column">
         <Text srOnly aria-live="polite">
@@ -45,6 +55,7 @@ export default function App() {
               onRestart={evalSession.restart}
             />
           )}
+          {view === 'roster' && <RosterView roster={roster} />}
           {view === 'prompts' && <PromptsView />}
           {view === 'leaderboard' && <LeaderboardView />}
           <Text color="fg.muted" fontSize="xs" mt="auto" pt={10} textAlign="center">

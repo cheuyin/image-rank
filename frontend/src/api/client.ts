@@ -8,6 +8,10 @@ import type {
   PromptCreatePayload,
   PromptResponse,
   PromptUpdatePayload,
+  QualifyPreviewResponse,
+  RosterProposalResponse,
+  RosterResponse,
+  RosterSyncResponse,
   RunResponse,
   VoteRecord,
 } from '../types'
@@ -84,6 +88,51 @@ export function submitVote(pairId: string, record: VoteRecord): Promise<EvalVote
 
 export function getLeaderboard(): Promise<LeaderboardResponse> {
   return getJson<LeaderboardResponse>('/api/leaderboard')
+}
+
+export function getRoster(): Promise<RosterResponse> {
+  return getJson<RosterResponse>('/api/roster')
+}
+
+export function refreshRoster(): Promise<RosterSyncResponse> {
+  return postJson<RosterSyncResponse>('/api/roster/refresh', {})
+}
+
+export function listProposals(): Promise<RosterProposalResponse[]> {
+  return getJson<RosterProposalResponse[]>('/api/roster/proposals')
+}
+
+export function previewQualify(proposalId: string): Promise<QualifyPreviewResponse> {
+  return getJson<QualifyPreviewResponse>(
+    `/api/roster/proposals/${encodeURIComponent(proposalId)}/preview`,
+  )
+}
+
+export function approveQualify(proposalId: string): Promise<RosterProposalResponse> {
+  return postJson<RosterProposalResponse>(
+    `/api/roster/proposals/${encodeURIComponent(proposalId)}/approve`,
+    {},
+  )
+}
+
+export function dismissProposal(proposalId: string): Promise<RosterProposalResponse> {
+  return postJson<RosterProposalResponse>(
+    `/api/roster/proposals/${encodeURIComponent(proposalId)}/dismiss`,
+    {},
+  )
+}
+
+export function addLab(lab: string): Promise<{ lab: string }> {
+  return postJson<{ lab: string }>('/api/roster/labs', { lab })
+}
+
+export async function removeLab(lab: string): Promise<void> {
+  const response = await fetch(`/api/roster/labs/${encodeURIComponent(lab)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    throw new Error(`DELETE /api/roster/labs/${lab} failed (${response.status})`)
+  }
 }
 
 export async function deleteVote(pairId: string): Promise<void> {

@@ -132,6 +132,50 @@ export interface LeaderboardResponse {
   entries: LeaderboardEntryResponse[]
 }
 
+export interface RosterEntryResponse {
+  id: string
+  model_slug: string
+  lab: string
+  status: string
+  seated_at: string | null
+  created_at: string
+}
+
+export interface RosterResponse {
+  entries: RosterEntryResponse[]
+  labs: string[]
+  target_size: number
+}
+
+export interface RosterProposalResponse {
+  id: string
+  kind: string
+  status: string
+  model_slug: string
+  lab: string
+  payload: Record<string, unknown>
+  created_at: string
+  decided_at: string | null
+}
+
+export interface RosterSyncResponse {
+  discovered: number
+  proposals_created: number
+  retired: string[]
+}
+
+export interface QualifyPreviewResponse {
+  proposal_id: string
+  model_slug: string
+  champion_slug: string | null
+  median_slug: string | null
+  prompt_ids: string[]
+  prompt_labels: string[]
+  generations: number
+  est_cost_usd: number
+  expected_votes: number
+}
+
 /** Leaderboard row view model (nulls mean "no data", rendered as an em dash). */
 export interface LeaderboardRow {
   id: string
