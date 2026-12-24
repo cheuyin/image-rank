@@ -230,7 +230,7 @@ class RosterService:
         with self._session_factory() as session:
             roster = RosterRepository(session)
             # An empty catalog response is a discovery failure, not a mass
-            # delisting — never retire anyone on zero evidence.
+            # delisting. Never retire anyone on zero evidence.
             for entry in roster.list_entries() if catalog_ids else []:
                 if entry.status in (RosterStatus.ACTIVE, RosterStatus.CHALLENGER) and (
                     entry.model_slug not in catalog_ids

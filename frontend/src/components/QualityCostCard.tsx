@@ -35,7 +35,7 @@ export default function QualityCostCard({ entries }: Props) {
                 <HStack justify="space-between" mb={1}>
                   <Text fontSize="sm" fontWeight="medium">{entry.name}</Text>
                   <Text fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
-                    Elo {entry.elo === null ? '—' : Math.round(entry.elo)} ·{' '}
+                    Elo {entry.elo === null ? '–' : Math.round(entry.elo)} ·{' '}
                     {entry.pricePerImageUsd === null ? 'no cost data' : `${formatPerImage(entry.pricePerImageUsd)}/img`}
                   </Text>
                 </HStack>

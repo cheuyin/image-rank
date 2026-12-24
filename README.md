@@ -7,8 +7,9 @@ adapter interface so others can be added without touching the rest.
 
 **Stack:** Python 3.12+ / FastAPI backend · React + TypeScript (Vite) frontend.
 
-**UI:** ranking first — Blind Eval (default screen, auto-queued pairs),
-Prompts (add/edit the prompt bank), and Leaderboard. There is intentionally
+**UI:** ranking first: Blind Eval (default screen, auto-queued pairs),
+Roster (league seats, suggestions inbox, big-lab watchlist), Prompts
+(add/edit the prompt bank), and Leaderboard. There is intentionally
 no generation screen: generations are ingested through the backend runs API
 below and become blind pairs automatically when a multi-model run completes.
 
@@ -59,3 +60,9 @@ cd frontend && npm run build
 | `POST /api/eval/pairs/{id}/votes` | Record a vote (`A` = left, `B` = right, `tie`, `both-bad`) with optional reasons/note; reveals both models |
 | `DELETE /api/eval/pairs/{id}/votes` | Clear a pair's vote (reopens it) |
 | `GET /api/leaderboard` | Per-model Bradley–Terry Elo and win rates (one overall ranking), with cost/latency averages |
+| `GET /api/roster` | League entries + big-lab watchlist (target size 7) |
+| `POST /api/roster/refresh` | Sync catalog: new big-lab text-to-image models become suggestions; vanished slugs auto-retire |
+| `GET /api/roster/proposals` | Suggestions inbox + system log (promotions, retirements, failures) |
+| `GET /api/roster/proposals/{id}/preview` | Qualifying receipt: opponents, random prompts, generations, estimated cost |
+| `POST /api/roster/proposals/{id}/approve` / `.../dismiss` | Start qualifying (background runs) / dismiss candidate permanently |
+| `POST /api/roster/labs` / `DELETE /api/roster/labs/{lab}` | Edit the big-lab watchlist |

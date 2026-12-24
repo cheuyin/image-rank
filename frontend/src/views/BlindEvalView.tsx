@@ -83,7 +83,7 @@ export default function BlindEvalView(props: Props) {
 
   // Keyboard shortcuts, scoped to avoid collisions: ignored while typing,
   // with modifier chords, behind the zoom dialog, and Enter/arrows on
-  // focused buttons. Voting keys only — no reasons/notes to slow the loop.
+  // focused buttons. Voting keys only: no reasons/notes to slow the loop.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -126,7 +126,7 @@ export default function BlindEvalView(props: Props) {
     return (
       <Stack gap={6}>
         <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Blind eval</Heading>
-        <Text color="fg.muted">Queue cleared — looking for more pairs…</Text>
+        <Text color="fg.muted">Queue cleared: looking for more pairs…</Text>
       </Stack>
     )
   }
@@ -235,7 +235,7 @@ export default function BlindEvalView(props: Props) {
                   <Text as="span" color="fg.muted">
                     {revealed ? (
                       <>
-                        Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong> — change
+                        Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>. Change
                         it any time before Next.
                       </>
                     ) : (

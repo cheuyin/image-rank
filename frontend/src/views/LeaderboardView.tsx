@@ -168,22 +168,22 @@ export default function LeaderboardView() {
                               )}
                             </HStack>
                             <Text color="fg.muted" fontSize="xs" fontFamily="mono" overflowWrap="anywhere">
-                              <Text as="span" display={{ base: 'inline', md: 'none' }}>{winRate === null ? '—' : `${winRate}%`} · </Text>
+                              <Text as="span" display={{ base: 'inline', md: 'none' }}>{winRate === null ? '–' : `${winRate}%`} · </Text>
                               {entry.id} · {entry.provider}
                             </Text>
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontWeight="semibold" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
-                            {entry.elo === null ? '—' : Math.round(entry.elo)}
+                            {entry.elo === null ? '–' : Math.round(entry.elo)}
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
-                            {winRate === null ? '—' : `${winRate}%`}
+                            {winRate === null ? '–' : `${winRate}%`}
                           </Table.Cell>
                           <Table.Cell textAlign="end" color="fg.muted" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{n}</Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
-                            {entry.pricePerImageUsd === null ? '—' : formatPerImage(entry.pricePerImageUsd)}
+                            {entry.pricePerImageUsd === null ? '–' : formatPerImage(entry.pricePerImageUsd)}
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>
-                            {entry.latencySeconds === null ? '—' : formatLatency(entry.latencySeconds)}
+                            {entry.latencySeconds === null ? '–' : formatLatency(entry.latencySeconds)}
                           </Table.Cell>
                           <Table.Cell whiteSpace="nowrap">
                             <HStack gap={2}>

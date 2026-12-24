@@ -87,6 +87,14 @@ Chakra rules:
 - Forms use `Field` (label/helper/error); icon-only buttons get `aria-label`;
   layouts handle `base` and `md` breakpoints.
 
+## Copy rules
+
+- No em dashes anywhere: code comments, docstrings, docs, and UI copy.
+  Use commas, colons, parentheses, periods, or sentence splits instead.
+  En dash is fine for ranges and missing-value placeholders. (This rule
+  applies to text added after it too; check with a literal search for
+  the em dash character before committing copy-heavy changes.)
+
 ## Python style
 
 - Type hints everywhere on public functions; `from __future__ import annotations`

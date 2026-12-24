@@ -57,15 +57,22 @@ Confirmed today:
 - Blind eval persisted: cross-model pairs from a run's generations
   (`POST /api/eval/pairs`, `.../from-run`), served blind with no model
   identity until a vote (`POST /api/eval/pairs/{id}/votes`) reveals it.
-  Votes carry optional reason codes and a note.
+  Votes are one gesture (A/B/tie/both-bad); the UI collects no reasons or notes.
 - Statistics: Bradley–Terry strengths and win rates (one overall ranking) from
   decided votes at `GET /api/leaderboard` (ties count half; both-bad
   counts as rated without moving strengths). The Leaderboard view renders
   these and refills the eval queue from recent completed runs.
-- Frontend: ranking-first UI with three views: Blind Eval (default
-  screen; auto-queued pairs, auto-refilling), Prompts (add/edit the bank;
-  edits bump the prompt version so seeding never clobbers them), and
-  Leaderboard. There is deliberately no generation or dashboard screen.
+- Roster league (target 7 seats, tracked in the DB): catalog sync proposes
+  new big-lab text-to-image models as inbox candidates; approving one (after
+  a confirm-with-receipts preview) runs a qualifying mini-league against the
+  champion and median on 3 random prompts. Pass (top-half, playoff on tie)
+  fills a vacancy or swaps last place; fail archives. Vanished slugs
+  auto-retire with a log entry. No manual seat moves.
+- Frontend: ranking-first UI with four views: Blind Eval (default
+  screen; auto-queued pairs, auto-refilling), Roster (league, suggestions
+  inbox, big-lab watchlist), Prompts (add/edit the bank; edits bump the
+  prompt version so seeding never clobbers them), and Leaderboard. There
+  is deliberately no generation or dashboard screen.
   Model display names come from a small fixture map in `mock/models.ts`.
   Backend health shown live in the shell.
 - Conventions in AGENTS.md: layered backend (core → providers → api),
