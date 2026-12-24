@@ -40,15 +40,31 @@ class PromptRepository:
     def get(self, prompt_id: str) -> PromptRow | None:
         return self._session.get(PromptRow, prompt_id)
 
+    def add(self, prompt: PromptRow) -> PromptRow:
+        self._session.add(prompt)
+        self._session.commit()
+        self._session.refresh(prompt)
+        return prompt
+
+    def save(self, prompt: PromptRow) -> PromptRow:
+        self._session.commit()
+        self._session.refresh(prompt)
+        return prompt
+
     def seed(self, prompts: list[PromptSeed]) -> int:
-        """Idempotent upsert by id; bumps fields when the seed version changes."""
+        """Idempotent upsert by id.
+
+        A seed row overwrites the stored prompt only when its version is
+        strictly newer, so local edits (which bump the version) survive
+        restarts while deliberate seed-file upgrades still land.
+        """
         inserted = 0
         for seed in prompts:
             row = self._session.get(PromptRow, seed.id)
             if row is None:
                 self._session.add(PromptRow(**seed.model_dump()))
                 inserted += 1
-            elif row.version != seed.version:
+            elif seed.version > row.version:
                 for field, value in seed.model_dump().items():
                     setattr(row, field, value)
         self._session.commit()
