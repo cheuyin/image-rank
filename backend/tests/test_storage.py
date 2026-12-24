@@ -28,7 +28,7 @@ def test_prompt_seed_is_idempotent_and_versioned(tmp_path: Path) -> None:
     factory = _factory(tmp_path)
     seeds = [
         PromptSeed(id="p1", label="One", prompt="a cat"),
-        PromptSeed(id="p2", label="Two", prompt="a hill", held_out=True),
+        PromptSeed(id="p2", label="Two", prompt="a hill"),
     ]
     with factory() as session:
         repo = PromptRepository(session)
@@ -37,7 +37,7 @@ def test_prompt_seed_is_idempotent_and_versioned(tmp_path: Path) -> None:
         bumped = [PromptSeed(id="p1", label="Uno", prompt="a cat", version=2)]
         assert repo.seed(bumped) == 0
         assert repo.get("p1").label == "Uno"
-        assert [p.id for p in repo.list_prompts(held_out=True)] == ["p2"]
+        assert [p.id for p in repo.list_prompts()] == ["p1", "p2"]
         assert len(repo.list_prompts()) == 2
 
 

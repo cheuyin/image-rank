@@ -42,7 +42,6 @@ class PromptRow(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)
     label: Mapped[str] = mapped_column(String, nullable=False)
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
-    held_out: Mapped[bool] = mapped_column(default=False, nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
 

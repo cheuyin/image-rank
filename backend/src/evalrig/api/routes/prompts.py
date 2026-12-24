@@ -1,4 +1,4 @@
-"""Prompt bank: list (dev + held-out), add, and edit prompts."""
+"""Prompt bank: list, add, and edit prompts."""
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -20,14 +20,13 @@ def _prompt_response(row: PromptRow) -> PromptResponse:
         id=row.id,
         label=row.label,
         prompt=row.prompt,
-        held_out=row.held_out,
         version=row.version,
     )
 
 
 @router.get("/prompts", response_model=list[PromptResponse])
-async def list_prompts(request: Request, held_out: bool | None = None) -> list[PromptResponse]:
-    rows = request.app.state.prompt_service.list_prompts(held_out)
+async def list_prompts(request: Request) -> list[PromptResponse]:
+    rows = request.app.state.prompt_service.list_prompts()
     return [_prompt_response(row) for row in rows]
 
 
@@ -39,7 +38,6 @@ async def create_prompt(payload: PromptCreateRequest, request: Request) -> Promp
                 id=payload.id,
                 label=payload.label,
                 prompt=payload.prompt,
-                held_out=payload.held_out,
             )
         )
     except PromptConflictError as exc:
@@ -56,7 +54,7 @@ async def update_prompt(
     try:
         row = request.app.state.prompt_service.update_prompt(
             prompt_id,
-            PromptPatch(label=payload.label, prompt=payload.prompt, held_out=payload.held_out),
+            PromptPatch(label=payload.label, prompt=payload.prompt),
         )
     except PromptNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

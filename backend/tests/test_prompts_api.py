@@ -24,39 +24,30 @@ ROWS = [
         "id": "a",
         "label": "A",
         "prompt": "one",
-        "held_out": False,
         "version": 1,
     },
     {
         "id": "b",
         "label": "B",
         "prompt": "two",
-        "held_out": True,
         "version": 1,
     },
     {
         "id": "c",
         "label": "C",
         "prompt": "three",
-        "held_out": False,
         "version": 1,
     },
 ]
 
 
-def test_list_and_filter_prompts(tmp_path: Path) -> None:
+def test_list_prompts(tmp_path: Path) -> None:
     settings = _settings(tmp_path, ROWS)
     client = TestClient(create_app(settings))
 
     all_prompts = client.get("/api/prompts").json()
     assert [p["id"] for p in all_prompts] == ["a", "b", "c"]
-
-    held_out = client.get("/api/prompts?held_out=true").json()
-    assert [p["id"] for p in held_out] == ["b"]
-    assert held_out[0]["held_out"] is True
-
-    dev = client.get("/api/prompts?held_out=false").json()
-    assert [p["id"] for p in dev] == ["a", "c"]
+    assert all("held_out" not in p for p in all_prompts)
 
 
 def test_create_prompt_slugs_and_dedupes_id(tmp_path: Path) -> None:
@@ -64,13 +55,12 @@ def test_create_prompt_slugs_and_dedupes_id(tmp_path: Path) -> None:
 
     created = client.post(
         "/api/prompts",
-        json={"label": "My New Prompt!", "prompt": "a fox in snow", "held_out": True},
+        json={"label": "My New Prompt!", "prompt": "a fox in snow"},
     )
     assert created.status_code == 201
     body = created.json()
     assert body["id"] == "my-new-prompt"
     assert body["version"] == 1
-    assert body["held_out"] is True
 
     again = client.post(
         "/api/prompts", json={"label": "My New Prompt!", "prompt": "another fox"}
@@ -103,9 +93,9 @@ def test_update_prompt_bumps_version_and_validates(tmp_path: Path) -> None:
     assert updated.json()["prompt"] == "one, edited"
     assert updated.json()["version"] == 2
 
-    relabelled = client.patch("/api/prompts/a", json={"held_out": True})
+    relabelled = client.patch("/api/prompts/a", json={"label": "A renamed"})
     assert relabelled.json()["version"] == 3
-    assert relabelled.json()["held_out"] is True
+    assert relabelled.json()["label"] == "A renamed"
 
     assert client.patch("/api/prompts/nope", json={"label": "X"}).status_code == 404
     assert client.patch("/api/prompts/a", json={}).status_code == 422

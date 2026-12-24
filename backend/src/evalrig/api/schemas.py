@@ -21,7 +21,6 @@ class PromptResponse(BaseModel):
     id: str
     label: str
     prompt: str
-    held_out: bool
     version: int
 
 
@@ -30,13 +29,11 @@ class PromptCreateRequest(BaseModel):
     id: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]*$", max_length=80)
     label: str = Field(min_length=1, max_length=120)
     prompt: str = Field(min_length=1, max_length=4000)
-    held_out: bool = False
 
 
 class PromptUpdateRequest(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=120)
     prompt: str | None = Field(default=None, min_length=1, max_length=4000)
-    held_out: bool | None = None
 
 
 class RunCreateRequest(BaseModel):

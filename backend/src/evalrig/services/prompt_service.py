@@ -32,14 +32,12 @@ class PromptInput:
     id: str | None
     label: str
     prompt: str
-    held_out: bool
 
 
 @dataclass(frozen=True)
 class PromptPatch:
     label: str | None
     prompt: str | None
-    held_out: bool | None
 
 
 def load_seed_file(path: Path) -> list[PromptSeed]:
@@ -75,9 +73,9 @@ class PromptService:
         with self._session_factory() as session:
             return PromptRepository(session).seed(seeds)
 
-    def list_prompts(self, held_out: bool | None = None) -> list[PromptRow]:
+    def list_prompts(self) -> list[PromptRow]:
         with self._session_factory() as session:
-            return PromptRepository(session).list_prompts(held_out)
+            return PromptRepository(session).list_prompts()
 
     def create_prompt(self, request: PromptInput) -> PromptRow:
         label = _require_text(request.label, "label")
@@ -100,13 +98,12 @@ class PromptService:
                     id=prompt_id,
                     label=label,
                     prompt=prompt,
-                    held_out=request.held_out,
                     version=1,
                 )
             )
 
     def update_prompt(self, prompt_id: str, patch: PromptPatch) -> PromptRow:
-        if patch.label is None and patch.prompt is None and patch.held_out is None:
+        if patch.label is None and patch.prompt is None:
             raise PromptValidationError("nothing to update")
         with self._session_factory() as session:
             repo = PromptRepository(session)
@@ -117,7 +114,5 @@ class PromptService:
                 row.label = _require_text(patch.label, "label")
             if patch.prompt is not None:
                 row.prompt = _require_text(patch.prompt, "prompt")
-            if patch.held_out is not None:
-                row.held_out = patch.held_out
             row.version += 1
             return repo.save(row)

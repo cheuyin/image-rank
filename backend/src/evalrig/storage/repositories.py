@@ -23,7 +23,6 @@ class PromptSeed(BaseModel):
     id: str
     label: str
     prompt: str
-    held_out: bool = False
     version: int = 1
 
 
@@ -31,10 +30,8 @@ class PromptRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def list_prompts(self, held_out: bool | None = None) -> list[PromptRow]:
+    def list_prompts(self) -> list[PromptRow]:
         stmt = select(PromptRow).order_by(PromptRow.id)
-        if held_out is not None:
-            stmt = stmt.where(PromptRow.held_out.is_(held_out))
         return list(self._session.scalars(stmt))
 
     def get(self, prompt_id: str) -> PromptRow | None:
