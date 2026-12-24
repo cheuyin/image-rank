@@ -44,15 +44,21 @@ from evalrig.storage.repositories import (
 )
 
 TARGET_SIZE = 7
+# Top image labs by 2026 leaderboard presence (LMArena text-to-image and
+# editing boards, Artificial Analysis image index): the five makers atop
+# those boards (OpenAI, Google, Microsoft, xAI, Meta), the best independent
+# lab (Black Forest Labs), ByteDance (Seedream, consistently top-10), and
+# Alibaba's Qwen (strongest open-weight contender). All exist in the
+# OpenRouter images catalog; labs without catalog presence cannot be watched.
 DEFAULT_LABS = (
     "openai",
     "google",
-    "black-forest-labs",
-    "bytedance-seed",
+    "microsoft",
     "x-ai",
     "meta",
-    "recraft",
-    "sourceful",
+    "black-forest-labs",
+    "bytedance-seed",
+    "qwen",
 )
 QUALIFY_PROMPTS = 3
 QUALIFY_ASPECT = "16:9"
