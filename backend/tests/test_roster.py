@@ -81,9 +81,10 @@ def test_roster_seeds_from_generations_and_default_labs(tmp_path: Path) -> None:
 def test_sync_proposes_only_big_lab_text_models_once(tmp_path: Path) -> None:
     provider = StubCatalogProvider(
         [
-            ImageModelInfo("openai/gpt-test", "GPT Test", ("text",)),
+            ImageModelInfo("openai/gpt-test", "GPT Test", ("text", "image")),
+            ImageModelInfo("openai/gpt-test", "GPT Test (dup listing)", ("text", "image")),
             ImageModelInfo("tiny-lab/tiny-1", "Tiny", ("text",)),
-            ImageModelInfo("google/edit-only", "Edit Only", ("text", "image")),
+            ImageModelInfo("google/edit-only", "Edit Only", ("image",)),
         ]
     )
     client = _client(tmp_path, provider)

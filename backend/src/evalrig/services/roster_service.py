@@ -100,17 +100,17 @@ def _lab_of(model_slug: str) -> str:
 
 
 def _is_text_to_image(model: ImageModelInfo, endpoint_count: int) -> bool:
-    """Screen: must be able to generate from text alone.
+    """Screen: must accept text input (editing support is a bonus, not a veto).
 
-    Input modalities are the honest signal: text→image models take text
-    (and not a required image input). Editing-only models require image
-    input and cannot enter text-prompt pairs, so they are screened out.
-    Empty modality data falls back to "has endpoints".
+    Most flagship image models accept both text and optional image input;
+    requiring text alone would exclude exactly the models worth ranking.
+    Image-only models (no text) cannot join text-prompt pairs and are
+    screened out. Empty modality data falls back to "has endpoints".
     """
     modalities = {m.lower() for m in model.input_modalities}
     if not modalities:
         return endpoint_count > 0
-    return "text" in modalities and "image" not in modalities
+    return "text" in modalities
 
 
 class RosterService:
@@ -197,7 +197,12 @@ class RosterService:
                 m for m in models if _lab_of(m.id) in labs and m.id not in known
             ]
 
+        seen_this_sync: set[str] = set()
         for model in pending:
+            # The catalog can list a model twice; known_slugs is a snapshot.
+            if model.id in seen_this_sync:
+                continue
+            seen_this_sync.add(model.id)
             try:
                 endpoints = await self._provider.list_model_endpoints(model.id)
             except ProviderError:
