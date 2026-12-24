@@ -1,8 +1,8 @@
-/** Hash routing for the two ranking views + focus management on change. Eval is the default screen. */
+/** Hash routing for the ranking views + focus management on change. Eval is the default screen. */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export const VIEW_IDS = ['eval', 'leaderboard'] as const
+export const VIEW_IDS = ['eval', 'prompts', 'leaderboard'] as const
 export type ViewId = (typeof VIEW_IDS)[number]
 
 function viewFromHash(): ViewId {

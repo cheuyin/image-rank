@@ -63,11 +63,12 @@ Confirmed today:
   decided votes at `GET /api/leaderboard` (ties count half; both-bad
   counts as rated without moving strengths). The Leaderboard view renders
   these and refills the eval queue from recent completed runs.
-- Frontend: ranking-only UI with exactly two views: Blind Eval (default
-  screen; auto-queued pairs, auto-refilling) and Leaderboard. There is
-  deliberately no generation, dashboard, or prompts screen. Model display
-  names come from a small fixture map in `mock/models.ts`. Backend health
-  shown live in the shell.
+- Frontend: ranking-first UI with three views: Blind Eval (default
+  screen; auto-queued pairs, auto-refilling), Prompts (add/edit the bank;
+  edits bump the prompt version so seeding never clobbers them), and
+  Leaderboard. There is deliberately no generation or dashboard screen.
+  Model display names come from a small fixture map in `mock/models.ts`.
+  Backend health shown live in the shell.
 - Conventions in AGENTS.md: layered backend (core → providers → api),
   Chakra v3 frontend, Conventional Commits in logical chunks.
 

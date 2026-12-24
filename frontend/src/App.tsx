@@ -8,9 +8,11 @@ import { useEvalSession } from './hooks/useEvalSession'
 import { useHashView } from './hooks/useHashView'
 import BlindEvalView from './views/BlindEvalView'
 import LeaderboardView from './views/LeaderboardView'
+import PromptsView from './views/PromptsView'
 
 const VIEW_LABELS: Record<string, string> = {
   eval: 'Blind eval',
+  prompts: 'Prompts',
   leaderboard: 'Leaderboard',
 }
 
@@ -45,6 +47,7 @@ export default function App() {
               onRestart={evalSession.restart}
             />
           )}
+          {view === 'prompts' && <PromptsView />}
           {view === 'leaderboard' && <LeaderboardView />}
           <Text color="fg.muted" fontSize="xs" mt={10} textAlign="center">
             Ranking only: generations arrive via the backend API and persist there.

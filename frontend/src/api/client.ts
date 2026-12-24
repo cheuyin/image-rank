@@ -5,6 +5,9 @@ import type {
   EvalVoteResponse,
   HealthResponse,
   LeaderboardResponse,
+  PromptCreatePayload,
+  PromptResponse,
+  PromptUpdatePayload,
   RunResponse,
   VoteRecord,
 } from '../types'
@@ -30,8 +33,33 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T
 }
 
+async function patchJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`PATCH ${path} failed (${response.status})${detail ? `: ${detail.slice(0, 200)}` : ''}`)
+  }
+  return (await response.json()) as T
+}
+
 export function getHealth(): Promise<HealthResponse> {
   return getJson<HealthResponse>('/api/health')
+}
+
+export function getPrompts(): Promise<PromptResponse[]> {
+  return getJson<PromptResponse[]>('/api/prompts')
+}
+
+export function createPrompt(payload: PromptCreatePayload): Promise<PromptResponse> {
+  return postJson<PromptResponse>('/api/prompts', payload)
+}
+
+export function updatePrompt(id: string, payload: PromptUpdatePayload): Promise<PromptResponse> {
+  return patchJson<PromptResponse>(`/api/prompts/${encodeURIComponent(id)}`, payload)
 }
 
 export function listRuns(limit = 20): Promise<RunResponse[]> {

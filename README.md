@@ -7,10 +7,10 @@ adapter interface so others can be added without touching the rest.
 
 **Stack:** Python 3.12+ / FastAPI backend · React + TypeScript (Vite) frontend.
 
-**UI:** ranking only — Blind Eval (default screen, auto-queued pairs) and
-Leaderboard. There is intentionally no generation screen: generations are
-ingested through the backend runs API below and become blind pairs
-automatically when a multi-model run completes.
+**UI:** ranking first — Blind Eval (default screen, auto-queued pairs),
+Prompts (add/edit the prompt bank), and Leaderboard. There is intentionally
+no generation screen: generations are ingested through the backend runs API
+below and become blind pairs automatically when a multi-model run completes.
 
 See [`AGENTS.md`](AGENTS.md) for architecture, style, and git conventions.
 
@@ -48,6 +48,7 @@ cd frontend && npm run build
 | `GET /api/health` | Service status |
 | `GET /api/models` | Image models discoverable via the active provider (live OpenRouter catalog out of the box) |
 | `GET /api/prompts` | Versioned prompt bank (dev + held-out), seeded from `backend/prompts.jsonl` |
+| `POST /api/prompts` / `PATCH /api/prompts/{id}` | Add a prompt (id slugified from label if omitted) / edit one (bumps its version; seeding never clobbers newer local edits) |
 | `POST /api/runs` | Queue a generation run (pinned endpoints, background execution); `prompt_id` or `prompt_text` |
 | `GET /api/runs` / `GET /api/runs/{id}` | Recent runs / one run (poll for status, cost, error) |
 | `GET /api/generations` | Stored generations with provenance (`?run_id=`, `?limit=`) |

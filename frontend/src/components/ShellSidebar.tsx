@@ -1,7 +1,7 @@
 /** Primary navigation sidebar: brand, view links, data/backend status. */
 
 import { Badge, Box, HStack, IconButton, Stack, Text } from '@chakra-ui/react'
-import { LuEye, LuRotateCw, LuTrophy } from 'react-icons/lu'
+import { LuEye, LuListChecks, LuRotateCw, LuTrophy } from 'react-icons/lu'
 
 import { Button } from './ui/button'
 import { ColorModeButton, useColorMode } from './ui/color-mode'
@@ -9,6 +9,7 @@ import type { ViewId } from '../hooks/useHashView'
 
 const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuEye }[] = [
   { id: 'eval', label: 'Blind eval', icon: LuEye },
+  { id: 'prompts', label: 'Prompts', icon: LuListChecks },
   { id: 'leaderboard', label: 'Leaderboard', icon: LuTrophy },
 ]
 
