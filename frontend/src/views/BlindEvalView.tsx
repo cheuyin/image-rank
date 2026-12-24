@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Box, Card, Grid, Heading, HStack, Kbd, Progress, Stack, Text } from '@chakra-ui/react'
+import { Box, Card, Grid, Heading, HStack, Kbd, Progress, Stack, Text } from '@chakra-ui/react'
 
 import EvalCompletion from '../components/EvalCompletion'
 import PairImageCard from '../components/PairImageCard'
@@ -196,7 +196,6 @@ export default function BlindEvalView(props: Props) {
       <Card.Root>
         <Card.Header>
           <HStack justify="space-between" flexWrap="wrap" gap={2}>
-            <Badge colorPalette="brand" variant="subtle">{pair.category}</Badge>
             <Text color="fg.muted" fontSize="sm">
               Pair {index + 1} of {total} · {decidedCount} decided
             </Text>

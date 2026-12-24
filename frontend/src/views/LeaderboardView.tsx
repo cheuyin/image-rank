@@ -14,23 +14,15 @@ import {
 import { Button } from '../components/ui/button'
 import QualityCostCard from '../components/QualityCostCard'
 import { EmptyState } from '../components/ui/empty-state'
-import { SegmentedControl } from '../components/ui/segmented-control'
 import { Tooltip } from '../components/ui/tooltip'
 import { useLeaderboard } from '../hooks/useLeaderboard'
-import { CATEGORIES, type Category } from '../mock/data'
 import type { LeaderboardRow } from '../types'
 import { formatLatency, formatPerImage } from '../utils/format'
 
 type SortKey = 'winRate' | 'elo' | 'price' | 'latency'
 
-function categoryWinRate(entry: LeaderboardRow, category: Category): number | undefined {
-  return entry.categoryWinRates[category]
-}
-
 export default function LeaderboardView() {
   const { rows, loading, loadError, refresh } = useLeaderboard()
-  // No global winner by design (PRODUCT.md): a category is always selected.
-  const [category, setCategory] = useState<Category>('Portraits')
   const [sortKey, setSortKey] = useState<SortKey>('winRate')
   const [descending, setDescending] = useState(true)
   const [search, setSearch] = useState('')
@@ -43,14 +35,14 @@ export default function LeaderboardView() {
     )
     const value = (m: LeaderboardRow) =>
       sortKey === 'winRate'
-        ? (categoryWinRate(m, category) ?? -1)
+        ? (m.winRate ?? -1)
         : sortKey === 'elo'
           ? (m.elo ?? Number.NEGATIVE_INFINITY)
           : sortKey === 'price'
             ? (m.pricePerImageUsd ?? Number.POSITIVE_INFINITY)
             : (m.latencySeconds ?? Number.POSITIVE_INFINITY)
     return [...filtered].sort((a, b) => (descending ? value(b) - value(a) : value(a) - value(b)))
-  }, [category, rows, search, sortKey, descending])
+  }, [rows, search, sortKey, descending])
 
   function toggleSort(key: SortKey) {
     if (key === sortKey) setDescending((d) => !d)
@@ -80,20 +72,12 @@ export default function LeaderboardView() {
       <Box>
         <Heading as="h1" size="2xl" tabIndex={-1} _focus={{ outline: 'none' }}>Leaderboard</Heading>
         <Text color="fg.muted">
-          No overall winner by design: rankings are per category, computed from decided blind votes.
-          Elo is cross-category Bradley–Terry strength; Win % counts head-to-head results within the
-          selected category (ties count half).
+          Computed from decided blind votes. Elo is Bradley–Terry strength; Win % is the head-to-head
+          record (ties count half). Below 50 rated pairs a rank is provisional.
         </Text>
       </Box>
 
       <HStack gap={3} flexWrap="wrap" align="end">
-        <SegmentedControl
-          aria-label="Leaderboard category"
-          items={[...CATEGORIES]}
-          value={category}
-          onValueChange={(e) => e.value && setCategory(e.value as Category)}
-          width={{ base: '100%', md: 'fit-content' }}
-        />
         <Input
           aria-label="Search models"
           placeholder="Search model, provider…"
@@ -139,17 +123,17 @@ export default function LeaderboardView() {
                     <Table.ColumnHeader width="48px">#</Table.ColumnHeader>
                     <Table.ColumnHeader>Model</Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
-                      <Tooltip content="Bradley–Terry strength across all categories, centered at 1500.">
+                      <Tooltip content="Bradley–Terry strength, centered at 1500.">
                         {sortButton('elo', 'Elo')}
                       </Tooltip>
                     </Table.ColumnHeader>
-                    <Table.ColumnHeader textAlign="end">{sortButton('winRate', `Win % (${category})`)}</Table.ColumnHeader>
+                    <Table.ColumnHeader textAlign="end">{sortButton('winRate', 'Win %')}</Table.ColumnHeader>
                     <Table.ColumnHeader textAlign="end" display={{ base: 'none', md: 'table-cell' }}>
-                      <Tooltip content="Category pairs rated. Below 50 pairs a rank is provisional.">
+                      <Tooltip content="Pairs rated. Below 50 pairs a rank is provisional.">
                         <Text
                           as="span"
                           tabIndex={0}
-                          aria-label="Pairs rated in this category. Below 50 pairs a rank is provisional."
+                          aria-label="Pairs rated. Below 50 pairs a rank is provisional."
                         >
                           Pairs
                         </Text>
@@ -168,8 +152,8 @@ export default function LeaderboardView() {
                 </Table.Header>
                 <Table.Body>
                   {ranked.map((entry, i) => {
-                    const n = entry.categoryPairs[category] ?? 0
-                    const winRate = categoryWinRate(entry, category)
+                    const n = entry.pairsRated
+                    const winRate = entry.winRate
                     const expanded = expandedId === entry.id
                     return (
                       <Fragment key={entry.id}>
@@ -178,8 +162,8 @@ export default function LeaderboardView() {
                           <Table.Cell>
                             <HStack gap={2}>
                               <Text fontWeight="medium">{entry.name}</Text>
-                              {i === 0 && sortKey === 'winRate' && winRate !== undefined && (
-                                <Badge colorPalette="brand">Top in {category}</Badge>
+                              {i === 0 && sortKey === 'winRate' && winRate !== null && (
+                                <Badge colorPalette="brand">Top rated</Badge>
                               )}
                               {n < 50 && (
                                 <Badge colorPalette="orange" variant="subtle">provisional</Badge>
@@ -191,7 +175,7 @@ export default function LeaderboardView() {
                             {entry.elo === null ? '—' : Math.round(entry.elo)}
                           </Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
-                            {winRate === undefined ? '—' : `${winRate}%`}
+                            {winRate === null ? '—' : `${winRate}%`}
                           </Table.Cell>
                           <Table.Cell textAlign="end" color="fg.muted" fontVariantNumeric="tabular-nums" display={{ base: 'none', md: 'table-cell' }}>{n}</Table.Cell>
                           <Table.Cell textAlign="end" fontVariantNumeric="tabular-nums">
@@ -221,15 +205,8 @@ export default function LeaderboardView() {
                                 {entry.provider} ·{' '}
                                 {entry.pricePerImageUsd === null ? 'no cost data' : `${formatPerImage(entry.pricePerImageUsd)}/img`} ·{' '}
                                 {entry.latencySeconds === null ? 'no latency data' : `~${formatLatency(entry.latencySeconds)}`} ·{' '}
-                                {entry.ratedImages} image(s) rated overall
+                                {entry.wins}W · {entry.losses}L · {entry.ties}T · {entry.ratedImages} image(s) rated
                               </Text>
-                              <HStack gap={2} mt={2} flexWrap="wrap">
-                                {CATEGORIES.map((c) => (
-                                  <Badge key={c} colorPalette={c === category ? 'brand' : 'gray'} variant="subtle">
-                                    {c}: {entry.categoryWinRates[c] === undefined ? '—' : `${entry.categoryWinRates[c]}%`} ({entry.categoryPairs[c] ?? 0} pairs)
-                                  </Badge>
-                                ))}
-                              </HStack>
                             </Table.Cell>
                           </Table.Row>
                         )}

@@ -18,7 +18,7 @@ until a second rater actually appears.)
 
 A reproducible evaluation rig for image-generation models: run a fixed prompt
 bank across multiple models/providers, rate results blind, and rank models
-per category with cost and latency alongside quality. Success is waking up
+with cost and latency alongside quality. Success is waking up
 able to say: and later re-verify: "for portraits use X, for text rendering
 use Y", with the votes, pinned parameters, and spend to back it up.
 
@@ -37,7 +37,7 @@ rating; it cannot truthfully copy a frozen, re-runnable measurement.
 Local development machine, browser-based ranking surface (React/TS frontend,
 FastAPI backend). Workflow: open Blind Eval → the queue is always ready with
 cross-model pairs from ingested generations → blind-rate (vote + optional
-reason) → read per-category rankings → pick a model for real project work.
+reason) → read the rankings → pick a model for real project work.
 Generation has no UI by design: batches are ingested through the backend runs
 API (OpenRouter key env-only, never committed) and pair automatically.
 
@@ -59,7 +59,7 @@ Confirmed today:
   (`POST /api/eval/pairs`, `.../from-run`), served blind with no model
   identity until a vote (`POST /api/eval/pairs/{id}/votes`) reveals it.
   Votes carry optional reason codes and a note.
-- Statistics: per-category Bradley–Terry strengths and win rates from
+- Statistics: Bradley–Terry strengths and win rates (one overall ranking) from
   decided votes at `GET /api/leaderboard` (ties count half; both-bad
   counts as rated without moving strengths). The Leaderboard view renders
   these and refills the eval queue from recent completed runs.
@@ -98,11 +98,11 @@ beyond the existing Chakra v3 dark-default theme.
 - Live data on hand: completed runs for text-1, illustration-1, and
   portrait-1 across 3 models each (plus one custom prompt), with several
   blind votes cast; leaderboard entries exist but are provisional (far
-  below 50 pairs per category) and must not be cited as settled rankings.
+  below 50 rated pairs) and must not be cited as settled rankings.
 
 ## Product Principles
 
 1. **Reproducibility over speed.** Freeze the run; provenance or it didn't happen.
 2. **Blind and held-out honesty.** Models hidden during rating; held-out prompts never tuned against.
-3. **No global winner.** Rank per category, with $/image and latency next to quality.
+3. **One ranking.** Every model ranked on the same blind evidence, $/image and latency next to quality. (Per-category rankings were cut for simplicity; the prompt mix is the test set, not a ranking axis.)
 4. **Local and small.** Single-user tool; add platform complexity only when a second rater exists.

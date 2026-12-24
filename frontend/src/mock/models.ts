@@ -1,13 +1,10 @@
-/** Category taxonomy + display names for known model slugs. */
+/** Display names for known model slugs. */
 
 export interface MockModel {
   id: string
   name: string
   provider: string
 }
-/** The one category taxonomy every view shares. */
-export const CATEGORIES = ['Portraits', 'Text rendering', 'Landscapes', 'Products', 'Illustration'] as const
-export type Category = (typeof CATEGORIES)[number]
 
 /** Friendly names for slugs the ranked set has used; unknown slugs display their tail. */
 export const MOCK_MODELS: MockModel[] = [

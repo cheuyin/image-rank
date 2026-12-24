@@ -48,13 +48,13 @@ cd frontend && npm run build
 | `GET /api/health` | Service status |
 | `GET /api/models` | Image models discoverable via the active provider (live OpenRouter catalog out of the box) |
 | `GET /api/prompts` | Versioned prompt bank (dev + held-out), seeded from `backend/prompts.jsonl` |
-| `POST /api/runs` | Queue a generation run (pinned endpoints, background execution); `prompt_id` or `prompt_text` + `category` |
+| `POST /api/runs` | Queue a generation run (pinned endpoints, background execution); `prompt_id` or `prompt_text` |
 | `GET /api/runs` / `GET /api/runs/{id}` | Recent runs / one run (poll for status, cost, error) |
 | `GET /api/generations` | Stored generations with provenance (`?run_id=`, `?limit=`) |
 | `GET /api/images/{filename}` | Stored image bytes by content-hash filename |
-| `POST /api/eval/pairs` | Create a blind pair from two generations (same prompt/category/aspect, different models) |
+| `POST /api/eval/pairs` | Create a blind pair from two generations (same prompt/aspect, different models) |
 | `POST /api/eval/pairs/from-run` | Create all cross-model blind pairs for a run |
 | `GET /api/eval/pairs` | Open (unvoted) blind pairs; no model identity until voted |
 | `POST /api/eval/pairs/{id}/votes` | Record a vote (`A` = left, `B` = right, `tie`, `both-bad`) with optional reasons/note; reveals both models |
 | `DELETE /api/eval/pairs/{id}/votes` | Clear a pair's vote (reopens it) |
-| `GET /api/leaderboard` | Per-model Bradley–Terry Elo and win rates, overall and per category, with cost/latency averages |
+| `GET /api/leaderboard` | Per-model Bradley–Terry Elo and win rates (one overall ranking), with cost/latency averages |

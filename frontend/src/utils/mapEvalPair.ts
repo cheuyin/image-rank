@@ -19,7 +19,6 @@ export function mapApiPair(pair: EvalPairResponse): EvalPair {
   return {
     id: pair.id,
     prompt: pair.prompt_text,
-    category: pair.category as EvalPair['category'],
     aspect: pair.aspect_ratio,
     a: mapSide(pair.left),
     b: mapSide(pair.right),

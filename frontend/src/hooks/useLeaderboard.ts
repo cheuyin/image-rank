@@ -8,13 +8,11 @@ import { mapLeaderboard } from '../utils/mapLeaderboard'
 
 export function useLeaderboard(): {
   rows: LeaderboardRow[]
-  categoryPairs: Record<string, number>
   loading: boolean
   loadError: string | null
   refresh: () => Promise<void>
 } {
   const [rows, setRows] = useState<LeaderboardRow[]>([])
-  const [categoryPairs, setCategoryPairs] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -23,7 +21,6 @@ export function useLeaderboard(): {
     try {
       const board = await getLeaderboard()
       setRows(mapLeaderboard(board.entries))
-      setCategoryPairs(board.category_pairs)
       setLoadError(null)
     } catch (error) {
       setRows([])
@@ -39,7 +36,6 @@ export function useLeaderboard(): {
       .then((board) => {
         if (cancelled) return
         setRows(mapLeaderboard(board.entries))
-        setCategoryPairs(board.category_pairs)
         setLoadError(null)
       })
       .catch((error: unknown) => {
@@ -55,5 +51,5 @@ export function useLeaderboard(): {
     }
   }, [])
 
-  return { rows, categoryPairs, loading, loadError, refresh }
+  return { rows, loading, loadError, refresh }
 }

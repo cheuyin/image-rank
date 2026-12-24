@@ -1,5 +1,3 @@
-import type { Category } from './mock/data'
-
 /** Shared API types: mirror backend/src/evalrig/api/schemas.py. */
 
 export interface HealthResponse {
@@ -36,7 +34,6 @@ export interface EvalPair {
   /** Stable identity: votes key by this, never by queue position. */
   id: string
   prompt: string
-  category: Category
   aspect: string
   a: PairSide
   b: PairSide
@@ -93,31 +90,22 @@ export interface RunResponse {
   completed_at: string | null
 }
 
-export interface CategoryStandingResponse {
-  category: string
-  elo: number | null
-  win_rate: number | null
-  pairs_rated: number
-  wins: number
-  losses: number
-  ties: number
-}
-
 export interface LeaderboardEntryResponse {
   model_slug: string
   provider_name: string | null
   elo: number | null
   win_rate: number | null
+  wins: number
+  losses: number
+  ties: number
   pairs_rated: number
   rated_images: number
   avg_cost_usd: number | null
   avg_latency_ms: number | null
-  categories: CategoryStandingResponse[]
 }
 
 export interface LeaderboardResponse {
   entries: LeaderboardEntryResponse[]
-  category_pairs: Record<string, number>
 }
 
 /** Leaderboard row view model (nulls mean "no data", rendered as an em dash). */
@@ -131,6 +119,7 @@ export interface LeaderboardRow {
   ratedImages: number
   pricePerImageUsd: number | null
   latencySeconds: number | null
-  categoryWinRates: Partial<Record<Category, number>>
-  categoryPairs: Partial<Record<Category, number>>
+  wins: number
+  losses: number
+  ties: number
 }
