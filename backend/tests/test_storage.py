@@ -6,7 +6,6 @@ from pathlib import Path
 from evalrig.core.config import Settings
 from evalrig.storage.database import make_session_factory
 from evalrig.storage.models import (
-    Category,
     EvalPairRow,
     GenerationRow,
     GenerationRunRow,
@@ -28,18 +27,14 @@ def _factory(tmp_path: Path):
 def test_prompt_seed_is_idempotent_and_versioned(tmp_path: Path) -> None:
     factory = _factory(tmp_path)
     seeds = [
-        PromptSeed(id="p1", label="One", category=Category.PORTRAITS, prompt="a cat"),
-        PromptSeed(
-            id="p2", label="Two", category=Category.LANDSCAPES, prompt="a hill", held_out=True
-        ),
+        PromptSeed(id="p1", label="One", prompt="a cat"),
+        PromptSeed(id="p2", label="Two", prompt="a hill", held_out=True),
     ]
     with factory() as session:
         repo = PromptRepository(session)
         assert repo.seed(seeds) == 2
         assert repo.seed(seeds) == 0  # unchanged versions insert nothing
-        bumped = [
-            PromptSeed(id="p1", label="Uno", category=Category.PORTRAITS, prompt="a cat", version=2)
-        ]
+        bumped = [PromptSeed(id="p1", label="Uno", prompt="a cat", version=2)]
         assert repo.seed(bumped) == 0
         assert repo.get("p1").label == "Uno"
         assert [p.id for p in repo.list_prompts(held_out=True)] == ["p2"]
@@ -53,7 +48,6 @@ def test_run_generation_and_vote_upsert(tmp_path: Path) -> None:
         run = gens.create_run(
             GenerationRunRow(
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 params_json={"model_slugs": ["m/a", "m/b"], "count": 1},
@@ -64,7 +58,6 @@ def test_run_generation_and_vote_upsert(tmp_path: Path) -> None:
                 run_id=run.id,
                 model_slug="m/a",
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 width=1024,
                 height=1024,
                 image_path="images/x.png",
@@ -77,7 +70,6 @@ def test_run_generation_and_vote_upsert(tmp_path: Path) -> None:
                 run_id=run.id,
                 model_slug="m/b",
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 width=1024,
                 height=1024,
                 image_path="images/y.png",

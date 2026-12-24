@@ -5,8 +5,6 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from evalrig.storage.models import Category
-
 
 class HealthResponse(BaseModel):
     status: str
@@ -22,7 +20,6 @@ class ImageModelResponse(BaseModel):
 class PromptResponse(BaseModel):
     id: str
     label: str
-    category: str
     prompt: str
     held_out: bool
     version: int
@@ -31,7 +28,6 @@ class PromptResponse(BaseModel):
 class RunCreateRequest(BaseModel):
     prompt_id: str | None = None
     prompt_text: str | None = None
-    category: Category | None = None
     aspect_ratio: str = "1:1"
     resolution: str = "1K"
     count: int = Field(default=1, ge=1, le=4)
@@ -43,7 +39,6 @@ class RunResponse(BaseModel):
     status: str
     prompt_id: str | None
     prompt_text: str
-    category: str
     aspect_ratio: str
     resolution: str
     count: int
@@ -60,7 +55,6 @@ class GenerationResponse(BaseModel):
     model_slug: str
     provider_name: str | None
     prompt_text: str
-    category: str
     aspect_ratio: str | None
     resolution: str | None
     width: int | None
@@ -104,7 +98,6 @@ class EvalPairResponse(BaseModel):
 
     id: str
     prompt_text: str
-    category: str
     aspect_ratio: str
     left: EvalSideResponse
     right: EvalSideResponse
@@ -125,28 +118,19 @@ class EvalVoteResponse(BaseModel):
     right: EvalRevealSide
 
 
-class CategoryStandingResponse(BaseModel):
-    category: str
-    elo: float | None
-    win_rate: float | None
-    pairs_rated: int
-    wins: int
-    losses: int
-    ties: int
-
-
 class LeaderboardEntryResponse(BaseModel):
     model_slug: str
     provider_name: str | None
     elo: float | None
     win_rate: float | None
+    wins: int
+    losses: int
+    ties: int
     pairs_rated: int
     rated_images: int
     avg_cost_usd: float | None
     avg_latency_ms: float | None
-    categories: list[CategoryStandingResponse]
 
 
 class LeaderboardResponse(BaseModel):
     entries: list[LeaderboardEntryResponse]
-    category_pairs: dict[str, int]

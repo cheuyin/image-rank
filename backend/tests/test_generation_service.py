@@ -6,7 +6,6 @@ from pathlib import Path
 from evalrig.core.config import Settings
 from evalrig.services.generation_service import GenerationService, RunInput
 from evalrig.storage.database import make_session_factory
-from evalrig.storage.models import Category
 from tests.conftest import FakeImageProvider
 
 
@@ -21,7 +20,6 @@ def _input(**overrides) -> RunInput:
     base = dict(
         prompt_text="a red panda",
         prompt_id=None,
-        category=Category.PORTRAITS,
         aspect_ratio="1:1",
         resolution="1K",
         count=2,

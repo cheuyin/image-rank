@@ -9,7 +9,6 @@ from fastapi.responses import FileResponse
 
 from evalrig.api.schemas import GenerationResponse, RunCreateRequest, RunResponse
 from evalrig.services.generation_service import GenerationRecord, RunInput, RunRecord
-from evalrig.storage.models import Category
 from evalrig.storage.repositories import PromptRepository
 
 router = APIRouter(tags=["generations"])
@@ -23,7 +22,6 @@ def _run_response(record: RunRecord) -> RunResponse:
         status=record.status,
         prompt_id=record.prompt_id,
         prompt_text=record.prompt_text,
-        category=record.category,
         aspect_ratio=record.aspect_ratio,
         resolution=record.resolution,
         count=record.count,
@@ -42,7 +40,6 @@ def _generation_response(record: GenerationRecord) -> GenerationResponse:
         model_slug=record.model_slug,
         provider_name=record.provider_name,
         prompt_text=record.prompt_text,
-        category=record.category,
         aspect_ratio=record.aspect_ratio,
         resolution=record.resolution,
         width=record.width,
@@ -61,7 +58,6 @@ async def create_run(
 ) -> RunResponse:
     service = request.app.state.generation_service
     prompt_text = payload.prompt_text
-    category = payload.category
     prompt_id = payload.prompt_id
 
     if prompt_id is not None:
@@ -70,21 +66,15 @@ async def create_run(
             if prompt_row is None:
                 raise HTTPException(status_code=404, detail=f"prompt not found: {prompt_id}")
             prompt_text = prompt_row.prompt
-            category = prompt_row.category
     if not prompt_text or not prompt_text.strip():
         raise HTTPException(
             status_code=422, detail="prompt_id or non-empty prompt_text is required"
         )
-    if category is None:
-        raise HTTPException(status_code=422, detail="category is required for custom prompts")
-    if not isinstance(category, Category):
-        category = Category(category)
 
     record = service.create_run(
         RunInput(
             prompt_text=prompt_text,
             prompt_id=prompt_id,
-            category=category,
             aspect_ratio=payload.aspect_ratio,
             resolution=payload.resolution,
             count=payload.count,

@@ -23,7 +23,6 @@ def _completed_run(client: TestClient) -> tuple[str, list[dict]]:
         "/api/runs",
         json={
             "prompt_text": "a red panda astronaut",
-            "category": "Portraits",
             "aspect_ratio": "1:1",
             "resolution": "1K",
             "count": 1,

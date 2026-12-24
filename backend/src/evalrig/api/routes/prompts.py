@@ -14,7 +14,6 @@ async def list_prompts(request: Request, held_out: bool | None = None) -> list[P
         PromptResponse(
             id=row.id,
             label=row.label,
-            category=row.category.value,
             prompt=row.prompt,
             held_out=row.held_out,
             version=row.version,

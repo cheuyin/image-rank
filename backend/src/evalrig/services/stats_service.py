@@ -5,7 +5,7 @@ Counting rules, kept in one place:
 - "Both bad" counts as a rated pair but neither a win, loss, nor tie:
   it says both images failed, not that they are equal.
 - Win rate = (wins + 0.5*ties) / (wins + losses + ties); no decisive
-  or tied votes in a scope means no win rate and no Elo there.
+  or tied votes means no win rate and no Elo.
 """
 
 import math
@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import sessionmaker
 
-from evalrig.storage.models import Category, VoteKind
+from evalrig.storage.models import VoteKind
 from evalrig.storage.repositories import EvalRepository, GenerationRepository
 
 _PRIOR_WINS = 0.5  # half-win / one match against the field: keeps winless models finite
@@ -82,38 +82,28 @@ def strengths_to_elo(strengths: dict[str, float]) -> dict[str, float]:
 
 
 @dataclass(frozen=True)
-class CategoryStanding:
-    category: str
-    elo: float | None
-    win_rate: float | None
-    pairs_rated: int
-    wins: int
-    losses: int
-    ties: int
-
-
-@dataclass(frozen=True)
 class ModelStanding:
     model_slug: str
     provider_name: str | None
     elo: float | None
     win_rate: float | None
+    wins: int
+    losses: int
+    ties: int
     pairs_rated: int
     rated_images: int
     avg_cost_usd: float | None
     avg_latency_ms: float | None
-    categories: tuple[CategoryStanding, ...]
 
 
 @dataclass(frozen=True)
 class Leaderboard:
     entries: tuple[ModelStanding, ...]
-    category_pairs: dict[str, int]
 
 
 @dataclass
 class _Scope:
-    """Win/loss accounting for one model in one scope (overall or a category)."""
+    """Win/loss accounting for one model."""
 
     wins: int = 0
     losses: int = 0
@@ -138,54 +128,28 @@ class StatsService:
             summaries = GenerationRepository(session).list_generation_summaries()
 
         overall: dict[str, _Scope] = defaultdict(_Scope)
-        by_category: dict[str, dict[str, _Scope]] = defaultdict(lambda: defaultdict(_Scope))
-        decisive_all: list[tuple[str, str]] = []
-        tied_all: list[tuple[str, str]] = []
-        decisive_cat: dict[str, list[tuple[str, str]]] = defaultdict(list)
-        tied_cat: dict[str, list[tuple[str, str]]] = defaultdict(list)
-        category_pairs: dict[str, int] = defaultdict(int)
+        decisive: list[tuple[str, str]] = []
+        tied: list[tuple[str, str]] = []
 
         for _pair, vote, gen_a, gen_b in decided:
-            category = gen_a.category.value
-            category_pairs[category] += 1
-            scopes = (
-                (overall[gen_a.model_slug], overall[gen_b.model_slug]),
-                (by_category[category][gen_a.model_slug], by_category[category][gen_b.model_slug]),
-            )
-            for scope_a, scope_b in scopes:
-                scope_a.pairs_rated += 1
-                scope_b.pairs_rated += 1
-                scope_a.generation_ids.add(gen_a.id)
-                scope_b.generation_ids.add(gen_b.id)
+            scope_a, scope_b = overall[gen_a.model_slug], overall[gen_b.model_slug]
+            scope_a.pairs_rated += 1
+            scope_b.pairs_rated += 1
+            scope_a.generation_ids.add(gen_a.id)
+            scope_b.generation_ids.add(gen_b.id)
             if vote.vote is VoteKind.BOTH_BAD:
                 continue
             if vote.vote is VoteKind.TIE:
-                for scope_a, scope_b in scopes:
-                    scope_a.ties += 1
-                    scope_b.ties += 1
-                tied_all.append((gen_a.model_slug, gen_b.model_slug))
-                tied_cat[category].append((gen_a.model_slug, gen_b.model_slug))
+                scope_a.ties += 1
+                scope_b.ties += 1
+                tied.append((gen_a.model_slug, gen_b.model_slug))
                 continue
             winner, loser = (gen_a, gen_b) if vote.vote is VoteKind.A else (gen_b, gen_a)
-            for scope_winner, scope_loser in (
-                (overall[winner.model_slug], overall[loser.model_slug]),
-                (
-                    by_category[category][winner.model_slug],
-                    by_category[category][loser.model_slug],
-                ),
-            ):
-                scope_winner.wins += 1
-                scope_loser.losses += 1
-            decisive_all.append((winner.model_slug, loser.model_slug))
-            decisive_cat[category].append((winner.model_slug, loser.model_slug))
+            overall[winner.model_slug].wins += 1
+            overall[loser.model_slug].losses += 1
+            decisive.append((winner.model_slug, loser.model_slug))
 
-        elo_all = strengths_to_elo(bradley_terry_strengths(decisive_all, tied_all))
-        category_elo = {
-            category: strengths_to_elo(
-                bradley_terry_strengths(decisive_cat[category], tied_cat[category])
-            )
-            for category in category_pairs
-        }
+        elo_all = strengths_to_elo(bradley_terry_strengths(decisive, tied))
 
         costs: dict[str, list[float]] = defaultdict(list)
         latencies: dict[str, list[float]] = defaultdict(list)
@@ -199,25 +163,15 @@ class StatsService:
 
         entries = []
         for slug, scope in overall.items():
-            categories = tuple(
-                CategoryStanding(
-                    category=category.value,
-                    elo=category_elo[category.value].get(slug),
-                    win_rate=by_category[category.value][slug].win_rate(),
-                    pairs_rated=by_category[category.value][slug].pairs_rated,
-                    wins=by_category[category.value][slug].wins,
-                    losses=by_category[category.value][slug].losses,
-                    ties=by_category[category.value][slug].ties,
-                )
-                for category in Category
-                if slug in by_category[category.value]
-            )
             entries.append(
                 ModelStanding(
                     model_slug=slug,
                     provider_name=providers.get(slug),
                     elo=elo_all.get(slug),
                     win_rate=scope.win_rate(),
+                    wins=scope.wins,
+                    losses=scope.losses,
+                    ties=scope.ties,
                     pairs_rated=scope.pairs_rated,
                     rated_images=len(scope.generation_ids),
                     avg_cost_usd=(
@@ -228,7 +182,6 @@ class StatsService:
                         if latencies[slug]
                         else None
                     ),
-                    categories=categories,
                 )
             )
         entries.sort(
@@ -239,7 +192,4 @@ class StatsService:
                 e.model_slug,
             )
         )
-        ordered_pairs = {
-            c.value: category_pairs[c.value] for c in Category if c.value in category_pairs
-        }
-        return Leaderboard(entries=tuple(entries), category_pairs=ordered_pairs)
+        return Leaderboard(entries=tuple(entries))

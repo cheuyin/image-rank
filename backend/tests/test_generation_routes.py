@@ -24,7 +24,6 @@ def test_run_lifecycle_and_image_serving(tmp_path: Path, fake_provider) -> None:
         "/api/runs",
         json={
             "prompt_text": "a red panda astronaut",
-            "category": "Portraits",
             "aspect_ratio": "1:1",
             "resolution": "1K",
             "count": 1,
@@ -65,6 +64,6 @@ def test_run_requires_prompt(tmp_path: Path, fake_provider) -> None:
     client = _client(tmp_path, fake_provider)
     response = client.post(
         "/api/runs",
-        json={"category": "Portraits", "model_slugs": ["m/a"]},
+        json={"model_slugs": ["m/a"]},
     )
     assert response.status_code == 422

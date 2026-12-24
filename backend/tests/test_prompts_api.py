@@ -23,7 +23,6 @@ ROWS = [
     {
         "id": "a",
         "label": "A",
-        "category": "Portraits",
         "prompt": "one",
         "held_out": False,
         "version": 1,
@@ -31,7 +30,6 @@ ROWS = [
     {
         "id": "b",
         "label": "B",
-        "category": "Landscapes",
         "prompt": "two",
         "held_out": True,
         "version": 1,
@@ -39,7 +37,6 @@ ROWS = [
     {
         "id": "c",
         "label": "C",
-        "category": "Products",
         "prompt": "three",
         "held_out": False,
         "version": 1,
@@ -56,7 +53,6 @@ def test_list_and_filter_prompts(tmp_path: Path) -> None:
 
     held_out = client.get("/api/prompts?held_out=true").json()
     assert [p["id"] for p in held_out] == ["b"]
-    assert held_out[0]["category"] == "Landscapes"
     assert held_out[0]["held_out"] is True
 
     dev = client.get("/api/prompts?held_out=false").json()

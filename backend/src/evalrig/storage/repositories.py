@@ -7,7 +7,6 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, aliased
 
 from evalrig.storage.models import (
-    Category,
     EvalPairRow,
     GenerationRow,
     GenerationRunRow,
@@ -23,7 +22,6 @@ class PromptSeed(BaseModel):
 
     id: str
     label: str
-    category: Category
     prompt: str
     held_out: bool = False
     version: int = 1

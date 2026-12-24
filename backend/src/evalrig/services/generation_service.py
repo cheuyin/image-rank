@@ -16,7 +16,7 @@ from evalrig.providers.base import (
     ProviderError,
 )
 from evalrig.services.eval_service import EvalService
-from evalrig.storage.models import Category, GenerationRow, GenerationRunRow
+from evalrig.storage.models import GenerationRow, GenerationRunRow
 from evalrig.storage.repositories import GenerationRepository
 
 _MEDIA_EXTENSIONS = {
@@ -33,7 +33,6 @@ _MEDIA_EXTENSIONS = {
 class RunInput:
     prompt_text: str
     prompt_id: str | None
-    category: Category
     aspect_ratio: str
     resolution: str
     count: int
@@ -46,7 +45,6 @@ class RunRecord:
     status: str
     prompt_id: str | None
     prompt_text: str
-    category: str
     aspect_ratio: str
     resolution: str
     count: int
@@ -64,7 +62,6 @@ class GenerationRecord:
     model_slug: str
     provider_name: str | None
     prompt_text: str
-    category: str
     aspect_ratio: str | None
     resolution: str | None
     width: int | None
@@ -83,7 +80,6 @@ def _run_record(row: GenerationRunRow) -> RunRecord:
         status=row.status.value,
         prompt_id=row.prompt_id,
         prompt_text=row.prompt_text,
-        category=row.category.value,
         aspect_ratio=row.aspect_ratio,
         resolution=row.resolution,
         count=int(params.get("count", 1)),
@@ -102,7 +98,6 @@ def _generation_record(row: GenerationRow) -> GenerationRecord:
         model_slug=row.model_slug,
         provider_name=row.provider_name,
         prompt_text=row.prompt_text,
-        category=row.category.value,
         aspect_ratio=row.aspect_ratio,
         resolution=row.resolution,
         width=row.width,
@@ -138,7 +133,6 @@ class GenerationService:
         row = GenerationRunRow(
             prompt_id=request.prompt_id,
             prompt_text=request.prompt_text,
-            category=request.category,
             aspect_ratio=request.aspect_ratio,
             resolution=request.resolution,
             params_json={
@@ -190,7 +184,6 @@ class GenerationService:
                 return
             repo.mark_running(run)
             prompt_text = run.prompt_text
-            category = run.category
             aspect_ratio = run.aspect_ratio
             resolution = run.resolution
             params = run.params_json or {}
@@ -238,7 +231,6 @@ class GenerationService:
                                 model_slug=model_slug,
                                 provider_name=result.provider_name,
                                 prompt_text=prompt_text,
-                                category=category,
                                 aspect_ratio=aspect_ratio,
                                 resolution=resolution,
                                 width=image.width,

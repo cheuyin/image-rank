@@ -1,6 +1,6 @@
 """Blind-eval pairs and votes.
 
-A pair presents two generations of the same prompt/category/aspect from
+A pair presents two generations of the same prompt/aspect from
 different models, with the presented left side randomized at creation so
 position cannot be learned. Votes arrive in presented terms ("A" = the
 left image) and are stored against the canonical generation_a/b slots,
@@ -60,7 +60,6 @@ class EvalSideRecord:
 class EvalPairRecord:
     id: str
     prompt_text: str
-    category: str
     aspect_ratio: str
     left: EvalSideRecord
     right: EvalSideRecord
@@ -115,7 +114,6 @@ class EvalService:
         return EvalPairRecord(
             id=pair.id,
             prompt_text=left_row.prompt_text,
-            category=left_row.category.value,
             aspect_ratio=left_row.aspect_ratio or "",
             left=_side(left_row, revealed=revealed),
             right=_side(right_row, revealed=revealed),
@@ -137,8 +135,6 @@ class EvalService:
                 problems.append("both generations are from the same model")
             if gen_a.prompt_text != gen_b.prompt_text:
                 problems.append("generations have different prompts")
-            if gen_a.category != gen_b.category:
-                problems.append("generations have different categories")
             if gen_a.aspect_ratio != gen_b.aspect_ratio:
                 problems.append("generations have different aspect ratios")
             if problems:

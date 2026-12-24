@@ -1,5 +1,5 @@
 """Database tables. Generation/vote rows are frozen snapshots: prompt text,
-category, dimensions and cost are copied at creation time and never
+dimensions and cost are copied at creation time and never
 rewritten afterwards (the reproducibility contract)."""
 
 import uuid
@@ -22,14 +22,6 @@ class Base(DeclarativeBase):
     pass
 
 
-class Category(StrEnum):
-    PORTRAITS = "Portraits"
-    TEXT_RENDERING = "Text rendering"
-    LANDSCAPES = "Landscapes"
-    PRODUCTS = "Products"
-    ILLUSTRATION = "Illustration"
-
-
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
@@ -49,7 +41,6 @@ class PromptRow(Base):
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
     label: Mapped[str] = mapped_column(String, nullable=False)
-    category: Mapped[Category] = mapped_column(Enum(Category, native_enum=False), nullable=False)
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
     held_out: Mapped[bool] = mapped_column(default=False, nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
@@ -62,7 +53,6 @@ class GenerationRunRow(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
     prompt_id: Mapped[str | None] = mapped_column(ForeignKey("prompts.id"), nullable=True)
     prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
-    category: Mapped[Category] = mapped_column(Enum(Category, native_enum=False), nullable=False)
     aspect_ratio: Mapped[str] = mapped_column(String, nullable=False)
     resolution: Mapped[str] = mapped_column(String, nullable=False)
     # {"model_slugs": [...], "count": int}
@@ -88,7 +78,6 @@ class GenerationRow(Base):
     model_slug: Mapped[str] = mapped_column(String, nullable=False)
     provider_name: Mapped[str | None] = mapped_column(String, nullable=True)
     prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
-    category: Mapped[Category] = mapped_column(Enum(Category, native_enum=False), nullable=False)
     aspect_ratio: Mapped[str | None] = mapped_column(String, nullable=True)
     resolution: Mapped[str | None] = mapped_column(String, nullable=True)
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)

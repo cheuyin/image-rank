@@ -13,7 +13,7 @@ from evalrig.services.eval_service import (
     RunNotFoundError,
 )
 from evalrig.storage.database import make_session_factory
-from evalrig.storage.models import Category, GenerationRow, GenerationRunRow, VoteKind
+from evalrig.storage.models import GenerationRow, GenerationRunRow, VoteKind
 from evalrig.storage.repositories import EvalRepository, GenerationRepository
 
 
@@ -25,7 +25,6 @@ def _seed(tmp_path: Path):
         run = gens.create_run(
             GenerationRunRow(
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 params_json={"model_slugs": ["m/a", "m/b"], "count": 1},
@@ -36,7 +35,6 @@ def _seed(tmp_path: Path):
                 run_id=run.id,
                 model_slug="m/a",
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 width=1024,
@@ -52,7 +50,6 @@ def _seed(tmp_path: Path):
                 run_id=run.id,
                 model_slug="m/b",
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 width=1024,
@@ -87,7 +84,6 @@ def test_create_pair_rejects_unfair_or_missing_generations(tmp_path: Path) -> No
                 run_id=run.id,
                 model_slug="m/a",
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 image_path="a2.png",
@@ -99,7 +95,6 @@ def test_create_pair_rejects_unfair_or_missing_generations(tmp_path: Path) -> No
                 run_id=run.id,
                 model_slug="m/b",
                 prompt_text="a dog",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 image_path="d.png",
@@ -160,7 +155,6 @@ def test_create_pairs_for_run_only_crosses_models(tmp_path: Path) -> None:
                 run_id=run.id,
                 model_slug="m/b",
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 image_path="b2.png",

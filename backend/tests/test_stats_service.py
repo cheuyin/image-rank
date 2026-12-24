@@ -14,7 +14,6 @@ from evalrig.services.stats_service import (
 )
 from evalrig.storage.database import make_session_factory
 from evalrig.storage.models import (
-    Category,
     EvalPairRow,
     GenerationRow,
     GenerationRunRow,
@@ -51,7 +50,6 @@ def _gen(session, run_id: str, slug: str, sha: str, *, cost: float, latency: flo
             model_slug=slug,
             provider_name=f"Provider {slug}",
             prompt_text="a cat",
-            category=Category.PORTRAITS,
             aspect_ratio="1:1",
             resolution="1K",
             image_path=f"{sha}.png",
@@ -69,7 +67,6 @@ def _seed_board(tmp_path: Path) -> StatsService:
         run = gens.create_run(
             GenerationRunRow(
                 prompt_text="a cat",
-                category=Category.PORTRAITS,
                 aspect_ratio="1:1",
                 resolution="1K",
                 params_json={"model_slugs": ["m/a", "m/b", "m/c"], "count": 1},
@@ -103,7 +100,6 @@ def test_leaderboard_counts_and_rates(tmp_path: Path) -> None:
     board = _seed_board(tmp_path).leaderboard()
     by_slug = {e.model_slug: e for e in board.entries}
     assert set(by_slug) == {"m/a", "m/b", "m/c"}
-    assert board.category_pairs == {"Portraits": 4}
 
     a = by_slug["m/a"]
     assert (a.pairs_rated, a.rated_images) == (3, 2)
@@ -123,17 +119,14 @@ def test_leaderboard_counts_and_rates(tmp_path: Path) -> None:
     assert c.win_rate is None  # no decisive or tied votes
     assert c.elo is None  # never in a match the fit can use
 
-    portraits = {s.category: s for s in a.categories}
-    assert portraits["Portraits"].wins == 2
-    assert portraits["Portraits"].ties == 1
-    assert portraits["Portraits"].pairs_rated == 3
+    assert (a.wins, a.losses, a.ties) == (2, 0, 1)
+    assert (b.wins, b.losses, b.ties) == (0, 2, 1)
 
 
 def test_leaderboard_empty_without_votes(tmp_path: Path) -> None:
     factory = make_session_factory(Settings(database_url=f"sqlite:///{tmp_path}/empty.db"))
     board = StatsService(factory).leaderboard()
     assert board.entries == ()
-    assert board.category_pairs == {}
 
 
 def test_leaderboard_route_after_voting_left(tmp_path: Path, fake_provider) -> None:
@@ -143,13 +136,12 @@ def test_leaderboard_route_after_voting_left(tmp_path: Path, fake_provider) -> N
         prompts_seed_path=str(tmp_path / "none.jsonl"),
     )
     client = TestClient(create_app(settings, image_provider=fake_provider))
-    assert client.get("/api/leaderboard").json() == {"entries": [], "category_pairs": {}}
+    assert client.get("/api/leaderboard").json() == {"entries": []}
 
     run = client.post(
         "/api/runs",
         json={
             "prompt_text": "a red panda astronaut",
-            "category": "Portraits",
             "aspect_ratio": "1:1",
             "resolution": "1K",
             "count": 1,
@@ -169,7 +161,6 @@ def test_leaderboard_route_after_voting_left(tmp_path: Path, fake_provider) -> N
     )
 
     board = client.get("/api/leaderboard").json()
-    assert board["category_pairs"] == {"Portraits": 1}
     # Left was randomized server-side, so assert on the invariant: exactly one win.
     left_slug = by_id[pairs[0]["left"]["generation_id"]]["model_slug"]
     by_slug = {e["model_slug"]: e for e in board["entries"]}
@@ -177,4 +168,4 @@ def test_leaderboard_route_after_voting_left(tmp_path: Path, fake_provider) -> N
     assert by_slug[left_slug]["elo"] > 1500
     other = next(s for s in by_slug if s != left_slug)
     assert by_slug[other]["win_rate"] == 0.0
-    assert by_slug[other]["categories"][0]["losses"] == 1
+    assert by_slug[other]["losses"] == 1
