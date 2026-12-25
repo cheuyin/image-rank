@@ -17,6 +17,14 @@ See [`AGENTS.md`](AGENTS.md) for architecture, style, and git conventions.
 
 ## Run
 
+Quick start (starts both backend and frontend, auto-picks free ports, stops both on `Ctrl+C`):
+
+```bash
+./start.sh
+```
+
+Or run them separately:
+
 Backend (http://localhost:8000):
 
 ```bash
