@@ -39,21 +39,21 @@ Rules:
 - Vendor quirks (param support, routing, signed-URL expiry) live **inside the
   adapter**, documented there: nowhere else.
 
-Frontend (`frontend/src/`) mirrors this. UI framework is **Chakra UI v3**
-(React 19, Vite):
+Frontend (`frontend/src/`) mirrors this. UI framework is **Mantine 9**
+(React 19, Vite, PostCSS):
 
 ```
 api/client.ts     # typed fetch wrapper; only place that knows URLs/proxy
 types.ts          # shared API types mirroring backend schemas
-theme.ts          # createSystem theme (semantic tokens; dark-mode aware)
-hooks/            # stateful logic hooks (useEvalSession, useGenerateJob, …)
+theme.ts          # createTheme theme (monochrome ink palette; dark + light)
+theme.module.css  # shared component overrides (dialog titles, etc.)
+global.css        # scrollbar, selection, sr-only, and keyframe animations
+hooks/            # stateful logic hooks (useEvalSession, useRoster, …)
 utils/            # pure formatters/helpers, no React
 mock/             # typed mock fixtures by domain: models.ts, prompts.ts, eval.ts
-views/            # one screen per file: DashboardView, GenerateView, …
-components/
-  ui/             # CLI-generated Chakra snippets: regenerate, don't hand-edit
-  …               # app components: presentational, data via props
-App.tsx           # shell only: routing + layout + wiring hooks to views (<200 lines)
+views/            # one screen per file: BlindEvalView, PromptsView, …
+components/       # presentational app components + co-located *.module.css
+App.tsx           # AppShell wiring hooks to views (<200 lines)
 ```
 
 Frontend structure rules (enforceable, not aspirational):
@@ -72,20 +72,22 @@ Frontend structure rules (enforceable, not aspirational):
 - `mock/` splits by domain file as it grows; one fixture file per domain
   (models, prompts, eval), never a single god-file.
 
-Chakra rules:
+Mantine rules:
 
-- v3 APIs only: compound components (`Card.Root`, `Field.Root`,
-  `NativeSelect.Root`), semantic tokens (`bg.subtle`, `fg.muted`,
-  `border.subtle`), `colorPalette` (never v2 `colorScheme`/`isDisabled`).
-- Styling via components/ui snippets (Button, Field, …); add new ones with
-  `npx @chakra-ui/cli snippet add <name>`, don't fork them by hand.
-- Agent knowledge sources, in order: the `chakra-ui-builder` skill
-  (`~/.config/opencode/skills/chakra-ui-builder`), the Chakra MCP server
-  (`@chakra-ui/react-mcp`, wired in OpenCode config: props/examples live),
-  then https://chakra-ui.com/docs. Library code calls the REST API directly;
-  MCP is a dev-time aid only, never a runtime dependency.
-- Forms use `Field` (label/helper/error); icon-only buttons get `aria-label`;
-  layouts handle `base` and `md` breakpoints.
+- Monochrome `ink` zinc palette (`primaryColor: 'ink'`,
+  `primaryShade: { light: 9, dark: 1 }`, `autoContrast: true`); one filled
+  primary action per view, secondary actions use `variant="default"`.
+- Styles live in CSS modules (`*.module.css`) using Mantine CSS variables and
+  `light-dark()` (PostCSS via `postcss-preset-mantine`); avoid inline `style`
+  objects for layout.
+- Notifications use `@mantine/notifications` (`notifications.show`).
+- Show/hide responsively with `hiddenFrom` / `visibleFrom`; keep icon-only
+  `ActionIcon`s labelled with `aria-label`.
+- Agent knowledge sources, in order: the `mantine-*` skills
+  (`~/.agents/skills/mantine-*`), the Mantine MCP server
+  (`@mantine/mcp-server`, wired in `~/.gemini/config/mcp_config.json`), then
+  https://mantine.dev/. Library code calls the REST API directly; MCP is a
+  dev-time aid only, never a runtime dependency.
 
 ## Copy rules
 
