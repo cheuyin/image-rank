@@ -14,7 +14,6 @@ interface Props {
   onVote: (vote: Vote) => void
   onVoid: () => void
   onSkip: () => void
-  onBack: () => void
   onNext: () => void
 }
 
@@ -60,15 +59,6 @@ export default function VoteControls(props: Props) {
         alignItems="center"
       >
         <HStack justify={{ base: 'center', md: 'flex-start' }} gap={2}>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Previous pair"
-            disabled={index === 0}
-            onClick={props.onBack}
-          >
-            ← Back
-          </Button>
           {locked && (
             <Button
               variant="ghost"

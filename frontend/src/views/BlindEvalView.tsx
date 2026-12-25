@@ -93,8 +93,7 @@ export default function BlindEvalView(props: Props) {
       if (target?.isContentEditable) return
       const key = e.key.toLowerCase()
       if (target?.tagName === 'BUTTON' && (key === 'enter' || key.startsWith('arrow'))) return
-      if (key === 'arrowleft' && index > 0) props.onSetIndex(index - 1)
-      else if (key === 'enter' && vote && index < total - 1) props.onSetIndex(index + 1)
+      if (key === 'enter' && vote && index < total - 1) props.onSetIndex(index + 1)
       else if (vote === null) {
         if (key === 'a') props.onVote('A')
         else if (key === 'b') props.onVote('B')
@@ -223,7 +222,6 @@ export default function BlindEvalView(props: Props) {
             onVote={props.onVote}
             onVoid={handleVoid}
             onSkip={props.onSkip}
-            onBack={() => props.onSetIndex(index - 1)}
             onNext={() => props.onSetIndex(index + 1)}
           />
 
