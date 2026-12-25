@@ -1,0 +1,33 @@
+.utilityBar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+}
+
+.leftSlot,
+.rightSlot {
+  display: flex;
+  justify-content: center;
+}
+
+.centerSlot {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+@media (min-width: 48em) {
+  .utilityBar {
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  .leftSlot {
+    justify-content: flex-start;
+  }
+
+  .rightSlot {
+    justify-content: flex-end;
+  }
+}

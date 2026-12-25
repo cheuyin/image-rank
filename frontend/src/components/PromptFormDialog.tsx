@@ -1,19 +1,8 @@
 /** Add/edit prompt dialog: label, optional tag, optional id (create only), prompt text. */
 
 import { useState } from 'react'
-import { Input, Stack, Textarea } from '@chakra-ui/react'
+import { Autocomplete, Button, Group, Modal, Stack, Textarea, TextInput } from '@mantine/core'
 
-import { Button } from './ui/button'
-import {
-  DialogBody,
-  DialogCloseTrigger,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogRoot,
-  DialogTitle,
-} from './ui/dialog'
-import { Field } from './ui/field'
 import type { PromptEntry } from '../types'
 
 export interface PromptFormValues {
@@ -46,91 +35,78 @@ export default function PromptFormDialog({
   const [label, setLabel] = useState(initial?.label ?? '')
   const [tag, setTag] = useState(initial?.tag ?? '')
   const [prompt, setPrompt] = useState(initial?.prompt ?? '')
+  const [submitted, setSubmitted] = useState(false)
 
-  const valid = label.trim() !== '' && prompt.trim() !== ''
+  const labelError = submitted && label.trim() === '' ? 'Title is required' : null
+  const promptError = submitted && prompt.trim() === '' ? 'Prompt text is required' : null
+
+  function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSubmitted(true)
+    if (label.trim() === '' || prompt.trim() === '') return
+    onSubmit({
+      id: id.trim(),
+      label: label.trim(),
+      tag: tag.trim(),
+      prompt: prompt.trim(),
+    })
+  }
 
   return (
-    <DialogRoot open={open} onOpenChange={(e) => !e.open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{initial ? 'Edit prompt' : 'Add prompt'}</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <Stack gap={4}>
-            {!initial && (
-              <Field
-                label="ID (optional)"
-                helperText="Leave blank to generate one from the label. Lowercase letters, digits, dashes."
-              >
-                <Input
-                  aria-label="Prompt ID (optional)"
-                  value={id}
-                  onChange={(e) => setId(e.target.value)}
-                  placeholder="my-prompt"
-                />
-              </Field>
-            )}
-            <Field label="Title" required>
-              <Input
-                aria-label="Prompt title"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder="Orbital mechanic"
-              />
-            </Field>
-            <Field
-              label="Tag (optional)"
-              helperText="What the prompt tests (for browsing and filtering)."
-            >
-              <Input
-                aria-label="Prompt tag"
-                list="prompt-tag-options"
-                value={tag}
-                onChange={(e) => setTag(e.target.value)}
-                placeholder="Portrait, Text, World, Craft, Illustration, Stress"
-              />
-              <datalist id="prompt-tag-options">
-                {availableTags.map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
-            </Field>
-            <Field label="Prompt" required>
-              <Textarea
-                aria-label="Prompt text"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={4}
-                placeholder="Describe the image…"
-              />
-            </Field>
-          </Stack>
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            bg="primarySolid"
-            color="primarySolidFg"
-            colorPalette="brand"
-            loading={saving}
-            loadingText="Saving…"
-            disabled={!valid || saving}
-            onClick={() =>
-              onSubmit({
-                id: id.trim(),
-                label: label.trim(),
-                tag: tag.trim(),
-                prompt: prompt.trim(),
-              })
-            }
-          >
-            {initial ? 'Save changes' : 'Add prompt'}
-          </Button>
-        </DialogFooter>
-        <DialogCloseTrigger />
-      </DialogContent>
-    </DialogRoot>
+    <Modal
+      opened={open}
+      onClose={onClose}
+      centered
+      title={initial ? 'Edit prompt' : 'Add prompt'}
+    >
+      <form onSubmit={handleFormSubmit} noValidate>
+        <Stack gap="md">
+          {!initial && (
+            <TextInput
+              label="ID"
+              description="Leave blank to generate one from the title. Lowercase letters, digits, dashes."
+              placeholder="my-prompt"
+              value={id}
+              onChange={(e) => setId(e.currentTarget.value)}
+            />
+          )}
+          <TextInput
+            label="Title"
+            withAsterisk
+            placeholder="Orbital mechanic"
+            value={label}
+            error={labelError}
+            onChange={(e) => setLabel(e.currentTarget.value)}
+          />
+          <Autocomplete
+            label="Tag"
+            description="What the prompt tests (for browsing and filtering)."
+            placeholder="Portrait, Text, World, Craft, Illustration, Stress"
+            data={availableTags}
+            value={tag}
+            onChange={setTag}
+          />
+          <Textarea
+            label="Prompt"
+            withAsterisk
+            autosize
+            minRows={4}
+            maxRows={10}
+            placeholder="Describe the image..."
+            value={prompt}
+            error={promptError}
+            onChange={(e) => setPrompt(e.currentTarget.value)}
+          />
+          <Group justify="flex-end" mt="xs">
+            <Button variant="default" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={saving}>
+              {initial ? 'Save changes' : 'Add prompt'}
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
   )
 }

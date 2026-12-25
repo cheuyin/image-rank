@@ -1,0 +1,68 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.mediaSection {
+  position: relative;
+  background-color: light-dark(#f4f4f5, #111113);
+  border-bottom: 1px solid var(--mantine-color-border, light-dark(#e4e4e7, #27272a));
+}
+
+.mediaButton {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.mediaButton:focus-visible {
+  outline: 2px solid light-dark(#09090b, #fafafa);
+  outline-offset: -2px;
+}
+
+.mediaImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.placeholderIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 1px solid var(--mantine-color-border, light-dark(#e4e4e7, #27272a));
+  background-color: light-dark(#ffffff, #18181b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: light-dark(#52525b, #a1a1aa);
+}
+
+.outdatedBadge {
+  position: absolute;
+  top: var(--mantine-spacing-xs);
+  right: var(--mantine-spacing-xs);
+}
+
+.body {
+  flex: 1;
+}
+
+.footer {
+  margin-top: auto;
+}
+
+.metaText {
+  min-width: 0;
+  flex: 1;
+}
+
+.actions {
+  flex-shrink: 0;
+}

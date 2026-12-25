@@ -1,16 +1,16 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Box, Heading, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Chip, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 
+import { EmptyState } from '../components/EmptyState'
 import PromptCard from '../components/PromptCard'
 import PromptFormDialog, { type PromptFormValues } from '../components/PromptFormDialog'
 import PromptPreviewDialog from '../components/PromptPreviewDialog'
-import { Button } from '../components/ui/button'
-import { EmptyState } from '../components/ui/empty-state'
-import { toaster } from '../components/ui/toaster'
 import { usePrompts } from '../hooks/usePrompts'
 import type { PromptEntry } from '../types'
 
 type DialogState = { mode: 'create' } | { mode: 'edit'; prompt: PromptEntry } | null
+const ALL_TAG = '__all__'
 
 export default function PromptsView() {
   const {
@@ -25,7 +25,7 @@ export default function PromptsView() {
   } = usePrompts()
   const [dialog, setDialog] = useState<DialogState>(null)
   const [preview, setPreview] = useState<PromptEntry | null>(null)
-  const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [activeTag, setActiveTag] = useState<string>(ALL_TAG)
   const [saving, setSaving] = useState(false)
 
   const tagCounts = useMemo(() => {
@@ -39,7 +39,7 @@ export default function PromptsView() {
   const availableTags = useMemo(() => tagCounts.map(([tag]) => tag), [tagCounts])
 
   const visiblePrompts = useMemo(
-    () => (activeTag === null ? prompts : prompts.filter((row) => row.tag === activeTag)),
+    () => (activeTag === ALL_TAG ? prompts : prompts.filter((row) => row.tag === activeTag)),
     [activeTag, prompts],
   )
 
@@ -59,7 +59,7 @@ export default function PromptsView() {
             tag: values.tag || null,
             prompt: values.prompt,
           })
-          toaster.create({ title: 'Prompt updated', description: values.label, type: 'success' })
+          notifications.show({ title: 'Prompt updated', message: values.label, color: 'green' })
         } else {
           await addPrompt({
             id: values.id || null,
@@ -67,14 +67,14 @@ export default function PromptsView() {
             tag: values.tag || null,
             prompt: values.prompt,
           })
-          toaster.create({ title: 'Prompt added', description: values.label, type: 'success' })
+          notifications.show({ title: 'Prompt added', message: values.label, color: 'green' })
         }
         setDialog(null)
       } catch (error) {
-        toaster.create({
+        notifications.show({
           title: dialog?.mode === 'edit' ? 'Could not save changes' : 'Could not add prompt',
-          description: error instanceof Error ? error.message : String(error),
-          type: 'error',
+          message: error instanceof Error ? error.message : String(error),
+          color: 'red',
         })
       } finally {
         setSaving(false)
@@ -87,12 +87,12 @@ export default function PromptsView() {
     async (prompt: PromptEntry) => {
       try {
         await generateSample(prompt.id)
-        toaster.create({ title: 'Sample updated', description: prompt.label, type: 'success' })
+        notifications.show({ title: 'Sample updated', message: prompt.label, color: 'green' })
       } catch (error) {
-        toaster.create({
+        notifications.show({
           title: 'Could not generate sample',
-          description: error instanceof Error ? error.message : String(error),
-          type: 'error',
+          message: error instanceof Error ? error.message : String(error),
+          color: 'red',
         })
       }
     },
@@ -110,100 +110,75 @@ export default function PromptsView() {
       }
     }
     if (failed > 0) {
-      toaster.create({
+      notifications.show({
         title: `Generated ${missing.length - failed} of ${missing.length} samples`,
-        description: `${failed} failed. Try regenerating individual cards.`,
-        type: 'error',
+        message: `${failed} failed. Try regenerating individual cards.`,
+        color: 'red',
       })
     } else if (missing.length > 0) {
-      toaster.create({
-        title: `Generated ${missing.length} sample(s)`,
-        type: 'success',
+      notifications.show({
+        title: 'Samples generated',
+        message: `Generated ${missing.length} sample(s).`,
+        color: 'green',
       })
     }
   }, [generateSample, prompts])
 
   return (
-    <Stack gap={6}>
-      <Box>
-        <HStack justify="space-between" align="start" flexWrap="wrap" gap={3}>
-          <Box>
-            <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>
-              Prompts
-            </Heading>
-            <Text color="fg.muted">
-              {prompts.length} prompt(s) in the versioned bank. Edits bump the version; existing
-              generations keep the prompt text they were created with.
-            </Text>
-          </Box>
-          <HStack gap={2} flexWrap="wrap">
-            {missingCount > 0 && (
-              <Button
-                variant="outline"
-                colorPalette="brand"
-                disabled={anyGenerating}
-                loading={anyGenerating}
-                loadingText="Generating…"
-                onClick={() => void handleGenerateMissing()}
-              >
-                Generate missing ({missingCount})
-              </Button>
-            )}
+    <Stack gap="md">
+      <Group justify="space-between" align="flex-start" gap="sm">
+        <Box>
+          <Title order={1} tabIndex={-1}>
+            Prompts
+          </Title>
+          <Text size="sm">
+            {prompts.length} prompt(s) in the versioned bank. Edits bump the version; existing
+            generations keep the prompt text they were created with.
+          </Text>
+        </Box>
+        <Group gap="xs">
+          {missingCount > 0 && (
             <Button
-              bg="primarySolid"
-              color="primarySolidFg"
-              colorPalette="brand"
-              onClick={() => setDialog({ mode: 'create' })}
+              variant="default"
+              disabled={anyGenerating}
+              loading={anyGenerating}
+              onClick={() => void handleGenerateMissing()}
             >
-              Add prompt
+              Generate missing ({missingCount})
             </Button>
-          </HStack>
-        </HStack>
-      </Box>
+          )}
+          <Button onClick={() => setDialog({ mode: 'create' })}>Add prompt</Button>
+        </Group>
+      </Group>
 
       {!loading && !loadError && tagCounts.length > 0 && (
-        <HStack gap={2} flexWrap="wrap" role="group" aria-label="Filter prompts by tag">
-          <Button
-            size="xs"
-            rounded="full"
-            bg={activeTag === null ? 'primarySolid' : undefined}
-            color={activeTag === null ? 'primarySolidFg' : undefined}
-            variant={activeTag === null ? 'solid' : 'outline'}
-            colorPalette="brand"
-            aria-pressed={activeTag === null}
-            onClick={() => setActiveTag(null)}
-          >
-            All ({prompts.length})
-          </Button>
-          {tagCounts.map(([tag, count]) => {
-            const selected = activeTag === tag
-            return (
-              <Button
-                key={tag}
-                size="xs"
-                rounded="full"
-                bg={selected ? 'primarySolid' : undefined}
-                color={selected ? 'primarySolidFg' : undefined}
-                variant={selected ? 'solid' : 'outline'}
-                colorPalette="brand"
-                aria-pressed={selected}
-                onClick={() => setActiveTag(selected ? null : tag)}
-              >
+        <Chip.Group
+          value={activeTag}
+          onChange={(value) => {
+            if (typeof value === 'string') setActiveTag(value)
+          }}
+        >
+          <Group gap="xs" role="group" aria-label="Filter prompts by tag">
+            <Chip size="xs" value={ALL_TAG}>
+              All ({prompts.length})
+            </Chip>
+            {tagCounts.map(([tag, count]) => (
+              <Chip key={tag} size="xs" value={tag}>
                 {tag} ({count})
-              </Button>
-            )
-          })}
-        </HStack>
+              </Chip>
+            ))}
+          </Group>
+        </Chip.Group>
       )}
 
       {loading ? (
-        <Text color="fg.muted">Loading prompts…</Text>
+        <Text size="sm">Loading prompts...</Text>
       ) : loadError ? (
         <EmptyState
           title="Couldn't load prompts"
           description={`The backend did not answer: ${loadError}`}
         >
-          <Button size="sm" variant="outline" colorPalette="brand" onClick={() => void refresh()}>
+          <Button size="sm" variant="default" onClick={() => void refresh()}>
             Reload prompts
           </Button>
         </EmptyState>
@@ -212,13 +187,7 @@ export default function PromptsView() {
           title="No prompts yet"
           description="Add your first prompt to start building the evaluation bank."
         >
-          <Button
-            size="sm"
-            bg="primarySolid"
-            color="primarySolidFg"
-            colorPalette="brand"
-            onClick={() => setDialog({ mode: 'create' })}
-          >
+          <Button size="sm" onClick={() => setDialog({ mode: 'create' })}>
             Add prompt
           </Button>
         </EmptyState>
@@ -227,12 +196,12 @@ export default function PromptsView() {
           title={`No prompts tagged "${activeTag}"`}
           description="Pick another tag or clear the filter to view all prompts."
         >
-          <Button size="sm" variant="outline" colorPalette="brand" onClick={() => setActiveTag(null)}>
+          <Button size="sm" variant="default" onClick={() => setActiveTag(ALL_TAG)}>
             Show all prompts
           </Button>
         </EmptyState>
       ) : (
-        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={5}>
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
           {visiblePrompts.map((prompt) => (
             <PromptCard
               key={prompt.id}

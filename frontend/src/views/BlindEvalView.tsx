@@ -1,20 +1,20 @@
 /**
  * Blind A/B rating, controlled by the App shell session (queue/index/votes
  * live in useEvalSession). Model identities stay hidden until a vote is
- * cast; votes stay changeable until Next.
+ * cast; votes lock on reveal so brand bias cannot flip a rating.
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { Box, Grid, Heading, HStack, Progress, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Progress, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 
+import { EmptyState } from '../components/EmptyState'
 import EvalCompletion from '../components/EvalCompletion'
 import PairImageCard from '../components/PairImageCard'
 import PairZoomDialog from '../components/PairZoomDialog'
 import VoteControls from '../components/VoteControls'
-import { Button } from '../components/ui/button'
-import { EmptyState } from '../components/ui/empty-state'
 import { VOTE_LABELS } from '../mock/data'
 import type { EvalPair, Vote, VoteRecord } from '../types'
+import classes from './BlindEvalView.module.css'
 
 interface Props {
   queue: EvalPair[]
@@ -31,14 +31,12 @@ interface Props {
 }
 
 export default function BlindEvalView(props: Props) {
-  const { queue, index, votes } = props
+  const { queue, index, votes, onRestart } = props
 
-  // Entering the view pulls whatever pairs runs have produced since the
-  // shell session loaded (generation completes in the same SPA session).
-  const { onRestart } = props
   useEffect(() => {
     onRestart()
   }, [onRestart])
+
   const pair = queue[index]
   const record = pair ? votes[pair.id] : undefined
   const vote = record?.vote ?? null
@@ -56,7 +54,6 @@ export default function BlindEvalView(props: Props) {
   const [zoom, setZoom] = useState<{ url: string; label: 'A' | 'B' } | null>(null)
   const [announcement, setAnnouncement] = useState('')
 
-  // Focus management: new pair → heading; first vote → Next button (N3).
   useEffect(() => {
     if (prevIndex.current !== index) {
       prevIndex.current = index
@@ -81,9 +78,6 @@ export default function BlindEvalView(props: Props) {
     setAnnouncement('Pair voided')
   }
 
-  // Keyboard shortcuts, scoped to avoid collisions: ignored while typing,
-  // with modifier chords, behind the zoom dialog, and Enter/arrows on
-  // focused buttons. Votes lock once cast so reveal cannot bias a change.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -112,12 +106,10 @@ export default function BlindEvalView(props: Props) {
       {} as Record<Vote, number>,
     )
     return (
-      <Stack gap={6}>
-        <Box>
-          <Heading as="h1" size="xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
-            Blind eval
-          </Heading>
-        </Box>
+      <Stack gap="lg">
+        <Title order={1} tabIndex={-1} ref={headingRef}>
+          Blind eval
+        </Title>
         <EvalCompletion total={total} counts={counts} onRestart={props.onRestart} />
       </Stack>
     )
@@ -125,36 +117,40 @@ export default function BlindEvalView(props: Props) {
 
   if (drained) {
     return (
-      <Stack gap={6}>
-        <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Blind eval</Heading>
-        <Text color="fg.muted">Queue cleared: looking for more pairs…</Text>
+      <Stack gap="lg">
+        <Title order={1} tabIndex={-1}>
+          Blind eval
+        </Title>
+        <Text size="sm">Queue cleared: looking for more pairs...</Text>
       </Stack>
     )
   }
 
   if (!pair) {
     return (
-      <Stack gap={6}>
-        <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Blind eval</Heading>
+      <Stack gap="lg">
+        <Title order={1} tabIndex={-1}>
+          Blind eval
+        </Title>
         {props.loading ? (
-          <Text color="fg.muted">Loading open pairs…</Text>
+          <Text size="sm">Loading open pairs...</Text>
         ) : props.loadError ? (
           <EmptyState
             title="Couldn't load pairs"
             description={`The backend did not answer: ${props.loadError}`}
           >
-            <Button size="sm" variant="outline" colorPalette="brand" onClick={props.onRestart}>
+            <Button size="sm" variant="default" onClick={props.onRestart}>
               Reload pairs
             </Button>
           </EmptyState>
         ) : !props.exhausted ? (
-          <Text color="fg.muted">Looking for more pairs…</Text>
+          <Text size="sm">Looking for more pairs...</Text>
         ) : (
           <EmptyState
             title="No open pairs"
             description="Generate images from at least two models and pairs will appear here automatically."
           >
-            <Button size="sm" variant="outline" colorPalette="brand" onClick={props.onRestart}>
+            <Button size="sm" variant="default" onClick={props.onRestart}>
               Reload pairs
             </Button>
           </EmptyState>
@@ -170,72 +166,66 @@ export default function BlindEvalView(props: Props) {
   const revealed = pair.a.model !== ''
 
   return (
-    <Stack gap={6}>
+    <Stack gap="md">
       <Box>
-        <Heading as="h1" size="xl" tabIndex={-1} ref={headingRef} _focus={{ outline: 'none' }}>
+        <Title order={1} tabIndex={-1} ref={headingRef}>
           Blind eval
-        </Heading>
-        <Text color="fg.muted">
-          Same prompt, same size: model names hidden until you vote.
-        </Text>
+        </Title>
+        <Text size="sm">Same prompt, same size: model names hidden until you vote.</Text>
       </Box>
-      <Text srOnly aria-live="polite">
+      <span className="sr-only" aria-live="polite">
         {announcement}
-      </Text>
+      </span>
 
-      <Stack gap={4}>
-        <Box>
-          <HStack justify="space-between" flexWrap="wrap" gap={2}>
-            <Text color="fg.muted" fontSize="sm">
-              Pair {index + 1} of {total} · {decidedCount} decided
-            </Text>
-          </HStack>
-          <Progress.Root value={progress} size="xs" mt={2} aria-label="Eval progress">
-            <Progress.Track>
-              <Progress.Range bg={{ base: '#09090b', _dark: '#fafafa' }} />
-            </Progress.Track>
-          </Progress.Root>
-          <Text mt={3} fontStyle="italic">“{pair.prompt}”</Text>
-        </Box>
+      <Stack gap="xs">
+        <Text size="sm" className="tabular-nums">
+          Pair {index + 1} of {total} · {decidedCount} decided
+        </Text>
+        <Progress value={progress} size="xs" aria-label="Eval progress" />
+        <Text fs="italic" mt="xs">
+          &ldquo;{pair.prompt}&rdquo;
+        </Text>
+      </Stack>
 
-        <Stack gap={4} key={pair.id} animation="pairIn">
-          <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={4}>
-            {sides.map((side) => (
-              <PairImageCard
-                key={side.key}
-                sideKey={side.key}
-                side={side}
-                prompt={pair.prompt}
-                aspect={pair.aspect}
-                voted={vote === side.key}
-                revealed={revealed}
-                onZoom={(url) => setZoom({ url, label: side.key })}
-              />
-            ))}
-          </Grid>
+      <Stack gap="md" key={pair.id} className={classes.pairFrame}>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          {sides.map((side) => (
+            <PairImageCard
+              key={side.key}
+              sideKey={side.key}
+              side={side}
+              prompt={pair.prompt}
+              aspect={pair.aspect}
+              voted={vote === side.key}
+              revealed={revealed}
+              onZoom={(url) => setZoom({ url, label: side.key })}
+            />
+          ))}
+        </SimpleGrid>
 
-          <VoteControls
-            vote={vote}
-            index={index}
-            total={total}
-            nextRef={nextButtonRef}
-            onVote={props.onVote}
-            onVoid={handleVoid}
-            onSkip={props.onSkip}
-            onNext={() => props.onSetIndex(index + 1)}
-          />
+        <VoteControls
+          vote={vote}
+          index={index}
+          total={total}
+          nextRef={nextButtonRef}
+          onVote={props.onVote}
+          onVoid={handleVoid}
+          onSkip={props.onSkip}
+          onNext={() => props.onSetIndex(index + 1)}
+        />
 
-          <Text fontSize="xs" color="fg.muted">
-            Both images are the recorded generations for this prompt, shown at the same size. Model,
-            provider, and cost are revealed only after a vote is saved.
-          </Text>
-        </Stack>
+        <Text size="xs">
+          Both images are the recorded generations for this prompt, shown at the same size. Model,
+          provider, and cost are revealed only after a vote is saved.
+        </Text>
       </Stack>
 
       <PairZoomDialog
         zoom={zoom}
         prompt={pair.prompt}
-        onSelectSide={(side) => setZoom({ url: side === 'A' ? pair.a.imageUrl : pair.b.imageUrl, label: side })}
+        onSelectSide={(side) =>
+          setZoom({ url: side === 'A' ? pair.a.imageUrl : pair.b.imageUrl, label: side })
+        }
         onClose={() => setZoom(null)}
       />
     </Stack>

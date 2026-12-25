@@ -1,0 +1,35 @@
+.headerCell {
+  font-size: var(--mantine-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.numericCell {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.topRow {
+  background-color: light-dark(#f4f4f5, #18181b);
+}
+
+.slugLine {
+  overflow-wrap: anywhere;
+}
+
+.searchInput {
+  width: 100%;
+}
+
+@media (min-width: 48em) {
+  .searchInput {
+    width: 280px;
+  }
+}
+
+.actionsCell {
+  white-space: nowrap;
+  text-align: end;
+}

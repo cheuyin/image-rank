@@ -1,17 +1,7 @@
 /** Zoom dialog for one pair image, constrained to fit inside the viewport. */
 
 import { useEffect } from 'react'
-import { HStack, Image, Text } from '@chakra-ui/react'
-
-import { Button } from './ui/button'
-import {
-  DialogBody,
-  DialogCloseTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogRoot,
-  DialogTitle,
-} from './ui/dialog'
+import { Image, Modal, SegmentedControl, Stack, Text } from '@mantine/core'
 
 interface Props {
   zoom: { url: string; label: 'A' | 'B' } | null
@@ -38,55 +28,38 @@ export default function PairZoomDialog({ zoom, prompt, onSelectSide, onClose }: 
   }, [zoom, onSelectSide])
 
   return (
-    <DialogRoot open={zoom !== null} placement="center" onOpenChange={(e) => !e.open && onClose()}>
-      <DialogContent
-        maxW={{ base: '94vw', md: '1040px' }}
-        maxH="90dvh"
-        width="100%"
-        display="flex"
-        flexDirection="column"
-        overflow="hidden"
-      >
-        <DialogHeader py={3}>
-          <DialogTitle srOnly>Inspect {zoom?.label}</DialogTitle>
-          <HStack gap={1} role="group" aria-label="Switch zoomed image">
-            {(['A', 'B'] as const).map((side) => (
-              <Button
-                key={side}
-                size="xs"
-                bg={zoom?.label === side ? 'primarySolid' : undefined}
-                color={zoom?.label === side ? 'primarySolidFg' : undefined}
-                variant={zoom?.label === side ? 'solid' : 'ghost'}
-                colorPalette="brand"
-                aria-pressed={zoom?.label === side}
-                onClick={() => onSelectSide(side)}
-              >
-                {side}
-              </Button>
-            ))}
-          </HStack>
-        </DialogHeader>
-        <DialogBody flex="1" minH={0} pt={0} pb={4} overflow="hidden">
-          {zoom && (
-            <Image
-              src={zoom.url}
-              alt={`Zoomed ${zoom.label} for: ${prompt.slice(0, 80)}`}
-              maxH="calc(90dvh - 120px)"
-              maxW="100%"
-              width="auto"
-              height="auto"
-              objectFit="contain"
-              mx="auto"
-              display="block"
-              rounded="lg"
-            />
-          )}
-          <Text color="fg.muted" fontSize="xs" mt={2} textAlign="center">
-            Use ← and → to switch between A and B.
-          </Text>
-        </DialogBody>
-        <DialogCloseTrigger />
-      </DialogContent>
-    </DialogRoot>
+    <Modal
+      opened={zoom !== null}
+      onClose={onClose}
+      centered
+      size="xl"
+      title={
+        <SegmentedControl
+          size="xs"
+          aria-label="Switch zoomed image"
+          data={['A', 'B']}
+          value={zoom?.label ?? 'A'}
+          onChange={(value) => onSelectSide(value === 'B' ? 'B' : 'A')}
+        />
+      }
+    >
+      <Stack gap="xs">
+        {zoom && (
+          <Image
+            src={zoom.url}
+            alt={`Zoomed ${zoom.label} for: ${prompt.slice(0, 80)}`}
+            mah="calc(90dvh - 140px)"
+            maw="100%"
+            w="auto"
+            fit="contain"
+            mx="auto"
+            radius="md"
+          />
+        )}
+        <Text size="xs" ta="center">
+          Use ← and → to switch between A and B.
+        </Text>
+      </Stack>
+    </Modal>
   )
 }

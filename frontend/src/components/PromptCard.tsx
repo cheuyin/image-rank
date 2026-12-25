@@ -1,11 +1,11 @@
 /** Gallery card for one prompt bank entry with its sample thumbnail. */
 
-import { AspectRatio, Badge, Box, Card, HStack, Image, Stack, Text } from '@chakra-ui/react'
+import { AspectRatio, Badge, Button, Card, Group, Image, Stack, Text } from '@mantine/core'
 import { LuImage } from 'react-icons/lu'
 
-import { Button } from './ui/button'
 import type { PromptEntry } from '../types'
 import { formatPerImage } from '../utils/format'
+import classes from './PromptCard.module.css'
 
 interface Props {
   prompt: PromptEntry
@@ -21,7 +21,13 @@ function shortModelName(slug: string | null): string | null {
   return parts[parts.length - 1] ?? slug
 }
 
-export default function PromptCard({ prompt, generating, onPreview, onEdit, onGenerateSample }: Props) {
+export default function PromptCard({
+  prompt,
+  generating,
+  onPreview,
+  onEdit,
+  onGenerateSample,
+}: Props) {
   const isOutdated =
     prompt.sampleImageUrl !== null &&
     prompt.samplePromptVersion !== null &&
@@ -29,59 +35,35 @@ export default function PromptCard({ prompt, generating, onPreview, onEdit, onGe
   const modelLabel = shortModelName(prompt.sampleModelSlug)
 
   return (
-    <Card.Root overflow="hidden" display="flex" flexDirection="column" height="100%">
-      <Box position="relative" bg="bg.subtle" borderBottomWidth="1px" borderColor="border.subtle">
+    <Card withBorder padding="md" className={classes.card}>
+      <Card.Section className={classes.mediaSection}>
         <AspectRatio ratio={4 / 3}>
           {prompt.sampleImageUrl ? (
-            <Box
-              as="button"
-              onClick={() => onPreview(prompt)}
+            <button
+              type="button"
+              className={classes.mediaButton}
               aria-label={`Inspect sample image for ${prompt.label}`}
-              display="block"
-              width="100%"
-              height="100%"
-              padding={0}
-              cursor="zoom-in"
-              _focusVisible={{
-                outline: '2px solid',
-                outlineColor: { base: '#09090b', _dark: '#fafafa' },
-                outlineOffset: '-2px',
-              }}
+              onClick={() => onPreview(prompt)}
             >
               <Image
                 src={prompt.sampleImageUrl}
                 alt={`Sample image for prompt "${prompt.label}"`}
-                width="100%"
-                height="100%"
-                objectFit="cover"
+                className={classes.mediaImage}
                 loading="lazy"
               />
-            </Box>
+            </button>
           ) : (
-            <Stack gap={2.5} align="center" justify="center" p={5} textAlign="center">
-              <Box
-                boxSize="40px"
-                rounded="full"
-                bg="bg.muted"
-                borderWidth="1px"
-                borderColor="border.subtle"
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-                color="fg.muted"
-                aria-hidden="true"
-              >
+            <Stack gap="xs" align="center" justify="center" p="md">
+              <div className={classes.placeholderIcon} aria-hidden="true">
                 <LuImage size={18} />
-              </Box>
-              <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+              </div>
+              <Text size="xs" fw={500}>
                 Sample image placeholder
               </Text>
               <Button
                 size="xs"
-                variant="outline"
-                colorPalette="brand"
+                variant="default"
                 loading={generating}
-                loadingText="Generating…"
                 disabled={generating}
                 onClick={() => onGenerateSample(prompt)}
               >
@@ -91,50 +73,45 @@ export default function PromptCard({ prompt, generating, onPreview, onEdit, onGe
           )}
         </AspectRatio>
         {isOutdated && (
-          <Badge
-            position="absolute"
-            top={2}
-            right={2}
-            colorPalette="orange"
-            variant="solid"
-            size="sm"
-          >
+          <Badge color="yellow" autoContrast size="xs" className={classes.outdatedBadge}>
             Outdated (v{prompt.samplePromptVersion})
           </Badge>
         )}
-      </Box>
+      </Card.Section>
 
-      <Card.Body gap={2} flex="1" p={4}>
-        <HStack justify="space-between" align="start" gap={2}>
-          <Text fontWeight="semibold" fontSize="sm" lineClamp={1} minW={0}>
+      <Stack gap="xs" mt="sm" className={classes.body}>
+        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+          <Text fw={600} size="sm" lineClamp={1} miw={0}>
             {prompt.label}
           </Text>
-          <Badge colorPalette="brand" variant="subtle" size="sm" flexShrink={0}>
+          <Badge variant="default" size="sm">
             v{prompt.version}
           </Badge>
-        </HStack>
+        </Group>
         {prompt.tag && (
-          <Badge colorPalette="gray" variant="outline" size="xs" alignSelf="flex-start">
-            {prompt.tag}
-          </Badge>
+          <div>
+            <Badge variant="default" size="xs">
+              {prompt.tag}
+            </Badge>
+          </div>
         )}
-        <Text color="fg.muted" fontSize="sm" lineClamp={3}>
+        <Text size="sm" lineClamp={3}>
           {prompt.prompt}
         </Text>
-      </Card.Body>
+      </Stack>
 
-      <Card.Footer justifyContent="space-between" alignItems="center" gap={2} px={4} pt={0} pb={4}>
-        <Text fontSize="xs" color="fg.muted" fontFamily="mono" lineClamp={1} minW={0}>
-          {modelLabel ? `${modelLabel}${prompt.sampleCostUsd !== null ? ` · ${formatPerImage(prompt.sampleCostUsd)}` : ''}` : 'No preview'}
+      <Group justify="space-between" align="center" wrap="nowrap" gap="xs" pt="sm" className={classes.footer}>
+        <Text size="xs" ff="monospace" truncate className={classes.metaText}>
+          {modelLabel
+            ? `${modelLabel}${prompt.sampleCostUsd !== null ? ` · ${formatPerImage(prompt.sampleCostUsd)}` : ''}`
+            : 'No preview'}
         </Text>
-        <HStack gap={2} flexShrink={0}>
+        <Group gap="xs" wrap="nowrap" className={classes.actions}>
           {prompt.sampleImageUrl && (
             <Button
-              size="xs"
-              variant="ghost"
-              colorPalette="brand"
+              size="compact-xs"
+              variant="default"
               loading={generating}
-              loadingText="Generating…"
               disabled={generating}
               aria-label={`Regenerate sample for ${prompt.label}`}
               onClick={() => onGenerateSample(prompt)}
@@ -143,16 +120,15 @@ export default function PromptCard({ prompt, generating, onPreview, onEdit, onGe
             </Button>
           )}
           <Button
-            size="xs"
-            variant="outline"
-            colorPalette="brand"
+            size="compact-xs"
+            variant="default"
             aria-label={`Edit prompt ${prompt.label}`}
             onClick={() => onEdit(prompt)}
           >
             Edit
           </Button>
-        </HStack>
-      </Card.Footer>
-    </Card.Root>
+        </Group>
+      </Group>
+    </Card>
   )
 }

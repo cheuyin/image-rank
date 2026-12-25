@@ -1,23 +1,21 @@
 import { useState } from 'react'
-import { Box, Card, Heading, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Group, Paper, Select, Stack, Text, Title } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 
+import { EmptyState } from '../components/EmptyState'
 import QualifyReceiptDialog from '../components/QualifyReceiptDialog'
 import RosterInbox from '../components/RosterInbox'
 import RosterLabChips from '../components/RosterLabChips'
 import RosterLeague from '../components/RosterLeague'
-import { Button } from '../components/ui/button'
-import { EmptyState } from '../components/ui/empty-state'
-import { NativeSelectField, NativeSelectRoot } from '../components/ui/native-select'
-import { toaster } from '../components/ui/toaster'
 import { useLeaderboard } from '../hooks/useLeaderboard'
 import type { RosterState } from '../hooks/useRoster'
 import type { QualifyPreviewResponse } from '../types'
 
 function toastError(title: string, error: unknown) {
-  toaster.create({
+  notifications.show({
     title,
-    description: error instanceof Error ? error.message : String(error),
-    type: 'error',
+    message: error instanceof Error ? error.message : String(error),
+    color: 'red',
   })
 }
 
@@ -49,10 +47,10 @@ export default function RosterView({ roster }: Props) {
     try {
       await roster.approveQualify(preview.proposal_id)
       setPreview(null)
-      toaster.create({
+      notifications.show({
         title: 'Qualifying started',
-        description: 'Pairs appear in Blind Eval once generations finish.',
-        type: 'success',
+        message: 'Pairs appear in Blind Eval once generations finish.',
+        color: 'green',
       })
     } catch (error) {
       toastError('Could not start qualifying', error)
@@ -87,81 +85,88 @@ export default function RosterView({ roster }: Props) {
   }
 
   return (
-    <Stack gap={6}>
-      <Box>
-        <HStack justify="space-between" align="start" flexWrap="wrap" gap={3}>
-          <Box>
-            <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Roster</Heading>
-            <Text color="fg.muted">
-              The league of {roster.targetSize}. Seats change only by qualifying passes and
-              auto-retirements, never by hand.
-            </Text>
-          </Box>
-          <Button variant="outline" colorPalette="brand" onClick={() => void roster.refresh()} loading={roster.loading}>
-            Refresh catalog
-          </Button>
-        </HStack>
-      </Box>
+    <Stack gap="lg">
+      <Group justify="space-between" align="flex-start" gap="sm">
+        <Box>
+          <Title order={1} tabIndex={-1}>
+            Roster
+          </Title>
+          <Text size="sm">
+            The league of {roster.targetSize}. Seats change only by qualifying passes and
+            auto-retirements, never by hand.
+          </Text>
+        </Box>
+        <Button variant="default" onClick={() => void roster.refresh()} loading={roster.loading}>
+          Refresh catalog
+        </Button>
+      </Group>
 
       {roster.loadError ? (
         <EmptyState
           title="Couldn't load the roster"
           description={`The backend did not answer: ${roster.loadError}`}
         >
-          <Button size="sm" variant="outline" colorPalette="brand" onClick={() => void roster.refresh()}>
+          <Button size="sm" variant="default" onClick={() => void roster.refresh()}>
             Reload roster
           </Button>
         </EmptyState>
       ) : (
         <>
-          <RosterLeague entries={roster.entries} targetSize={roster.targetSize} rowsBySlug={rowsBySlug} loading={roster.loading} />
+          <RosterLeague
+            entries={roster.entries}
+            targetSize={roster.targetSize}
+            rowsBySlug={rowsBySlug}
+            loading={roster.loading}
+          />
 
           <RosterInbox
             proposals={roster.proposals}
             onQualify={(id) => void handleQualify(id)}
             onDismiss={(id) => void handleDismiss(id)}
             onDismissMany={(ids) =>
-              void roster.dismissMany(ids).catch((error) => toastError('Could not dismiss suggestions', error))
+              void roster
+                .dismissMany(ids)
+                .catch((error) => toastError('Could not dismiss suggestions', error))
             }
           />
 
-          <Card.Root>
-            <Card.Header>
-              <Card.Title as="h2">Big labs</Card.Title>
-              <Card.Description>
-                New text-to-image models from these labs become suggestions. Editing the list
-                changes future suggestions only.
-              </Card.Description>
-            </Card.Header>
-            <Card.Body>
-              <Stack gap={3}>
-                <RosterLabChips labs={roster.labs} onRemove={(lab) => void handleRemoveLab(lab)} />
-                <HStack gap={2}>
-                  <NativeSelectRoot width={{ base: '100%', md: '280px' }}>
-                    <NativeSelectField
-                      aria-label="Catalog lab to watch"
-                      value={effectiveLab}
-                      onChange={(e) => setSelectedLab(e.target.value)}
-                      items={unwatchedLabs.map((l) => ({
-                        value: l.lab,
-                        label: `${l.lab} (${l.modelCount} models)`,
-                      }))}
-                      placeholder={
-                        roster.loading
-                          ? 'Loading catalog labs…'
-                          : unwatchedLabs.length === 0
-                            ? 'All catalog labs watched'
-                            : undefined
-                      }
-                    />
-                  </NativeSelectRoot>
-                  <Button variant="outline" colorPalette="brand" onClick={() => void handleAddLab()} disabled={!effectiveLab}>
-                    Add lab
-                  </Button>
-                </HStack>
-              </Stack>
-            </Card.Body>
-          </Card.Root>
+          <Paper withBorder p="lg">
+            <Stack gap="md">
+              <Box>
+                <Title order={2} size="h3">
+                  Big labs
+                </Title>
+                <Text size="sm">
+                  New text-to-image models from these labs become suggestions. Editing the list
+                  changes future suggestions only.
+                </Text>
+              </Box>
+              <RosterLabChips labs={roster.labs} onRemove={(lab) => void handleRemoveLab(lab)} />
+              <Group gap="xs" align="flex-end">
+                <Select
+                  searchable
+                  aria-label="Catalog lab to watch"
+                  w={{ base: '100%', sm: 280 }}
+                  value={effectiveLab || null}
+                  onChange={(value) => setSelectedLab(value ?? '')}
+                  data={unwatchedLabs.map((l) => ({
+                    value: l.lab,
+                    label: `${l.lab} (${l.modelCount} models)`,
+                  }))}
+                  placeholder={
+                    roster.loading
+                      ? 'Loading catalog labs...'
+                      : unwatchedLabs.length === 0
+                        ? 'All catalog labs watched'
+                        : 'Select a lab...'
+                  }
+                />
+                <Button variant="default" onClick={() => void handleAddLab()} disabled={!effectiveLab}>
+                  Add lab
+                </Button>
+              </Group>
+            </Stack>
+          </Paper>
         </>
       )}
 

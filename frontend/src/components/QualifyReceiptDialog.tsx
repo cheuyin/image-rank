@@ -1,17 +1,7 @@
-/** Confirm-with-receipts sheet shown before a qualifying run spends anything. */
+/** Confirm-with-receipts modal shown before a qualifying run spends anything. */
 
-import { Stack, Text } from '@chakra-ui/react'
+import { Button, Divider, Group, Modal, Stack, Text } from '@mantine/core'
 
-import { Button } from './ui/button'
-import {
-  DialogBody,
-  DialogCloseTrigger,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogRoot,
-  DialogTitle,
-} from './ui/dialog'
 import type { QualifyPreviewResponse } from '../types'
 import { displayModelName } from '../utils/mapLeaderboard'
 
@@ -28,54 +18,58 @@ function opponentLabel(slug: string | null, fallback: string): string {
 
 export default function QualifyReceiptDialog({ preview, confirming, onClose, onConfirm }: Props) {
   return (
-    <DialogRoot open={preview !== null} onOpenChange={(e) => !e.open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            Qualify {preview ? displayModelName(preview.model_slug) : ''}?
-          </DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          {preview && (
-            <Stack gap={3} fontSize="sm">
-              <Text color="fg.muted">
-                It faces the current champion and median model. Generations run in the background;
-                the pairs then appear in Blind Eval like any others.
-              </Text>
-              <Stack gap={1}>
-                <Text><strong>Champion:</strong> {opponentLabel(preview.champion_slug, '–')}</Text>
-                <Text><strong>Median:</strong> {opponentLabel(preview.median_slug, '–')}</Text>
-                <Text><strong>Prompts (random):</strong> {preview.prompt_labels.join(' · ')}</Text>
-                <Text><strong>Generations:</strong> {preview.generations}</Text>
-                <Text><strong>Estimated cost:</strong> ~${preview.est_cost_usd.toFixed(2)}</Text>
-                <Text><strong>Your votes to decide:</strong> ~{preview.expected_votes}</Text>
-              </Stack>
-              <Text color="fg.muted" fontSize="xs">
-                Pass = finish top-half of the mini-league (tie → one playoff prompt). Pass takes a
-                seat: fills a vacancy below the league target, otherwise swaps out last place. Fail
-                = archived until a major-version successor appears.
-              </Text>
-            </Stack>
-          )}
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={confirming}>
-            Cancel
-          </Button>
-          <Button
-            bg="primarySolid"
-            color="primarySolidFg"
-            colorPalette="brand"
-            loading={confirming}
-            loadingText="Starting…"
-            disabled={confirming || !preview}
-            onClick={onConfirm}
-          >
-            Start qualifying
-          </Button>
-        </DialogFooter>
-        <DialogCloseTrigger />
-      </DialogContent>
-    </DialogRoot>
+    <Modal
+      opened={preview !== null}
+      onClose={onClose}
+      centered
+      title={`Qualify ${preview ? displayModelName(preview.model_slug) : ''}?`}
+    >
+      {preview && (
+        <Stack gap="sm">
+          <Text size="sm">
+            It faces the current champion and median model. Generations run in the background; the
+            pairs then appear in Blind Eval like any others.
+          </Text>
+          <Divider />
+          <Stack gap={4}>
+            <Text size="sm">
+              <strong>Champion:</strong> {opponentLabel(preview.champion_slug, '–')}
+            </Text>
+            <Text size="sm">
+              <strong>Median:</strong> {opponentLabel(preview.median_slug, '–')}
+            </Text>
+            <Text size="sm">
+              <strong>Prompts (random):</strong> {preview.prompt_labels.join(' · ')}
+            </Text>
+            <Text size="sm">
+              <strong>Generations:</strong> {preview.generations}
+            </Text>
+            <Text size="sm">
+              <strong>Estimated cost:</strong> ~${preview.est_cost_usd.toFixed(2)}
+            </Text>
+            <Text size="sm">
+              <strong>Your votes to decide:</strong> ~{preview.expected_votes}
+            </Text>
+          </Stack>
+          <Text size="xs">
+            Pass = finish top-half of the mini-league (tie → one playoff prompt). Pass takes a seat:
+            fills a vacancy below the league target, otherwise swaps out last place. Fail = archived
+            until a major-version successor appears.
+          </Text>
+          <Group justify="flex-end" mt="xs">
+            <Button variant="default" onClick={onClose} disabled={confirming}>
+              Cancel
+            </Button>
+            <Button
+              loading={confirming}
+              disabled={confirming || !preview}
+              onClick={onConfirm}
+            >
+              Start qualifying
+            </Button>
+          </Group>
+        </Stack>
+      )}
+    </Modal>
   )
 }

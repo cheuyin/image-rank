@@ -1,9 +1,6 @@
-/** Big-lab chips with remove buttons for the Roster lab editor. */
+/** Big-lab removable pills for the Roster lab editor. */
 
-import { Badge, HStack } from '@chakra-ui/react'
-import { LuX } from 'react-icons/lu'
-
-import { Button } from './ui/button'
+import { Pill } from '@mantine/core'
 
 interface Props {
   labs: string[]
@@ -15,22 +12,17 @@ export default function RosterLabChips({ labs, onRemove }: Props) {
     return null
   }
   return (
-    <HStack gap={2} flexWrap="wrap">
+    <Pill.Group>
       {labs.map((lab) => (
-        <Badge key={lab} colorPalette="gray" variant="subtle" pl={2} pr={1} py={0.5}>
+        <Pill
+          key={lab}
+          withRemoveButton
+          onRemove={() => onRemove(lab)}
+          removeButtonProps={{ 'aria-label': `Remove lab ${lab}` }}
+        >
           {lab}
-          <Button
-            size="2xs"
-            variant="ghost"
-            colorPalette="gray"
-            aria-label={`Remove lab ${lab}`}
-            ml={1}
-            onClick={() => onRemove(lab)}
-          >
-            <LuX aria-hidden="true" />
-          </Button>
-        </Badge>
+        </Pill>
       ))}
-    </HStack>
+    </Pill.Group>
   )
 }

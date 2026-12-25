@@ -1,0 +1,37 @@
+.frame {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--mantine-color-border, light-dark(#e4e4e7, #27272a));
+  border-radius: var(--mantine-radius-md);
+  background-color: light-dark(#f4f4f5, #111113);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.frame:focus-visible {
+  outline: 2px solid light-dark(#09090b, #fafafa);
+  outline-offset: 2px;
+}
+
+.voted {
+  outline: 3px solid light-dark(#09090b, #fafafa);
+  outline-offset: 0;
+}
+
+.image {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+@media (min-width: 48em) {
+  .image {
+    height: min(62dvh, 620px);
+  }
+}
+
+.provenance {
+  overflow-wrap: anywhere;
+}

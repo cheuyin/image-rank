@@ -1,8 +1,8 @@
 /** Suggestions inbox: pending candidates awaiting approval + the system log. */
 
-import { Badge, Box, Card, HStack, Stack, Text } from '@chakra-ui/react'
+import { Fragment } from 'react'
+import { Badge, Box, Button, Divider, Group, Paper, Stack, Text, Title } from '@mantine/core'
 
-import { Button } from './ui/button'
 import type { RosterProposalResponse } from '../types'
 import { formatPerImage } from '../utils/format'
 import { displayModelName } from '../utils/mapLeaderboard'
@@ -63,93 +63,106 @@ export default function RosterInbox({ proposals, onQualify, onDismiss, onDismiss
   const groups = [...byLab.entries()].sort(([a], [b]) => a.localeCompare(b))
 
   return (
-    <Card.Root>
-      <Card.Header>
-        <Card.Title as="h2">Suggestions inbox</Card.Title>
-        <Card.Description>
-          New big-lab models that passed free screening. Nothing runs until you approve.
-        </Card.Description>
-      </Card.Header>
-      <Card.Body>
-        <Stack gap={4}>
-          {pending.length === 0 ? (
-            <Text color="fg.muted" fontSize="sm">
-              No pending candidates. New big-lab text-to-image models appear here after a catalog
-              refresh.
-            </Text>
-          ) : (
-            groups.map(([lab, items]) => (
+    <Paper withBorder p="lg">
+      <Stack gap="md">
+        <Box>
+          <Title order={2} size="h3">
+            Suggestions inbox
+          </Title>
+          <Text size="sm">
+            New big-lab models that passed free screening. Nothing runs until you approve.
+          </Text>
+        </Box>
+
+        {pending.length === 0 ? (
+          <Text size="sm">
+            No pending candidates. New big-lab text-to-image models appear here after a catalog
+            refresh.
+          </Text>
+        ) : (
+          <Stack gap="md">
+            {groups.map(([lab, items]) => (
               <Stack key={lab} gap={0}>
-                <HStack justify="space-between" py={1}>
-                  <Text fontSize="xs" fontWeight="semibold" color="fg.muted" textTransform="uppercase" letterSpacing="wide">
+                <Group justify="space-between" py={4}>
+                  <Text size="xs" fw={600} tt="uppercase">
                     {lab} · {items.length}
                   </Text>
                   {items.length > 1 && (
                     <Button
-                      size="2xs"
-                      variant="ghost"
-                      colorPalette="gray"
+                      size="compact-xs"
+                      variant="default"
                       aria-label={`Dismiss all ${items.length} ${lab} candidates`}
                       onClick={() => onDismissMany(items.map((p) => p.id))}
                     >
                       Dismiss all
                     </Button>
                   )}
-                </HStack>
-                {items.map((proposal) => {
-              const price = payloadNumber(proposal.payload, 'price_est_usd')
-              const capabilities = payloadList(proposal.payload, 'capabilities')
-              const endpointCount = payloadNumber(proposal.payload, 'endpoint_count')
-              return (
-                <HStack key={proposal.id} justify="space-between" align="start" gap={3} flexWrap="wrap" py={2} borderBottomWidth="1px" borderColor="border.subtle">
-                  <Box minWidth={0} flex="1">
-                    <HStack gap={2} flexWrap="wrap">
-                      <Text fontWeight="medium">{payloadText(proposal.payload, 'name') ?? displayModelName(proposal.model_slug)}</Text>
-                      <Badge colorPalette="brand" variant="subtle">{proposal.lab}</Badge>
-                      {capabilities.map((cap) => (
-                        <Badge key={cap} colorPalette="gray" variant="subtle">{cap}</Badge>
-                      ))}
-                    </HStack>
-                    <Text color="fg.muted" fontSize="xs" fontFamily="mono" overflowWrap="anywhere">
-                      {proposal.model_slug}
-                      {price !== null ? ` · ~${formatPerImage(price)}/img (catalog est.)` : ' · price unknown'}
-                      {endpointCount !== null ? ` · ${endpointCount} endpoint(s)` : ''}
-                    </Text>
-                  </Box>
-                  <HStack gap={2}>
-                    <Button size="sm" variant="outline" onClick={() => onDismiss(proposal.id)}>
-                      Dismiss
-                    </Button>
-                    <Button
-                      size="sm"
-                      bg="primarySolid"
-                      color="primarySolidFg"
-                      colorPalette="brand"
-                      aria-label={`Qualify ${proposal.model_slug}`}
-                      onClick={() => onQualify(proposal.id)}
-                    >
-                      Qualify…
-                    </Button>
-                  </HStack>
-                </HStack>
-                )
+                </Group>
+                {items.map((proposal, idx) => {
+                  const price = payloadNumber(proposal.payload, 'price_est_usd')
+                  const capabilities = payloadList(proposal.payload, 'capabilities')
+                  const endpointCount = payloadNumber(proposal.payload, 'endpoint_count')
+                  return (
+                    <Fragment key={proposal.id}>
+                      {idx > 0 && <Divider />}
+                      <Group justify="space-between" align="flex-start" gap="sm" py="sm">
+                        <Box flex={1} miw={0}>
+                          <Group gap="xs">
+                            <Text fw={500} size="sm">
+                              {payloadText(proposal.payload, 'name') ?? displayModelName(proposal.model_slug)}
+                            </Text>
+                            <Badge variant="default" size="sm">
+                              {proposal.lab}
+                            </Badge>
+                            {capabilities.map((cap) => (
+                              <Badge key={cap} variant="default" size="sm">
+                                {cap}
+                              </Badge>
+                            ))}
+                          </Group>
+                          <Text size="xs" ff="monospace">
+                            {proposal.model_slug}
+                            {price !== null
+                              ? ` · ~${formatPerImage(price)}/img (catalog est.)`
+                              : ' · price unknown'}
+                            {endpointCount !== null ? ` · ${endpointCount} endpoint(s)` : ''}
+                          </Text>
+                        </Box>
+                        <Group gap="xs">
+                          <Button size="xs" variant="default" onClick={() => onDismiss(proposal.id)}>
+                            Dismiss
+                          </Button>
+                          <Button
+                            size="xs"
+                            aria-label={`Qualify ${proposal.model_slug}`}
+                            onClick={() => onQualify(proposal.id)}
+                          >
+                            Qualify...
+                          </Button>
+                        </Group>
+                      </Group>
+                    </Fragment>
+                  )
                 })}
               </Stack>
-            ))
-          )}
+            ))}
+          </Stack>
+        )}
 
-          {log.length > 0 && (
-            <Stack gap={1}>
-              <Text fontWeight="semibold" fontSize="sm">Log</Text>
-              {log.map((proposal) => (
-                <Text key={proposal.id} color="fg.muted" fontSize="xs">
-                  {new Date(proposal.created_at).toLocaleDateString()} · {logLine(proposal)}
-                </Text>
-              ))}
-            </Stack>
-          )}
-        </Stack>
-      </Card.Body>
-    </Card.Root>
+        {log.length > 0 && (
+          <Stack gap={4}>
+            <Divider mb="xs" />
+            <Text fw={600} size="sm">
+              Log
+            </Text>
+            {log.map((proposal) => (
+              <Text key={proposal.id} size="xs">
+                {new Date(proposal.created_at).toLocaleDateString()} · {logLine(proposal)}
+              </Text>
+            ))}
+          </Stack>
+        )}
+      </Stack>
+    </Paper>
   )
 }
