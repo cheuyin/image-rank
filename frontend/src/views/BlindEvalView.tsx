@@ -198,7 +198,7 @@ export default function BlindEvalView(props: Props) {
               side={side}
               prompt={pair.prompt}
               aspect={pair.aspect}
-              voted={vote === side.key}
+              vote={vote}
               revealed={revealed}
               onZoom={(url) => setZoom({ url, label: side.key })}
             />

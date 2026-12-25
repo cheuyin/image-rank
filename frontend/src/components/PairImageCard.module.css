@@ -1,4 +1,5 @@
 .frame {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -10,7 +11,8 @@
   cursor: zoom-in;
   transition:
     border-color 150ms ease,
-    box-shadow 150ms ease;
+    box-shadow 150ms ease,
+    opacity 150ms ease;
 
   @mixin hover {
     border-color: light-dark(#94a3b8, #3b4664);
@@ -23,14 +25,59 @@
   outline-offset: 2px;
 }
 
-.voted {
+.winner {
   border-color: var(--mantine-color-cobalt-6);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+  box-shadow:
+    0 0 0 3px var(--mantine-color-cobalt-6),
+    0 10px 26px -6px rgba(79, 70, 229, 0.4);
 
   @mixin hover {
     border-color: var(--mantine-color-cobalt-6);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.32);
+    box-shadow:
+      0 0 0 3px var(--mantine-color-cobalt-6),
+      0 12px 30px -6px rgba(79, 70, 229, 0.48);
   }
+}
+
+.dimmed {
+  opacity: 0.68;
+
+  @mixin hover {
+    opacity: 1;
+  }
+}
+
+.tie {
+  border-color: var(--mantine-color-cobalt-5);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.45);
+
+  @mixin hover {
+    border-color: var(--mantine-color-cobalt-6);
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.65);
+  }
+}
+
+.bothBad {
+  border-color: var(--mantine-color-red-6);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.45);
+  opacity: 0.78;
+
+  @mixin hover {
+    border-color: var(--mantine-color-red-6);
+    opacity: 1;
+  }
+}
+
+.statusBadge {
+  position: absolute;
+  top: var(--mantine-spacing-xs);
+  left: var(--mantine-spacing-xs);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.winnerLabel {
+  color: light-dark(var(--mantine-color-cobalt-7), var(--mantine-color-cobalt-4));
 }
 
 .image {
