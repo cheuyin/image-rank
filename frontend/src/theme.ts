@@ -1,89 +1,46 @@
-import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
+import { createTheme, Drawer, Modal } from '@mantine/core'
+
+import classes from './theme.module.css'
 
 /**
- * App theme (Chakra v3 createSystem): sleek monochrome black + white
- * palette with semantic tokens so light and dark modes stay crisp.
+ * App theme (Mantine 9.9.2): sleek monochrome black + white palette using a
+ * neutral zinc ramp (`ink`). Shade 9 in light mode and shade 1 in dark mode
+ * give inverted high-contrast filled controls with `autoContrast`.
  */
-const config = defineConfig({
-  globalCss: {
-    '::selection': { background: '#3f3f46', color: '#fafafa' },
-    '*::-webkit-scrollbar': { width: '10px', height: '10px' },
-    '*::-webkit-scrollbar-thumb': {
-      background: '#52525b',
-      borderRadius: 'full',
-      border: '3px solid transparent',
-      backgroundClip: 'padding-box',
-    },
-    '*::-webkit-scrollbar-track': { background: 'transparent' },
+export const theme = createTheme({
+  primaryColor: 'ink',
+  primaryShade: { light: 9, dark: 1 },
+  autoContrast: true,
+  defaultRadius: 'md',
+  fontFamily: 'Inter, system-ui, sans-serif',
+  fontFamilyMonospace: '"JetBrains Mono", ui-monospace, monospace',
+  headings: {
+    fontFamily: 'Inter, system-ui, sans-serif',
   },
-  theme: {
-    keyframes: {
-      pairIn: {
-        from: { opacity: '0', transform: 'translateY(6px)' },
-        to: { opacity: '1', transform: 'translateY(0)' },
+  colors: {
+    ink: [
+      '#fafafa',
+      '#f4f4f5',
+      '#e4e4e7',
+      '#d4d4d8',
+      '#a1a1aa',
+      '#71717a',
+      '#52525b',
+      '#3f3f46',
+      '#18181b',
+      '#09090b',
+    ],
+  },
+  components: {
+    Modal: Modal.extend({
+      classNames: {
+        title: classes.dialogTitle,
       },
-    },
-    tokens: {
-      animations: {
-        pairIn: { value: 'pairIn 0.18s ease-out' },
+    }),
+    Drawer: Drawer.extend({
+      classNames: {
+        title: classes.dialogTitle,
       },
-      colors: {
-        /* Monochrome neutral scale for brand tokens across the app. */
-        brand: {
-          50: { value: '#fafafa' },
-          100: { value: '#f4f4f5' },
-          200: { value: '#e4e4e7' },
-          300: { value: '#d4d4d8' },
-          400: { value: '#a1a1aa' },
-          500: { value: '#71717a' },
-          600: { value: '#3f3f46' },
-          700: { value: '#27272a' },
-          800: { value: '#18181b' },
-          900: { value: '#09090b' },
-          950: { value: '#050506' },
-        },
-      },
-      fonts: {
-        heading: { value: 'Inter, system-ui, sans-serif' },
-        body: { value: 'Inter, system-ui, sans-serif' },
-        mono: { value: '"JetBrains Mono", ui-monospace, monospace' },
-      },
-    },
-    semanticTokens: {
-      colors: {
-        /* High-contrast inverted monochrome CTA surfaces. */
-        primarySolid: {
-          value: { base: '#09090b', _dark: '#fafafa' },
-        },
-        primarySolidFg: {
-          value: { base: '#fafafa', _dark: '#09090b' },
-        },
-        /* Status surfaces that must pass contrast in both color modes. */
-        dangerText: {
-          value: { base: '{colors.red.600}', _dark: '{colors.red.300}' },
-        },
-        /* Clean neutral navigation rail matched to the canvas in both modes. */
-        sidebarBg: {
-          value: { base: '#f4f4f5', _dark: '#0f0f11' },
-        },
-        sidebarBorder: {
-          value: { base: '#e4e4e7', _dark: '#27272a' },
-        },
-        sidebarFgMuted: {
-          value: { base: '#52525b', _dark: '#a1a1aa' },
-        },
-        sidebarHoverBg: {
-          value: { base: 'rgba(9, 9, 11, 0.05)', _dark: 'rgba(255, 255, 255, 0.07)' },
-        },
-        sidebarActiveBg: {
-          value: { base: 'rgba(9, 9, 11, 0.09)', _dark: 'rgba(255, 255, 255, 0.12)' },
-        },
-        sidebarActiveFg: {
-          value: { base: '#09090b', _dark: '#fafafa' },
-        },
-      },
-    },
+    }),
   },
 })
-
-export const system = createSystem(defaultConfig, config)

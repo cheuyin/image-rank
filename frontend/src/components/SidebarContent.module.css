@@ -1,0 +1,97 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background-color: light-dark(#f4f4f5, #111113);
+}
+
+.header {
+  padding: var(--mantine-spacing-sm);
+  border-bottom: 1px solid light-dark(#e4e4e7, #27272a);
+}
+
+.navScroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.navSection {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+}
+
+.navLink {
+  border-radius: var(--mantine-radius-md);
+  font-weight: 500;
+}
+
+.navLink[data-active] {
+  font-weight: 600;
+}
+
+.sectionLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: light-dark(#52525b, #a1a1aa);
+  padding: 0 var(--mantine-spacing-xs) 4px;
+}
+
+.subtitle {
+  color: light-dark(#52525b, #a1a1aa);
+  line-height: 1.25;
+}
+
+.footer {
+  margin-top: auto;
+  padding: var(--mantine-spacing-sm);
+  border-top: 1px solid light-dark(#e4e4e7, #27272a);
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.statusOnline {
+  background-color: var(--mantine-color-green-6);
+}
+
+.statusChecking {
+  background-color: var(--mantine-color-yellow-5);
+}
+
+.statusOffline {
+  background-color: var(--mantine-color-red-6);
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.mobileHeader {
+  background-color: light-dark(#f4f4f5, #111113);
+  border-bottom: 1px solid light-dark(#e4e4e7, #27272a);
+}
+
+.mobileLogo {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.navbarSurface {
+  background-color: light-dark(#f4f4f5, #111113);
+  border-right: 1px solid light-dark(#e4e4e7, #27272a);
+}
+
+.drawerNav {
+  height: 100dvh;
+}
+
+.railNav {
+  height: 100%;
+}

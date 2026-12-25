@@ -16,7 +16,7 @@ import {
   submitVote,
   voidPair,
 } from '../api/client'
-import { toaster } from '../components/ui/toaster'
+import { notifications } from '@mantine/notifications'
 import type { EvalPair, Vote, VoteRecord } from '../types'
 import { mapApiPair } from '../utils/mapEvalPair'
 
@@ -77,10 +77,10 @@ export function useEvalSession() {
       }
       setExhausted(true)
     } catch (error) {
-      toaster.create({
+      notifications.show({
         title: 'Could not look for more pairs',
-        description: errorText(error),
-        type: 'error',
+        message: errorText(error),
+        color: 'red',
       })
       setExhausted(true)
     } finally {
@@ -157,10 +157,10 @@ export function useEvalSession() {
           void refill()
         }
       } catch (error) {
-        toaster.create({
+        notifications.show({
           title: 'Vote could not be saved',
-          description: errorText(error),
-          type: 'error',
+          message: errorText(error),
+          color: 'red',
         })
         setVotes((prev) => {
           const next = { ...prev }
@@ -214,10 +214,10 @@ export function useEvalSession() {
         if (nextQueue.length === 0) void refill()
       })
       .catch((error) => {
-        toaster.create({
+        notifications.show({
           title: 'Pair could not be voided',
-          description: errorText(error),
-          type: 'error',
+          message: errorText(error),
+          color: 'red',
         })
         votedIdsRef.current.delete(pairId)
         setQueue(prevQueue)

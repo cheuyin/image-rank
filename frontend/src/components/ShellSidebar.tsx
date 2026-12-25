@@ -1,155 +1,117 @@
-/** Responsive navigation shell: collapsible desktop rail + mobile drawer. */
+/** Responsive navigation chrome: mobile header bar + drawer + desktop rail. */
 
-import { Box, Drawer, HStack, IconButton, Image, Portal, Text } from '@chakra-ui/react'
-import { LuMenu } from 'react-icons/lu'
+import { AppShell, Burger, Drawer, Group, Text } from '@mantine/core'
 
 import { NAV_ITEMS } from './navItems'
 import SidebarContent from './SidebarContent'
-import { useSidebar } from '../hooks/useSidebar'
+import classes from './SidebarContent.module.css'
 import type { ViewId } from '../hooks/useHashView'
 
 interface Props {
   view: ViewId
+  collapsed: boolean
+  mobileOpen: boolean
+  onOpenMobile: () => void
+  onCloseMobile: () => void
+  onToggleCollapse: () => void
   onNavigate: (view: ViewId) => void
   backendOnline: boolean | null
   onRetryHealth: () => void
-  /** Pending roster candidates, shown as a badge on the Roster nav item. */
   rosterPendingCount?: number
 }
 
 export default function ShellSidebar({
   view,
+  collapsed,
+  mobileOpen,
+  onOpenMobile,
+  onCloseMobile,
+  onToggleCollapse,
   onNavigate,
   backendOnline,
   onRetryHealth,
   rosterPendingCount = 0,
 }: Props) {
-  const { collapsed, toggleCollapsed, mobileOpen, openMobile, closeMobile } = useSidebar()
   const activeLabel = NAV_ITEMS.find((item) => item.id === view)?.label ?? 'Image Rank'
-  const statusColor =
-    backendOnline === true ? 'green.500' : backendOnline === null ? 'yellow.500' : 'red.500'
+  const statusClass =
+    backendOnline === true
+      ? classes.statusOnline
+      : backendOnline === null
+        ? classes.statusChecking
+        : classes.statusOffline
 
   const handleMobileNavigate = (next: ViewId) => {
     onNavigate(next)
-    closeMobile()
+    onCloseMobile()
   }
 
   return (
     <>
-      {/* Mobile top bar */}
-      <HStack
-        as="header"
-        display={{ base: 'flex', md: 'none' }}
-        position="sticky"
-        top={0}
-        zIndex="sticky"
-        height="56px"
-        px={3}
-        gap={3}
-        justify="space-between"
-        bg="sidebarBg"
-        borderBottomWidth="1px"
-        borderColor="sidebarBorder"
-        flexShrink={0}
-      >
-        <HStack gap={2} minW={0}>
-          <IconButton
-            size="sm"
-            variant="ghost"
-            _hover={{ bg: 'sidebarHoverBg' }}
-            aria-label="Open navigation"
-            aria-expanded={mobileOpen}
-            onClick={openMobile}
-          >
-            <LuMenu size={18} aria-hidden="true" />
-          </IconButton>
-          <Image src="/logo.svg" alt="" boxSize="24px" flexShrink={0} />
-          <Text fontWeight="semibold" fontSize="sm" letterSpacing="tight" truncate>
-            {activeLabel}
-          </Text>
-        </HStack>
-        <Box
-          boxSize="8px"
-          rounded="full"
-          bg={statusColor}
-          flexShrink={0}
-          mr={1}
-          title={
-            backendOnline === null
-              ? 'Checking backend'
-              : backendOnline
-                ? 'Backend online'
-                : 'Backend offline'
-          }
-          aria-hidden="true"
-        />
-      </HStack>
+      <AppShell.Header hiddenFrom="sm" className={classes.mobileHeader}>
+        <Group h="100%" px="sm" justify="space-between" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap" miw={0}>
+            <Burger
+              opened={mobileOpen}
+              onClick={onOpenMobile}
+              size="sm"
+              aria-label="Open navigation"
+            />
+            <img src="/logo.svg" alt="" className={classes.mobileLogo} />
+            <Text fw={600} size="sm" truncate>
+              {activeLabel}
+            </Text>
+          </Group>
+          <span
+            className={`${classes.statusDot} ${statusClass}`}
+            title={
+              backendOnline === null
+                ? 'Checking backend'
+                : backendOnline
+                  ? 'Backend online'
+                  : 'Backend offline'
+            }
+            aria-hidden="true"
+          />
+        </Group>
+      </AppShell.Header>
 
-      {/* Mobile slide-out drawer */}
-      <Drawer.Root
-        open={mobileOpen}
-        placement="start"
-        size="xs"
-        onOpenChange={(e) => {
-          if (!e.open) closeMobile()
-        }}
+      <Drawer
+        opened={mobileOpen}
+        onClose={onCloseMobile}
+        size={260}
+        padding={0}
+        withCloseButton={false}
+        hiddenFrom="sm"
+        title="Navigation"
+        styles={{ header: { display: 'none' } }}
       >
-        <Portal>
-          <Drawer.Backdrop />
-          <Drawer.Positioner>
-            <Drawer.Content
-              bg="sidebarBg"
-              borderRightWidth="1px"
-              borderColor="sidebarBorder"
-              width="260px"
-              maxW="82vw"
-              padding={0}
-            >
-              <Drawer.Title srOnly>Navigation</Drawer.Title>
-              <Box as="nav" aria-label="Primary" height="100%">
-                <SidebarContent
-                  view={view}
-                  collapsed={false}
-                  isMobileDrawer
-                  onNavigate={handleMobileNavigate}
-                  onCloseMobile={closeMobile}
-                  backendOnline={backendOnline}
-                  onRetryHealth={onRetryHealth}
-                  rosterPendingCount={rosterPendingCount}
-                />
-              </Box>
-            </Drawer.Content>
-          </Drawer.Positioner>
-        </Portal>
-      </Drawer.Root>
+        <nav aria-label="Primary" className={classes.drawerNav}>
+          <SidebarContent
+            view={view}
+            collapsed={false}
+            isMobileDrawer
+            onNavigate={handleMobileNavigate}
+            onCloseMobile={onCloseMobile}
+            backendOnline={backendOnline}
+            onRetryHealth={onRetryHealth}
+            rosterPendingCount={rosterPendingCount}
+          />
+        </nav>
+      </Drawer>
 
-      {/* Desktop sticky collapsible rail */}
-      <Box
-        as="nav"
-        aria-label="Primary"
-        display={{ base: 'none', md: 'flex' }}
-        flexDirection="column"
-        width={collapsed ? '68px' : '240px'}
-        transition="width 0.18s ease"
-        flexShrink={0}
-        bg="sidebarBg"
-        borderRightWidth="1px"
-        borderColor="sidebarBorder"
-        position="sticky"
-        top={0}
-        height="100dvh"
-        overflow="hidden"
-      >
-        <SidebarContent
-          view={view}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-          onToggleCollapse={toggleCollapsed}
-          backendOnline={backendOnline}
-          onRetryHealth={onRetryHealth}
-          rosterPendingCount={rosterPendingCount}
-        />
-      </Box>
+      <AppShell.Navbar visibleFrom="sm" p={0} withBorder={false} className={classes.navbarSurface}>
+        <nav aria-label="Primary" className={classes.railNav}>
+          <SidebarContent
+            view={view}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+            onToggleCollapse={onToggleCollapse}
+            backendOnline={backendOnline}
+            onRetryHealth={onRetryHealth}
+            rosterPendingCount={rosterPendingCount}
+          />
+        </nav>
+      </AppShell.Navbar>
     </>
   )
 }

@@ -1,12 +1,14 @@
 /** Shell only: wiring hooks to views. All state lives in hooks/. */
 
-import { Box, Flex, Text } from '@chakra-ui/react'
+import { AppShell, Container, Text, useComputedColorScheme, useMantineColorScheme } from '@mantine/core'
+import { useHotkeys } from '@mantine/hooks'
 
 import ShellSidebar from './components/ShellSidebar'
 import { useBackendHealth } from './hooks/useBackendHealth'
 import { useEvalSession } from './hooks/useEvalSession'
 import { useHashView } from './hooks/useHashView'
 import { useRoster } from './hooks/useRoster'
+import { useSidebar } from './hooks/useSidebar'
 import BlindEvalView from './views/BlindEvalView'
 import LeaderboardView from './views/LeaderboardView'
 import PromptsView from './views/PromptsView'
@@ -24,22 +26,44 @@ export default function App() {
   const { online: backendOnline, retry: retryHealth } = useBackendHealth()
   const evalSession = useEvalSession()
   const roster = useRoster()
+  const sidebar = useSidebar()
+  const { setColorScheme } = useMantineColorScheme()
+  const computedColorScheme = useComputedColorScheme('dark', { getInitialValueInEffect: true })
+
+  useHotkeys(
+    [['mod+J', () => setColorScheme(computedColorScheme === 'dark' ? 'light' : 'dark')]],
+    [],
+  )
 
   return (
-    <Flex minH="100vh" bg="bg.canvas" direction={{ base: 'column', md: 'row' }}>
+    <AppShell
+      header={{ height: { base: 56, sm: 0 } }}
+      navbar={{
+        width: sidebar.collapsed ? 68 : 240,
+        breakpoint: 'sm',
+        collapsed: { mobile: true },
+      }}
+      padding={{ base: 'md', sm: 'lg' }}
+      transitionDuration={180}
+    >
       <ShellSidebar
         view={view}
+        collapsed={sidebar.collapsed}
+        mobileOpen={sidebar.mobileOpen}
+        onOpenMobile={sidebar.openMobile}
+        onCloseMobile={sidebar.closeMobile}
+        onToggleCollapse={sidebar.toggleCollapsed}
         onNavigate={navigate}
         backendOnline={backendOnline}
         onRetryHealth={retryHealth}
         rosterPendingCount={roster.pendingCount}
       />
 
-      <Box as="main" flex="1" minWidth={0} p={{ base: 4, md: 6 }} display="flex" flexDirection="column">
-        <Text srOnly aria-live="polite">
+      <AppShell.Main>
+        <span className="sr-only" aria-live="polite">
           {VIEW_LABELS[view]} view
-        </Text>
-        <Box maxWidth="1440px" mx="auto" width="100%" flex="1" display="flex" flexDirection="column">
+        </span>
+        <Container size={1440} px={0}>
           {view === 'eval' && (
             <BlindEvalView
               queue={evalSession.queue}
@@ -58,11 +82,11 @@ export default function App() {
           {view === 'roster' && <RosterView roster={roster} />}
           {view === 'prompts' && <PromptsView />}
           {view === 'leaderboard' && <LeaderboardView />}
-          <Text color="fg.muted" fontSize="xs" mt="auto" pt={10} textAlign="center">
+          <Text size="xs" ta="center" mt="xl" pt="md">
             Ranking only: generations arrive via the backend API and persist there.
           </Text>
-        </Box>
-      </Box>
-    </Flex>
+        </Container>
+      </AppShell.Main>
+    </AppShell>
   )
 }

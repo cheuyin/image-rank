@@ -1,18 +1,31 @@
 /** Shared navigation rail body used by both desktop sidebar and mobile drawer. */
 
-import { Badge, Box, HStack, IconButton, Image, Stack, Text } from '@chakra-ui/react'
 import {
+  ActionIcon,
+  Badge,
+  Box,
+  Group,
+  Indicator,
+  NavLink,
+  ScrollArea,
+  Stack,
+  Text,
+  Tooltip,
+  useComputedColorScheme,
+  useMantineColorScheme,
+} from '@mantine/core'
+import {
+  LuMoon,
   LuPanelLeftClose,
   LuPanelLeftOpen,
   LuRotateCw,
+  LuSun,
   LuX,
 } from 'react-icons/lu'
 
 import { NAV_ITEMS } from './navItems'
-import { Button } from './ui/button'
-import { ColorModeButton, useColorMode } from './ui/color-mode'
-import { Tooltip } from './ui/tooltip'
 import type { ViewId } from '../hooks/useHashView'
+import classes from './SidebarContent.module.css'
 
 interface Props {
   view: ViewId
@@ -37,284 +50,224 @@ export default function SidebarContent({
   onRetryHealth,
   rosterPendingCount,
 }: Props) {
-  const { colorMode } = useColorMode()
+  const { setColorScheme } = useMantineColorScheme()
+  const computedColorScheme = useComputedColorScheme('dark', { getInitialValueInEffect: true })
+  const isDark = computedColorScheme === 'dark'
+  const toggleColorScheme = () => setColorScheme(isDark ? 'light' : 'dark')
+
   const statusLabel =
     backendOnline === null
       ? 'Checking backend'
       : backendOnline
         ? 'Backend online'
         : 'Backend offline'
-  const statusColor =
-    backendOnline === true ? 'green.500' : backendOnline === null ? 'yellow.500' : 'red.500'
+  const statusClass =
+    backendOnline === true
+      ? classes.statusOnline
+      : backendOnline === null
+        ? classes.statusChecking
+        : classes.statusOffline
 
   return (
-    <Box display="flex" flexDirection="column" height="100%" minHeight={0}>
-      {/* Brand header */}
-      <Box
-        px={collapsed ? 2 : 3}
-        py={3.5}
-        borderBottomWidth="1px"
-        borderColor="sidebarBorder"
-      >
+    <Box className={classes.root}>
+      <Box className={classes.header}>
         {collapsed ? (
-          <Stack gap={2} align="center">
-            <Image src="/logo.svg" alt="" boxSize="28px" flexShrink={0} />
-            <Text srOnly>Image Rank</Text>
+          <Stack gap="xs" align="center">
+            <img src="/logo.svg" alt="" className={classes.logo} />
+            <span className="sr-only">Image Rank</span>
             {onToggleCollapse && (
-              <Tooltip
-                content="Expand sidebar"
-                positioning={{ placement: 'right' }}
-                openDelay={120}
-              >
-                <IconButton
-                  size="xs"
-                  variant="ghost"
-                  color="sidebarFgMuted"
-                  _hover={{ bg: 'sidebarHoverBg', color: 'fg' }}
+              <Tooltip label="Expand sidebar" position="right" openDelay={120}>
+                <ActionIcon
+                  variant="default"
+                  size="sm"
                   aria-label="Expand sidebar"
                   onClick={onToggleCollapse}
                 >
-                  <LuPanelLeftOpen aria-hidden="true" />
-                </IconButton>
+                  <LuPanelLeftOpen size={15} aria-hidden="true" />
+                </ActionIcon>
               </Tooltip>
             )}
           </Stack>
         ) : (
-          <HStack justify="space-between" align="center" gap={2}>
-            <HStack gap={2.5} align="center" minW={0}>
-              <Image src="/logo.svg" alt="" boxSize="28px" flexShrink={0} />
-              <Stack gap={0} minW={0}>
-                <Text
-                  fontWeight="semibold"
-                  fontSize="sm"
-                  letterSpacing="tight"
-                  lineHeight="short"
-                  truncate
-                >
+          <Group justify="space-between" wrap="nowrap" gap="xs">
+            <Group gap="xs" wrap="nowrap" miw={0}>
+              <img src="/logo.svg" alt="" className={classes.logo} />
+              <Stack gap={0} miw={0}>
+                <Text fw={600} size="sm" truncate>
                   Image Rank
                 </Text>
-                <Text color="sidebarFgMuted" fontSize="11px" lineHeight="short" truncate>
+                <Text size="xs" className={classes.subtitle} truncate>
                   Local image eval rig
                 </Text>
               </Stack>
-            </HStack>
+            </Group>
             {isMobileDrawer && onCloseMobile ? (
-              <IconButton
-                size="xs"
-                variant="ghost"
-                color="sidebarFgMuted"
-                _hover={{ bg: 'sidebarHoverBg', color: 'fg' }}
+              <ActionIcon
+                variant="default"
+                size="sm"
                 aria-label="Close navigation"
                 onClick={onCloseMobile}
               >
-                <LuX aria-hidden="true" />
-              </IconButton>
+                <LuX size={15} aria-hidden="true" />
+              </ActionIcon>
             ) : (
               onToggleCollapse && (
-                <Tooltip
-                  content="Collapse sidebar"
-                  positioning={{ placement: 'right' }}
-                  openDelay={120}
-                >
-                  <IconButton
-                    size="xs"
-                    variant="ghost"
-                    color="sidebarFgMuted"
-                    _hover={{ bg: 'sidebarHoverBg', color: 'fg' }}
+                <Tooltip label="Collapse sidebar" position="right" openDelay={120}>
+                  <ActionIcon
+                    variant="default"
+                    size="sm"
                     aria-label="Collapse sidebar"
                     onClick={onToggleCollapse}
                   >
-                    <LuPanelLeftClose aria-hidden="true" />
-                  </IconButton>
+                    <LuPanelLeftClose size={15} aria-hidden="true" />
+                  </ActionIcon>
                 </Tooltip>
               )
             )}
-          </HStack>
+          </Group>
         )}
       </Box>
 
-      {/* Primary navigation */}
-      <Stack gap={1} px={collapsed ? 2 : 2.5} py={3} flex="1" overflowY="auto">
-        {!collapsed && (
-          <Text
-            fontSize="10px"
-            fontWeight="semibold"
-            textTransform="uppercase"
-            letterSpacing="wider"
-            color="sidebarFgMuted"
-            px={2.5}
-            pb={1}
-          >
-            Workspace
-          </Text>
-        )}
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const active = view === item.id
-          const pending = item.id === 'roster' ? rosterPendingCount : 0
-          const tooltipText = pending > 0 ? `${item.label} (${pending} pending)` : item.label
+      <ScrollArea className={classes.navScroll}>
+        <Tooltip.Group openDelay={120}>
+          <Stack gap={4} className={classes.navSection} align={collapsed ? 'center' : 'stretch'}>
+            {!collapsed && (
+              <Text size="xs" fw={600} className={classes.sectionLabel}>
+                Workspace
+              </Text>
+            )}
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon
+              const active = view === item.id
+              const pending = item.id === 'roster' ? rosterPendingCount : 0
+              const tooltipText = pending > 0 ? `${item.label} (${pending} pending)` : item.label
 
-          return (
-            <Tooltip
-              key={item.id}
-              content={tooltipText}
-              disabled={!collapsed}
-              positioning={{ placement: 'right' }}
-              openDelay={120}
-            >
-              <Button
-                position="relative"
-                variant="ghost"
-                size="sm"
-                width="100%"
-                height="36px"
-                px={collapsed ? 0 : 2.5}
-                rounded="md"
-                bg={active ? 'sidebarActiveBg' : 'transparent'}
-                color={active ? 'sidebarActiveFg' : 'sidebarFgMuted'}
-                fontWeight={active ? 'semibold' : 'medium'}
-                _hover={{
-                  bg: active ? 'sidebarActiveBg' : 'sidebarHoverBg',
-                  color: active ? 'sidebarActiveFg' : 'fg',
-                }}
-                justifyContent={collapsed ? 'center' : 'flex-start'}
-                gap={collapsed ? 0 : 2.5}
-                aria-label={tooltipText}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => onNavigate(item.id)}
-              >
-                {active && !collapsed && (
-                  <Box
-                    position="absolute"
-                    left={0}
-                    top="7px"
-                    bottom="7px"
-                    width="3px"
-                    roundedRight="full"
-                    bg={{ base: '#09090b', _dark: '#fafafa' }}
-                    aria-hidden="true"
-                  />
-                )}
-                <Icon size={17} aria-hidden="true" />
-                {!collapsed && (
-                  <Text as="span" fontSize="sm" flex="1" textAlign="left" truncate>
-                    {item.label}
-                  </Text>
-                )}
-                {!collapsed && pending > 0 && (
-                  <Badge colorPalette="orange" variant="solid" size="sm" rounded="full" px={2}>
-                    {pending}
-                  </Badge>
-                )}
-                {collapsed && pending > 0 && (
-                  <Box
-                    position="absolute"
-                    top="6px"
-                    right="10px"
-                    boxSize="7px"
-                    rounded="full"
-                    bg="orange.500"
-                    aria-hidden="true"
-                  />
-                )}
-              </Button>
-            </Tooltip>
-          )
-        })}
-      </Stack>
+              if (collapsed) {
+                return (
+                  <Tooltip key={item.id} label={tooltipText} position="right">
+                    <Indicator color="yellow" size={8} offset={4} disabled={pending === 0}>
+                      <ActionIcon
+                        size="lg"
+                        variant={active ? 'filled' : 'default'}
+                        autoContrast
+                        aria-label={tooltipText}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => onNavigate(item.id)}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                      </ActionIcon>
+                    </Indicator>
+                  </Tooltip>
+                )
+              }
 
-      {/* Utility footer */}
-      <Box
-        mt="auto"
-        px={collapsed ? 2 : 3}
-        py={3}
-        borderTopWidth="1px"
-        borderColor="sidebarBorder"
-      >
-        <Text srOnly aria-live="polite">
+              return (
+                <NavLink
+                  key={item.id}
+                  active={active}
+                  variant="filled"
+                  autoContrast
+                  label={item.label}
+                  leftSection={<Icon size={18} aria-hidden="true" />}
+                  rightSection={
+                    pending > 0 ? (
+                      <Badge size="xs" color="yellow" autoContrast>
+                        {pending}
+                      </Badge>
+                    ) : undefined
+                  }
+                  className={classes.navLink}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => onNavigate(item.id)}
+                />
+              )
+            })}
+          </Stack>
+        </Tooltip.Group>
+      </ScrollArea>
+
+      <Box className={classes.footer}>
+        <span className="sr-only" aria-live="polite">
           {backendOnline === null
             ? 'Checking backend connection'
             : backendOnline
               ? 'Backend online'
               : 'Backend offline. The ranking queue needs the backend.'}
-        </Text>
+        </span>
 
         {collapsed ? (
-          <Stack gap={2} align="center">
-            <Tooltip
-              content={backendOnline === false ? 'Backend offline (click to retry)' : statusLabel}
-              positioning={{ placement: 'right' }}
-              openDelay={120}
-            >
-              <IconButton
-                size="xs"
-                variant="ghost"
-                rounded="full"
-                _hover={{ bg: 'sidebarHoverBg' }}
-                aria-label={
-                  backendOnline === false ? 'Retry backend connection' : statusLabel
-                }
-                onClick={backendOnline === false ? onRetryHealth : undefined}
-                cursor={backendOnline === false ? 'pointer' : 'default'}
+          <Tooltip.Group openDelay={120}>
+            <Stack gap="xs" align="center">
+              <Tooltip
+                label={backendOnline === false ? 'Backend offline (click to retry)' : statusLabel}
+                position="right"
               >
-                <Box boxSize="9px" rounded="full" bg={statusColor} aria-hidden="true" />
-              </IconButton>
-            </Tooltip>
-            <Tooltip
-              content={colorMode === 'dark' ? 'Light mode' : 'Dark mode'}
-              positioning={{ placement: 'right' }}
-              openDelay={120}
-            >
-              <ColorModeButton
-                size="xs"
-                _hover={{ bg: 'sidebarHoverBg' }}
-                aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                aria-pressed={colorMode === 'dark'}
-              />
-            </Tooltip>
-          </Stack>
+                <ActionIcon
+                  size="sm"
+                  variant="default"
+                  aria-label={backendOnline === false ? 'Retry backend connection' : statusLabel}
+                  onClick={backendOnline === false ? onRetryHealth : undefined}
+                >
+                  <span className={`${classes.statusDot} ${statusClass}`} aria-hidden="true" />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip
+                label={isDark ? 'Light mode (Mod+J)' : 'Dark mode (Mod+J)'}
+                position="right"
+              >
+                <ActionIcon
+                  size="sm"
+                  variant="default"
+                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  aria-pressed={isDark}
+                  onClick={toggleColorScheme}
+                >
+                  {isDark ? <LuSun size={15} aria-hidden="true" /> : <LuMoon size={15} aria-hidden="true" />}
+                </ActionIcon>
+              </Tooltip>
+            </Stack>
+          </Tooltip.Group>
         ) : (
-          <Stack gap={2.5}>
-            <HStack justify="space-between" align="center" gap={2}>
-              <HStack gap={2} minW={0}>
-                <Box
-                  boxSize="8px"
-                  rounded="full"
-                  bg={statusColor}
-                  flexShrink={0}
-                  aria-hidden="true"
-                />
-                <Text fontSize="xs" color="sidebarFgMuted" fontWeight="medium" truncate>
+          <Stack gap="xs">
+            <Group justify="space-between" wrap="nowrap" gap="xs">
+              <Group gap="xs" wrap="nowrap" miw={0}>
+                <span className={`${classes.statusDot} ${statusClass}`} aria-hidden="true" />
+                <Text size="xs" fw={500} truncate>
                   {statusLabel}
                 </Text>
-              </HStack>
+              </Group>
               {backendOnline === false && (
-                <IconButton
-                  size="xs"
-                  variant="outline"
+                <ActionIcon
+                  size="sm"
+                  variant="default"
                   aria-label="Retry backend connection"
                   onClick={onRetryHealth}
                 >
-                  <LuRotateCw aria-hidden="true" />
-                </IconButton>
+                  <LuRotateCw size={14} aria-hidden="true" />
+                </ActionIcon>
               )}
-            </HStack>
+            </Group>
             {backendOnline === false && (
-              <Text fontSize="xs" color="sidebarFgMuted" lineHeight="short">
-                Start the backend on port 8000 (or 8011), then retry.
+              <Text size="xs" className={classes.subtitle}>
+                Start the backend with ./start.sh, then retry.
               </Text>
             )}
-            <HStack justify="space-between" align="center">
-              <Text fontSize="xs" color="sidebarFgMuted">
-                {colorMode === 'dark' ? 'Dark theme' : 'Light theme'}
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="xs" className={classes.subtitle}>
+                {isDark ? 'Dark theme' : 'Light theme'}
               </Text>
-              <ColorModeButton
-                size="xs"
-                _hover={{ bg: 'sidebarHoverBg' }}
-                aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                aria-pressed={colorMode === 'dark'}
-              />
-            </HStack>
+              <Tooltip label="Toggle theme (Mod+J)" position="right" openDelay={120}>
+                <ActionIcon
+                  size="sm"
+                  variant="default"
+                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  aria-pressed={isDark}
+                  onClick={toggleColorScheme}
+                >
+                  {isDark ? <LuSun size={15} aria-hidden="true" /> : <LuMoon size={15} aria-hidden="true" />}
+                </ActionIcon>
+              </Tooltip>
+            </Group>
           </Stack>
         )}
       </Box>

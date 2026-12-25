@@ -17,7 +17,7 @@ import {
   refreshRoster,
   removeLab,
 } from '../api/client'
-import { toaster } from '../components/ui/toaster'
+import { notifications } from '@mantine/notifications'
 import type {
   CatalogLab,
   QualifyPreviewResponse,
@@ -83,17 +83,16 @@ export function useRoster(): RosterState {
 
   function notifySync(sync: Awaited<ReturnType<typeof refreshRoster>>) {
     if (sync.proposals_created > 0) {
-      toaster.create({
+      notifications.show({
         title: `${sync.proposals_created} new qualifying candidate(s)`,
-        description: 'Review them in the Roster inbox.',
-        type: 'info',
+        message: 'Review them in the Roster inbox.',
       })
     }
     if (sync.retired.length > 0) {
-      toaster.create({
+      notifications.show({
         title: 'Auto-retired from roster',
-        description: sync.retired.join(', '),
-        type: 'warning',
+        message: sync.retired.join(', '),
+        color: 'yellow',
       })
     }
   }

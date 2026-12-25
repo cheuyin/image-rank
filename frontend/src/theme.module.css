@@ -1,0 +1,4 @@
+.dialogTitle {
+  font-weight: 700;
+  font-size: var(--mantine-font-size-lg);
+}
