@@ -25,6 +25,7 @@ class PromptSeed(BaseModel):
 
     id: str
     label: str
+    tag: str | None = None
     prompt: str
     version: int = 1
 

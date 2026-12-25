@@ -190,3 +190,31 @@ def test_generate_prompt_sample_error_statuses(tmp_path: Path, fake_provider) ->
 
     assert client.post("/api/prompts/missing/sample").status_code == 404
     assert client.post("/api/prompts/a/sample").status_code == 502
+
+
+def test_prompt_tag_create_update_and_clear(tmp_path: Path) -> None:
+    client = TestClient(create_app(_settings(tmp_path, ROWS)))
+
+    created = client.post(
+        "/api/prompts",
+        json={"label": "Orbital mechanic", "tag": "  Portrait  ", "prompt": "a portrait"},
+    )
+    assert created.status_code == 201
+    assert created.json()["tag"] == "Portrait"
+    pid = created.json()["id"]
+
+    # Updating only label preserves existing tag.
+    renamed = client.patch(f"/api/prompts/{pid}", json={"label": "Mechanic"})
+    assert renamed.status_code == 200
+    assert renamed.json()["tag"] == "Portrait"
+
+    # Explicit blank tag clears it to null.
+    cleared = client.patch(f"/api/prompts/{pid}", json={"tag": "   "})
+    assert cleared.status_code == 200
+    assert cleared.json()["tag"] is None
+
+    # Explicit null clears tag too.
+    retagged = client.patch(f"/api/prompts/{pid}", json={"tag": "Stress"})
+    assert retagged.json()["tag"] == "Stress"
+    nulled = client.patch(f"/api/prompts/{pid}", json={"tag": None})
+    assert nulled.json()["tag"] is None

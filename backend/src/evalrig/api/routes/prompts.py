@@ -20,6 +20,7 @@ def _prompt_response(row: PromptRow) -> PromptResponse:
     return PromptResponse(
         id=row.id,
         label=row.label,
+        tag=row.tag,
         prompt=row.prompt,
         version=row.version,
         sample_image_url=f"/api/images/{row.sample_image_path}" if row.sample_image_path else None,
@@ -43,6 +44,7 @@ async def create_prompt(payload: PromptCreateRequest, request: Request) -> Promp
             PromptInput(
                 id=payload.id,
                 label=payload.label,
+                tag=payload.tag,
                 prompt=payload.prompt,
             )
         )
@@ -60,7 +62,12 @@ async def update_prompt(
     try:
         row = request.app.state.prompt_service.update_prompt(
             prompt_id,
-            PromptPatch(label=payload.label, prompt=payload.prompt),
+            PromptPatch(
+                label=payload.label,
+                prompt=payload.prompt,
+                tag=payload.tag,
+                update_tag="tag" in payload.model_fields_set,
+            ),
         )
     except PromptNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

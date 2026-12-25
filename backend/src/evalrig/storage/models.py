@@ -42,6 +42,7 @@ class PromptRow(Base):
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
     label: Mapped[str] = mapped_column(String, nullable=False)
+    tag: Mapped[str | None] = mapped_column(String, nullable=True)
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     sample_image_path: Mapped[str | None] = mapped_column(String, nullable=True)

@@ -20,6 +20,7 @@ class ImageModelResponse(BaseModel):
 class PromptResponse(BaseModel):
     id: str
     label: str
+    tag: str | None = None
     prompt: str
     version: int
     sample_image_url: str | None = None
@@ -33,11 +34,13 @@ class PromptCreateRequest(BaseModel):
     # Optional: omitted ids are slugified from the label (deduped server-side).
     id: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]*$", max_length=80)
     label: str = Field(min_length=1, max_length=120)
+    tag: str | None = Field(default=None, max_length=40)
     prompt: str = Field(min_length=1, max_length=4000)
 
 
 class PromptUpdateRequest(BaseModel):
     label: str | None = Field(default=None, min_length=1, max_length=120)
+    tag: str | None = Field(default=None, max_length=40)
     prompt: str | None = Field(default=None, min_length=1, max_length=4000)
 
 

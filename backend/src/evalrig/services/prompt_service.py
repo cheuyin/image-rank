@@ -43,12 +43,22 @@ class PromptInput:
     id: str | None
     label: str
     prompt: str
+    tag: str | None = None
 
 
 @dataclass(frozen=True)
 class PromptPatch:
     label: str | None
     prompt: str | None
+    tag: str | None = None
+    update_tag: bool = False
+
+
+def _clean_tag(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 def load_seed_file(path: Path) -> list[PromptSeed]:
@@ -119,13 +129,14 @@ class PromptService:
                 PromptRow(
                     id=prompt_id,
                     label=label,
+                    tag=_clean_tag(request.tag),
                     prompt=prompt,
                     version=1,
                 )
             )
 
     def update_prompt(self, prompt_id: str, patch: PromptPatch) -> PromptRow:
-        if patch.label is None and patch.prompt is None:
+        if patch.label is None and patch.prompt is None and not patch.update_tag:
             raise PromptValidationError("nothing to update")
         with self._session_factory() as session:
             repo = PromptRepository(session)
@@ -136,6 +147,8 @@ class PromptService:
                 row.label = _require_text(patch.label, "label")
             if patch.prompt is not None:
                 row.prompt = _require_text(patch.prompt, "prompt")
+            if patch.update_tag:
+                row.tag = _clean_tag(patch.tag)
             row.version += 1
             return repo.save(row)
 
