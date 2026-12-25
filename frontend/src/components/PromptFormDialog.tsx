@@ -85,7 +85,7 @@ export default function PromptFormDialog({ open, initial, saving, onClose, onSub
           </Button>
           <Button
             bg="primarySolid"
-            color="white"
+            color="primarySolidFg"
             colorPalette="brand"
             loading={saving}
             loadingText="Saving…"

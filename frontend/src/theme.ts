@@ -1,15 +1,19 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
 
 /**
- * App theme (Chakra v3 createSystem). Semantic/design tokens only -
- * components should prefer semantic tokens (bg.subtle, fg.muted, …) so
- * light/dark mode both work without per-component color logic.
+ * App theme (Chakra v3 createSystem): sleek monochrome black + white
+ * palette with semantic tokens so light and dark modes stay crisp.
  */
 const config = defineConfig({
   globalCss: {
-    '::selection': { background: '{colors.brand.500}', color: '#04211d' },
+    '::selection': { background: '#3f3f46', color: '#fafafa' },
     '*::-webkit-scrollbar': { width: '10px', height: '10px' },
-    '*::-webkit-scrollbar-thumb': { background: '{colors.brand.900}', borderRadius: 'full', border: '3px solid transparent', backgroundClip: 'padding-box' },
+    '*::-webkit-scrollbar-thumb': {
+      background: '#52525b',
+      borderRadius: 'full',
+      border: '3px solid transparent',
+      backgroundClip: 'padding-box',
+    },
     '*::-webkit-scrollbar-track': { background: 'transparent' },
   },
   theme: {
@@ -24,18 +28,19 @@ const config = defineConfig({
         pairIn: { value: 'pairIn 0.18s ease-out' },
       },
       colors: {
+        /* Monochrome neutral scale for brand tokens across the app. */
         brand: {
-          50: { value: '#f0fdfa' },
-          100: { value: '#ccfbf1' },
-          200: { value: '#99f6e4' },
-          300: { value: '#5eead4' },
-          400: { value: '#2dd4bf' },
-          500: { value: '#14b8a6' },
-          600: { value: '#0d9488' },
-          700: { value: '#0f766e' },
-          800: { value: '#115e59' },
-          900: { value: '#134e4a' },
-          950: { value: '#042f2e' },
+          50: { value: '#fafafa' },
+          100: { value: '#f4f4f5' },
+          200: { value: '#e4e4e7' },
+          300: { value: '#d4d4d8' },
+          400: { value: '#a1a1aa' },
+          500: { value: '#71717a' },
+          600: { value: '#3f3f46' },
+          700: { value: '#27272a' },
+          800: { value: '#18181b' },
+          900: { value: '#09090b' },
+          950: { value: '#050506' },
         },
       },
       fonts: {
@@ -46,20 +51,20 @@ const config = defineConfig({
     },
     semanticTokens: {
       colors: {
-        /* Solid primary surfaces: white text on brand.600 measures 3.7:1
-           (detector F59); 700 passes WCAG AA in both color modes. Palette
-           roles: brand=primary, green/blue/red=status, orange=mock. */
+        /* High-contrast inverted monochrome CTA surfaces. */
         primarySolid: {
-          value: { base: '{colors.brand.700}', _dark: '{colors.brand.700}' },
+          value: { base: '#09090b', _dark: '#fafafa' },
         },
-        /* Status surfaces that must pass contrast in BOTH color modes (N7):
-           static dark backgrounds broke in light mode. */
+        primarySolidFg: {
+          value: { base: '#fafafa', _dark: '#09090b' },
+        },
+        /* Status surfaces that must pass contrast in both color modes. */
         dangerText: {
           value: { base: '{colors.red.600}', _dark: '{colors.red.300}' },
         },
-        /* Clean neutral navigation rail matched to the zinc canvas in both modes. */
+        /* Clean neutral navigation rail matched to the canvas in both modes. */
         sidebarBg: {
-          value: { base: '#f4f4f5', _dark: '#111113' },
+          value: { base: '#f4f4f5', _dark: '#0f0f11' },
         },
         sidebarBorder: {
           value: { base: '#e4e4e7', _dark: '#27272a' },
@@ -68,13 +73,13 @@ const config = defineConfig({
           value: { base: '#52525b', _dark: '#a1a1aa' },
         },
         sidebarHoverBg: {
-          value: { base: 'rgba(24, 24, 27, 0.06)', _dark: 'rgba(255, 255, 255, 0.06)' },
+          value: { base: 'rgba(9, 9, 11, 0.05)', _dark: 'rgba(255, 255, 255, 0.07)' },
         },
         sidebarActiveBg: {
-          value: { base: 'rgba(13, 148, 136, 0.12)', _dark: 'rgba(20, 184, 166, 0.14)' },
+          value: { base: 'rgba(9, 9, 11, 0.09)', _dark: 'rgba(255, 255, 255, 0.12)' },
         },
         sidebarActiveFg: {
-          value: { base: '{colors.brand.800}', _dark: '{colors.brand.300}' },
+          value: { base: '#09090b', _dark: '#fafafa' },
         },
       },
     },

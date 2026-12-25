@@ -33,10 +33,14 @@ export default function PairImageCard({ sideKey, side, prompt, aspect, voted, re
           borderWidth="1px"
           borderColor="border.subtle"
           outline={voted ? '3px solid' : undefined}
-          outlineColor="brand.400"
+          outlineColor={{ base: '#09090b', _dark: '#fafafa' }}
           cursor="zoom-in"
           aria-label={`Inspect ${sideKey}`}
-          _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '2px' }}
+          _focusVisible={{
+            outline: '2px solid',
+            outlineColor: { base: '#09090b', _dark: '#fafafa' },
+            outlineOffset: '2px',
+          }}
           onClick={() => onZoom(side.imageUrl)}
         >
           <Image

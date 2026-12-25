@@ -133,7 +133,7 @@ export default function PromptsView() {
             )}
             <Button
               bg="primarySolid"
-              color="white"
+              color="primarySolidFg"
               colorPalette="brand"
               onClick={() => setDialog({ mode: 'create' })}
             >
@@ -162,7 +162,7 @@ export default function PromptsView() {
           <Button
             size="sm"
             bg="primarySolid"
-            color="white"
+            color="primarySolidFg"
             colorPalette="brand"
             onClick={() => setDialog({ mode: 'create' })}
           >

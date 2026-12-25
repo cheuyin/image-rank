@@ -30,7 +30,7 @@ export default function EvalCompletion({ total, counts, onRestart }: Props) {
           </HStack>
           <Button
             bg="primarySolid"
-            color="white"
+            color="primarySolidFg"
             size="lg"
             width="fit-content"
             onClick={onRestart}

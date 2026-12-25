@@ -42,7 +42,11 @@ export default function PromptCard({ prompt, generating, onPreview, onEdit, onGe
               height="100%"
               padding={0}
               cursor="zoom-in"
-              _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '-2px' }}
+              _focusVisible={{
+                outline: '2px solid',
+                outlineColor: { base: '#09090b', _dark: '#fafafa' },
+                outlineOffset: '-2px',
+              }}
             >
               <Image
                 src={prompt.sampleImageUrl}

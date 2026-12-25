@@ -23,7 +23,7 @@ export default function QualityCostCard({ entries }: Props) {
     <Card.Root>
       <Card.Header>
         <Card.Title as="h2">Quality vs cost: top 5 by Elo</Card.Title>
-        <Card.Description>Teal = quality (Elo, anchored 1200-1800), orange = price per image. Shorter orange is cheaper.</Card.Description>
+        <Card.Description>Solid bar = quality (Elo, anchored 1200-1800), muted bar = price per image. Shorter price bar is cheaper.</Card.Description>
       </Card.Header>
       <Card.Body>
         {byElo.length === 0 ? (
@@ -46,16 +46,17 @@ export default function QualityCostCard({ entries }: Props) {
                     aria-label={`${entry.name} quality (Elo)`}
                   >
                     <Progress.Track>
-                      <Progress.Range bg={{ base: 'brand.600', _dark: 'brand.400' }} />
+                      <Progress.Range bg={{ base: '#09090b', _dark: '#fafafa' }} />
                     </Progress.Track>
                   </Progress.Root>
                   <Progress.Root
                     value={maxPrice > 0 ? ((entry.pricePerImageUsd ?? 0) / maxPrice) * 100 : 0}
-                    colorPalette="orange"
                     size="sm"
                     aria-label={`${entry.name} price per image`}
                   >
-                    <Progress.Track><Progress.Range /></Progress.Track>
+                    <Progress.Track>
+                      <Progress.Range bg={{ base: '#a1a1aa', _dark: '#52525b' }} />
+                    </Progress.Track>
                   </Progress.Root>
                 </Stack>
               </Box>

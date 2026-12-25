@@ -191,7 +191,7 @@ export default function SidebarContent({
                     bottom="7px"
                     width="3px"
                     roundedRight="full"
-                    bg="brand.500"
+                    bg={{ base: '#09090b', _dark: '#fafafa' }}
                     aria-hidden="true"
                   />
                 )}

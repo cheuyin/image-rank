@@ -192,7 +192,7 @@ export default function BlindEvalView(props: Props) {
           </HStack>
           <Progress.Root value={progress} size="xs" mt={2} aria-label="Eval progress">
             <Progress.Track>
-              <Progress.Range bg={{ base: 'brand.600', _dark: 'brand.400' }} />
+              <Progress.Range bg={{ base: '#09090b', _dark: '#fafafa' }} />
             </Progress.Track>
           </Progress.Root>
           <Text mt={3} fontStyle="italic">“{pair.prompt}”</Text>

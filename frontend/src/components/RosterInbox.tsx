@@ -123,7 +123,7 @@ export default function RosterInbox({ proposals, onQualify, onDismiss, onDismiss
                     <Button
                       size="sm"
                       bg="primarySolid"
-                      color="white"
+                      color="primarySolidFg"
                       colorPalette="brand"
                       aria-label={`Qualify ${proposal.model_slug}`}
                       onClick={() => onQualify(proposal.id)}

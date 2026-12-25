@@ -54,6 +54,8 @@ export default function PairZoomDialog({ zoom, prompt, onSelectSide, onClose }: 
               <Button
                 key={side}
                 size="xs"
+                bg={zoom?.label === side ? 'primarySolid' : undefined}
+                color={zoom?.label === side ? 'primarySolidFg' : undefined}
                 variant={zoom?.label === side ? 'solid' : 'ghost'}
                 colorPalette="brand"
                 aria-pressed={zoom?.label === side}

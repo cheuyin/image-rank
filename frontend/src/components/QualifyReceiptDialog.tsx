@@ -64,7 +64,7 @@ export default function QualifyReceiptDialog({ preview, confirming, onClose, onC
           </Button>
           <Button
             bg="primarySolid"
-            color="white"
+            color="primarySolidFg"
             colorPalette="brand"
             loading={confirming}
             loadingText="Starting…"

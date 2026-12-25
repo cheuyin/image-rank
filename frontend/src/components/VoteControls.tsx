@@ -28,7 +28,7 @@ export default function VoteControls(props: Props) {
           size="lg"
           h="48px"
           bg={vote === 'A' ? 'primarySolid' : undefined}
-          color={vote === 'A' ? 'white' : undefined}
+          color={vote === 'A' ? 'primarySolidFg' : undefined}
           variant={vote === 'A' ? 'solid' : 'outline'}
           colorPalette="brand"
           aria-pressed={vote === 'A'}
@@ -42,7 +42,7 @@ export default function VoteControls(props: Props) {
           size="lg"
           h="48px"
           bg={vote === 'B' ? 'primarySolid' : undefined}
-          color={vote === 'B' ? 'white' : undefined}
+          color={vote === 'B' ? 'primarySolidFg' : undefined}
           variant={vote === 'B' ? 'solid' : 'outline'}
           colorPalette="brand"
           aria-pressed={vote === 'B'}
@@ -75,6 +75,8 @@ export default function VoteControls(props: Props) {
         <HStack justify="center" gap={2} flexWrap="wrap">
           <Button
             size="sm"
+            bg={vote === 'tie' ? 'primarySolid' : undefined}
+            color={vote === 'tie' ? 'primarySolidFg' : undefined}
             variant={vote === 'tie' ? 'solid' : 'outline'}
             colorPalette="brand"
             aria-pressed={vote === 'tie'}
@@ -103,7 +105,7 @@ export default function VoteControls(props: Props) {
             <Button
               ref={props.nextRef}
               bg="primarySolid"
-              color="white"
+              color="primarySolidFg"
               colorPalette="brand"
               size="sm"
               disabled={index >= total - 1}
