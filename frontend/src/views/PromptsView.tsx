@@ -1,97 +1,145 @@
-import { useState } from 'react'
-import { Badge, Box, Card, Heading, HStack, Stack, Text } from '@chakra-ui/react'
+import { useCallback, useMemo, useState } from 'react'
+import { Box, Heading, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 
+import PromptCard from '../components/PromptCard'
 import PromptFormDialog, { type PromptFormValues } from '../components/PromptFormDialog'
+import PromptPreviewDialog from '../components/PromptPreviewDialog'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/empty-state'
-import { usePrompts } from '../hooks/usePrompts'
 import { toaster } from '../components/ui/toaster'
+import { usePrompts } from '../hooks/usePrompts'
 import type { PromptEntry } from '../types'
 
 type DialogState = { mode: 'create' } | { mode: 'edit'; prompt: PromptEntry } | null
 
 export default function PromptsView() {
-  const { prompts, loading, loadError, refresh, addPrompt, editPrompt } = usePrompts()
+  const {
+    prompts,
+    loading,
+    loadError,
+    generatingIds,
+    refresh,
+    addPrompt,
+    editPrompt,
+    generateSample,
+  } = usePrompts()
   const [dialog, setDialog] = useState<DialogState>(null)
+  const [preview, setPreview] = useState<PromptEntry | null>(null)
   const [saving, setSaving] = useState(false)
 
-  async function handleSubmit(values: PromptFormValues) {
-    setSaving(true)
-    try {
-      if (dialog?.mode === 'edit') {
-        await editPrompt(dialog.prompt.id, {
-          label: values.label,
-          prompt: values.prompt,
+  const missingCount = useMemo(
+    () => prompts.filter((row) => row.sampleImageUrl === null).length,
+    [prompts],
+  )
+  const anyGenerating = Object.keys(generatingIds).length > 0
+
+  const handleSubmit = useCallback(
+    async (values: PromptFormValues) => {
+      setSaving(true)
+      try {
+        if (dialog?.mode === 'edit') {
+          await editPrompt(dialog.prompt.id, {
+            label: values.label,
+            prompt: values.prompt,
+          })
+          toaster.create({ title: 'Prompt updated', description: values.label, type: 'success' })
+        } else {
+          await addPrompt({
+            id: values.id || null,
+            label: values.label,
+            prompt: values.prompt,
+          })
+          toaster.create({ title: 'Prompt added', description: values.label, type: 'success' })
+        }
+        setDialog(null)
+      } catch (error) {
+        toaster.create({
+          title: dialog?.mode === 'edit' ? 'Could not save changes' : 'Could not add prompt',
+          description: error instanceof Error ? error.message : String(error),
+          type: 'error',
         })
-        toaster.create({ title: 'Prompt updated', description: values.label, type: 'success' })
-      } else {
-        await addPrompt({
-          id: values.id || null,
-          label: values.label,
-          prompt: values.prompt,
-        })
-        toaster.create({ title: 'Prompt added', description: values.label, type: 'success' })
+      } finally {
+        setSaving(false)
       }
-      setDialog(null)
-    } catch (error) {
+    },
+    [addPrompt, dialog, editPrompt],
+  )
+
+  const handleGenerateSample = useCallback(
+    async (prompt: PromptEntry) => {
+      try {
+        await generateSample(prompt.id)
+        toaster.create({ title: 'Sample updated', description: prompt.label, type: 'success' })
+      } catch (error) {
+        toaster.create({
+          title: 'Could not generate sample',
+          description: error instanceof Error ? error.message : String(error),
+          type: 'error',
+        })
+      }
+    },
+    [generateSample],
+  )
+
+  const handleGenerateMissing = useCallback(async () => {
+    const missing = prompts.filter((row) => row.sampleImageUrl === null)
+    let failed = 0
+    for (const row of missing) {
+      try {
+        await generateSample(row.id)
+      } catch {
+        failed += 1
+      }
+    }
+    if (failed > 0) {
       toaster.create({
-        title: dialog?.mode === 'edit' ? 'Could not save changes' : 'Could not add prompt',
-        description: error instanceof Error ? error.message : String(error),
+        title: `Generated ${missing.length - failed} of ${missing.length} samples`,
+        description: `${failed} failed. Try regenerating individual cards.`,
         type: 'error',
       })
-    } finally {
-      setSaving(false)
+    } else if (missing.length > 0) {
+      toaster.create({
+        title: `Generated ${missing.length} sample(s)`,
+        type: 'success',
+      })
     }
-  }
-
-  const renderList = (rows: PromptEntry[]) =>
-    rows.length === 0 ? (
-      <Text color="fg.muted" fontSize="sm">No prompts yet. Add the first one above.</Text>
-    ) : (
-      <Stack gap={3}>
-        {rows.map((prompt) => (
-          <HStack key={prompt.id} justify="space-between" align="start" gap={3} flexWrap="wrap">
-            <Box minWidth={0} flex="1">
-              <HStack gap={2} flexWrap="wrap">
-                <Text fontWeight="medium">{prompt.label}</Text>
-                <Badge colorPalette="gray" variant="subtle" fontFamily="mono">{prompt.id}</Badge>
-                <Badge colorPalette="brand" variant="subtle">v{prompt.version}</Badge>
-              </HStack>
-              <Text color="fg.muted" fontSize="sm" lineClamp={{ base: 'none', md: 2 }}>{prompt.prompt}</Text>
-            </Box>
-            <Button
-              size="sm"
-              variant="outline"
-              colorPalette="brand"
-              aria-label={`Edit prompt ${prompt.label}`}
-              onClick={() => setDialog({ mode: 'edit', prompt })}
-            >
-              Edit
-            </Button>
-          </HStack>
-        ))}
-      </Stack>
-    )
+  }, [generateSample, prompts])
 
   return (
     <Stack gap={6}>
       <Box>
         <HStack justify="space-between" align="start" flexWrap="wrap" gap={3}>
           <Box>
-            <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>Prompts</Heading>
+            <Heading as="h1" size="xl" tabIndex={-1} _focus={{ outline: 'none' }}>
+              Prompts
+            </Heading>
             <Text color="fg.muted">
-              The versioned prompt bank behind every pair. Edits bump the version; generations
-              already made keep the prompt text they were created with.
+              {prompts.length} prompt(s) in the versioned bank. Edits bump the version; existing
+              generations keep the prompt text they were created with.
             </Text>
           </Box>
-          <Button
-            bg="primarySolid"
-            color="white"
-            colorPalette="brand"
-            onClick={() => setDialog({ mode: 'create' })}
-          >
-            Add prompt
-          </Button>
+          <HStack gap={2} flexWrap="wrap">
+            {missingCount > 0 && (
+              <Button
+                variant="outline"
+                colorPalette="brand"
+                disabled={anyGenerating}
+                loading={anyGenerating}
+                loadingText="Generating…"
+                onClick={() => void handleGenerateMissing()}
+              >
+                Generate missing ({missingCount})
+              </Button>
+            )}
+            <Button
+              bg="primarySolid"
+              color="white"
+              colorPalette="brand"
+              onClick={() => setDialog({ mode: 'create' })}
+            >
+              Add prompt
+            </Button>
+          </HStack>
         </HStack>
       </Box>
 
@@ -106,14 +154,34 @@ export default function PromptsView() {
             Reload prompts
           </Button>
         </EmptyState>
+      ) : prompts.length === 0 ? (
+        <EmptyState
+          title="No prompts yet"
+          description="Add your first prompt to start building the evaluation bank."
+        >
+          <Button
+            size="sm"
+            bg="primarySolid"
+            color="white"
+            colorPalette="brand"
+            onClick={() => setDialog({ mode: 'create' })}
+          >
+            Add prompt
+          </Button>
+        </EmptyState>
       ) : (
-        <Card.Root>
-          <Card.Header>
-            <Card.Title as="h2">Prompt bank</Card.Title>
-            <Card.Description>{prompts.length} prompt(s), seeded from the versioned bank file.</Card.Description>
-          </Card.Header>
-          <Card.Body>{renderList(prompts)}</Card.Body>
-        </Card.Root>
+        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={5}>
+          {prompts.map((prompt) => (
+            <PromptCard
+              key={prompt.id}
+              prompt={prompt}
+              generating={Boolean(generatingIds[prompt.id])}
+              onPreview={setPreview}
+              onEdit={(entry) => setDialog({ mode: 'edit', prompt: entry })}
+              onGenerateSample={(entry) => void handleGenerateSample(entry)}
+            />
+          ))}
+        </SimpleGrid>
       )}
 
       <PromptFormDialog
@@ -124,6 +192,8 @@ export default function PromptsView() {
         onClose={() => setDialog(null)}
         onSubmit={(values) => void handleSubmit(values)}
       />
+
+      <PromptPreviewDialog prompt={preview} onClose={() => setPreview(null)} />
     </Stack>
   )
 }

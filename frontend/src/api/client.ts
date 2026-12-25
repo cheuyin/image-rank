@@ -71,11 +71,15 @@ export function updatePrompt(id: string, payload: PromptUpdatePayload): Promise<
   return patchJson<PromptResponse>(`/api/prompts/${encodeURIComponent(id)}`, payload)
 }
 
+export function generatePromptSample(id: string): Promise<PromptResponse> {
+  return postJson<PromptResponse>(`/api/prompts/${encodeURIComponent(id)}/sample`, {})
+}
+
 export function listRuns(limit = 20): Promise<RunResponse[]> {
   return getJson<RunResponse[]>(`/api/runs?limit=${limit}`)
 }
 
-export function listOpenPairs(limit = 100): Promise<EvalPairResponse[]> {
+export function listOpenPairs(limit = 200): Promise<EvalPairResponse[]> {
   return getJson<EvalPairResponse[]>(`/api/eval/pairs?limit=${limit}`)
 }
 
@@ -137,6 +141,15 @@ export async function removeLab(lab: string): Promise<void> {
   })
   if (!response.ok) {
     throw new Error(`DELETE /api/roster/labs/${lab} failed (${response.status})`)
+  }
+}
+
+export async function voidPair(pairId: string): Promise<void> {
+  const response = await fetch(`/api/eval/pairs/${encodeURIComponent(pairId)}/void`, {
+    method: 'POST',
+  })
+  if (!response.ok) {
+    throw new Error(`POST /api/eval/pairs/${pairId}/void failed (${response.status})`)
   }
 }
 

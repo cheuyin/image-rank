@@ -10,6 +10,11 @@ export interface PromptResponse {
   label: string
   prompt: string
   version: number
+  sample_image_url: string | null
+  sample_model_slug: string | null
+  sample_provider_name: string | null
+  sample_cost_usd: number | null
+  sample_prompt_version: number | null
 }
 
 /** Prompt bank row as rendered by the Prompts view. */
@@ -18,6 +23,11 @@ export interface PromptEntry {
   label: string
   prompt: string
   version: number
+  sampleImageUrl: string | null
+  sampleModelSlug: string | null
+  sampleProviderName: string | null
+  sampleCostUsd: number | null
+  samplePromptVersion: number | null
 }
 
 export interface PromptCreatePayload {

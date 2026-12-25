@@ -1,8 +1,8 @@
-/** Prompt bank list + add/edit actions over the prompts API. */
+/** Prompt bank list, add/edit actions, and sample thumbnail generation. */
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { createPrompt, getPrompts, updatePrompt } from '../api/client'
+import { createPrompt, generatePromptSample, getPrompts, updatePrompt } from '../api/client'
 import type { PromptCreatePayload, PromptEntry, PromptResponse, PromptUpdatePayload } from '../types'
 
 function mapPrompt(row: PromptResponse): PromptEntry {
@@ -11,6 +11,11 @@ function mapPrompt(row: PromptResponse): PromptEntry {
     label: row.label,
     prompt: row.prompt,
     version: row.version,
+    sampleImageUrl: row.sample_image_url,
+    sampleModelSlug: row.sample_model_slug,
+    sampleProviderName: row.sample_provider_name,
+    sampleCostUsd: row.sample_cost_usd,
+    samplePromptVersion: row.sample_prompt_version,
   }
 }
 
@@ -18,6 +23,7 @@ export function usePrompts() {
   const [prompts, setPrompts] = useState<PromptEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [generatingIds, setGeneratingIds] = useState<Record<string, boolean>>({})
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -68,5 +74,20 @@ export function usePrompts() {
     [refresh],
   )
 
-  return { prompts, loading, loadError, refresh, addPrompt, editPrompt }
+  const generateSample = useCallback(async (id: string) => {
+    setGeneratingIds((prev) => ({ ...prev, [id]: true }))
+    try {
+      const updated = mapPrompt(await generatePromptSample(id))
+      setPrompts((prev) => prev.map((row) => (row.id === id ? updated : row)))
+      return updated
+    } finally {
+      setGeneratingIds((prev) => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+    }
+  }, [])
+
+  return { prompts, loading, loadError, generatingIds, refresh, addPrompt, editPrompt, generateSample }
 }
