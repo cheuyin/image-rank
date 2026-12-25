@@ -22,6 +22,11 @@ class PromptResponse(BaseModel):
     label: str
     prompt: str
     version: int
+    sample_image_url: str | None = None
+    sample_model_slug: str | None = None
+    sample_provider_name: str | None = None
+    sample_cost_usd: float | None = None
+    sample_prompt_version: int | None = None
 
 
 class PromptCreateRequest(BaseModel):

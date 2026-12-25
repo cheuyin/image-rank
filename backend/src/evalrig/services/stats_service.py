@@ -132,6 +132,8 @@ class StatsService:
         tied: list[tuple[str, str]] = []
 
         for _pair, vote, gen_a, gen_b in decided:
+            if vote.vote is VoteKind.VOID:
+                continue
             scope_a, scope_b = overall[gen_a.model_slug], overall[gen_b.model_slug]
             scope_a.pairs_rated += 1
             scope_b.pairs_rated += 1

@@ -34,6 +34,7 @@ class VoteKind(StrEnum):
     B = "b"
     TIE = "tie"
     BOTH_BAD = "both_bad"
+    VOID = "void"
 
 
 class PromptRow(Base):
@@ -43,6 +44,11 @@ class PromptRow(Base):
     label: Mapped[str] = mapped_column(String, nullable=False)
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    sample_image_path: Mapped[str | None] = mapped_column(String, nullable=True)
+    sample_model_slug: Mapped[str | None] = mapped_column(String, nullable=True)
+    sample_provider_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    sample_cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sample_prompt_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
 
 

@@ -18,6 +18,7 @@ from evalrig.services.eval_service import (
     PairNotFoundError,
     PairValidationError,
     RunNotFoundError,
+    VoteLockedError,
     VoteRecord,
 )
 
@@ -106,7 +107,18 @@ async def record_vote(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PairValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except VoteLockedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _vote_response(record)
+
+
+@router.post("/eval/pairs/{pair_id}/void", status_code=204)
+async def void_pair(pair_id: str, request: Request) -> Response:
+    try:
+        request.app.state.eval_service.void_pair(pair_id)
+    except PairNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(status_code=204)
 
 
 @router.delete("/eval/pairs/{pair_id}/votes", status_code=204)

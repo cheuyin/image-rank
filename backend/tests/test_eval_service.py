@@ -1,16 +1,21 @@
 """Eval service: blind pair construction, presented-vote translation."""
 
+import random
 from pathlib import Path
 
 import pytest
 
 from evalrig.core.config import Settings
 from evalrig.services.eval_service import (
+    EvalPairRecord,
     EvalService,
+    EvalSideRecord,
     GenerationNotFoundError,
     PairNotFoundError,
     PairValidationError,
     RunNotFoundError,
+    VoteLockedError,
+    interleave_pairs,
 )
 from evalrig.storage.database import make_session_factory
 from evalrig.storage.models import GenerationRow, GenerationRunRow, VoteKind
@@ -124,14 +129,27 @@ def test_presented_votes_translate_to_canonical_slots(tmp_path: Path) -> None:
         assert [v.vote for v in votes] == [VoteKind.B]  # left is canonical slot b
         assert votes[0].reason_codes == ["adherence"]
 
-    service.record_vote(pair.id, "B", [], "")
-    with factory() as session:
-        assert [v.vote for v in EvalRepository(session).list_votes()] == [VoteKind.A]
+    with pytest.raises(VoteLockedError):
+        service.record_vote(pair.id, "B", [], "")
 
     with pytest.raises(PairValidationError):
         service.record_vote(pair.id, "C", [], "")
     with pytest.raises(PairNotFoundError):
         service.record_vote("missing", "A", [], "")
+
+
+def test_void_pair_removes_from_queue_and_leaderboard(tmp_path: Path) -> None:
+    from evalrig.services.stats_service import StatsService
+
+    factory, service, run, gen_a, gen_b = _seed(tmp_path)
+    pair = service.create_pair(gen_a.id, gen_b.id)
+    service.record_vote(pair.id, "A", [], "")
+    service.void_pair(pair.id)
+    assert service.list_open_pairs() == []
+    assert service.create_pairs_for_run(run.id) == []
+    assert StatsService(factory).leaderboard().entries == ()
+    with pytest.raises(PairNotFoundError):
+        service.void_pair("missing")
 
 
 def test_delete_vote_reopens_pair(tmp_path: Path) -> None:
@@ -171,3 +189,62 @@ def test_create_pairs_for_run_only_crosses_models(tmp_path: Path) -> None:
 
     with pytest.raises(RunNotFoundError):
         service.create_pairs_for_run("missing-run")
+
+
+def test_interleave_pairs_rotates_prompts_without_adjacent_repeats() -> None:
+    def make_pair(pid: str, prompt: str, left_id: str, right_id: str) -> EvalPairRecord:
+        return EvalPairRecord(
+            id=pid,
+            prompt_text=prompt,
+            aspect_ratio="4:3",
+            left=EvalSideRecord(left_id, f"{left_id}.png", 100, 100, "1K", "r"),
+            right=EvalSideRecord(right_id, f"{right_id}.png", 100, 100, "1K", "r"),
+        )
+
+    pairs = [
+        make_pair(f"{prompt}-{i}", prompt, f"{prompt}-g{i}a", f"{prompt}-g{i}b")
+        for prompt in ("p1", "p2", "p3", "p4")
+        for i in range(4)
+    ]
+    ordered = interleave_pairs(pairs, rng=random.Random(42))
+    assert len(ordered) == len(pairs)
+    assert {p.id for p in ordered} == {p.id for p in pairs}
+    for prev, curr in zip(ordered, ordered[1:], strict=False):
+        assert prev.prompt_text != curr.prompt_text
+    # First round contains every prompt exactly once.
+    assert {p.prompt_text for p in ordered[:4]} == {"p1", "p2", "p3", "p4"}
+
+
+def test_list_open_pairs_interleaves_across_prompts(tmp_path: Path) -> None:
+    factory, service, run, _gen_a, _gen_b = _seed(tmp_path)
+    with factory() as session:
+        gens = GenerationRepository(session)
+        for idx in range(3):
+            prompt = f"prompt {idx}"
+            ga = gens.add_generation(
+                GenerationRow(
+                    run_id=run.id,
+                    model_slug="m/a",
+                    prompt_text=prompt,
+                    aspect_ratio="1:1",
+                    resolution="1K",
+                    image_path=f"{idx}a.png",
+                    sha256=f"{idx}" + "a" * 63,
+                )
+            )
+            gb = gens.add_generation(
+                GenerationRow(
+                    run_id=run.id,
+                    model_slug="m/b",
+                    prompt_text=prompt,
+                    aspect_ratio="1:1",
+                    resolution="1K",
+                    image_path=f"{idx}b.png",
+                    sha256=f"{idx}" + "b" * 63,
+                )
+            )
+            service.create_pair(ga.id, gb.id)
+
+    open_pairs = service.list_open_pairs(limit=10)
+    assert len(open_pairs) == 3
+    assert len({p.prompt_text for p in open_pairs}) == 3

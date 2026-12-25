@@ -83,6 +83,18 @@ def test_pair_vote_lifecycle(tmp_path: Path, fake_provider) -> None:
     assert reveal["right"]["model_slug"] == by_id[pair["right"]["generation_id"]]["model_slug"]
     assert reveal["reason_codes"] == ["adherence"]
     assert client.get("/api/eval/pairs").json() == []  # decided pairs leave the queue
+    assert (
+        client.post(
+            f"/api/eval/pairs/{pair['id']}/votes",
+            json={"vote": "B", "reason_codes": [], "note": ""},
+        ).status_code
+        == 409
+    )
+
+    assert client.post(f"/api/eval/pairs/{pair['id']}/void").status_code == 204
+    assert client.get("/api/eval/pairs").json() == []
+    assert client.get("/api/leaderboard").json() == {"entries": []}
+    assert client.post("/api/eval/pairs/nope/void").status_code == 404
 
     assert client.delete(f"/api/eval/pairs/{pair['id']}/votes").status_code == 204
     assert [p["id"] for p in client.get("/api/eval/pairs").json()] == [pair["id"]]

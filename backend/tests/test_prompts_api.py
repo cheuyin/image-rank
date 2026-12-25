@@ -130,3 +130,63 @@ def test_seed_is_idempotent_across_app_instances(tmp_path: Path) -> None:
     second = create_app(settings, session_factory=factory)
     client = TestClient(second)
     assert len(client.get("/api/prompts").json()) == 3
+
+
+def test_generate_prompt_sample_stores_preview_separate_from_generations(
+    tmp_path: Path, fake_provider
+) -> None:
+    seed_file = tmp_path / "prompts.jsonl"
+    seed_file.write_text("\n".join(json.dumps(r) for r in ROWS), encoding="utf-8")
+    settings = Settings(
+        database_url=f"sqlite:///{tmp_path}/sample.db",
+        data_dir=str(tmp_path / "data"),
+        prompts_seed_path=str(seed_file),
+        prompt_sample_model="m/b",
+    )
+    client = TestClient(create_app(settings, image_provider=fake_provider))
+
+    response = client.post("/api/prompts/a/sample")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sample_image_url"] is not None
+    assert body["sample_image_url"].startswith("/api/images/")
+    assert body["sample_model_slug"] == "m/b"
+    assert body["sample_provider_name"] == "FakeProvider"
+    assert body["sample_cost_usd"] == 0.04
+    assert body["sample_prompt_version"] == 1
+
+    # Provider received pinned endpoint with aspect_ratio and no resolution.
+    req = fake_provider.requests[-1]
+    assert req.model == "m/b"
+    assert req.provider_only == ("pin-b",)
+    assert req.aspect_ratio == "4:3"
+    assert req.resolution is None
+
+    # Image bytes are served by the existing images endpoint.
+    img = client.get(body["sample_image_url"])
+    assert img.status_code == 200
+    assert img.content.startswith(b"\x89PNG")
+
+    # Preview never leaks into eval generations.
+    assert client.get("/api/generations").json() == []
+
+    # Editing the prompt bumps version without wiping the old sample metadata.
+    edited = client.patch("/api/prompts/a", json={"prompt": "one, revised"}).json()
+    assert edited["version"] == 2
+    assert edited["sample_prompt_version"] == 1
+    assert edited["sample_image_url"] == body["sample_image_url"]
+
+
+def test_generate_prompt_sample_error_statuses(tmp_path: Path, fake_provider) -> None:
+    seed_file = tmp_path / "prompts.jsonl"
+    seed_file.write_text("\n".join(json.dumps(r) for r in ROWS), encoding="utf-8")
+    settings = Settings(
+        database_url=f"sqlite:///{tmp_path}/sample-err.db",
+        data_dir=str(tmp_path / "data"),
+        prompts_seed_path=str(seed_file),
+        prompt_sample_model="m/fail",
+    )
+    client = TestClient(create_app(settings, image_provider=fake_provider))
+
+    assert client.post("/api/prompts/missing/sample").status_code == 404
+    assert client.post("/api/prompts/a/sample").status_code == 502

@@ -8,6 +8,7 @@ so statistics never need to re-derive what the rater saw.
 """
 
 import random
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
@@ -39,6 +40,10 @@ class PairNotFoundError(EvalError):
 
 
 class PairValidationError(EvalError):
+    pass
+
+
+class VoteLockedError(EvalError):
     pass
 
 
@@ -89,14 +94,66 @@ def _side(row: GenerationRow, *, revealed: bool) -> EvalSideRecord:
     )
 
 
+def interleave_pairs(
+    records: list[EvalPairRecord], rng: random.Random | None = None
+) -> list[EvalPairRecord]:
+    """Round-robin interleave pairs across prompts with shuffled matchups.
+
+    Avoids back-to-back repeats of the same prompt (including across round
+    boundaries when more than one prompt remains) and prefers not reusing
+    a generation_id immediately from the previous pair.
+    """
+    if len(records) <= 1:
+        return list(records)
+    chooser = rng or random.Random()
+    buckets: dict[str, list[EvalPairRecord]] = defaultdict(list)
+    for record in records:
+        buckets[record.prompt_text].append(record)
+    for bucket in buckets.values():
+        chooser.shuffle(bucket)
+
+    ordered: list[EvalPairRecord] = []
+    last_prompt: str | None = None
+    last_gen_ids: set[str] = set()
+
+    while buckets:
+        prompts = list(buckets.keys())
+        chooser.shuffle(prompts)
+        if len(prompts) > 1 and prompts[0] == last_prompt:
+            prompts[0], prompts[1] = prompts[1], prompts[0]
+
+        for prompt in prompts:
+            bucket = buckets.get(prompt)
+            if not bucket:
+                continue
+            pick_idx = next(
+                (
+                    i
+                    for i, candidate in enumerate(bucket)
+                    if candidate.left.generation_id not in last_gen_ids
+                    and candidate.right.generation_id not in last_gen_ids
+                ),
+                0,
+            )
+            chosen = bucket.pop(pick_idx)
+            ordered.append(chosen)
+            last_prompt = prompt
+            last_gen_ids = {chosen.left.generation_id, chosen.right.generation_id}
+            if not bucket:
+                del buckets[prompt]
+    return ordered
+
+
 class EvalService:
     def __init__(
         self,
         session_factory: sessionmaker,
         left_picker: Callable[[str, str], str] | None = None,
+        rng: random.Random | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._left_picker = left_picker or (lambda a, b: random.choice((a, b)))
+        self._rng = rng
 
     def _pair_record(
         self, session: Session, pair: EvalPairRow, *, revealed: bool
@@ -179,8 +236,10 @@ class EvalService:
 
     def list_open_pairs(self, limit: int = 100) -> list[EvalPairRecord]:
         with self._session_factory() as session:
-            pairs = EvalRepository(session).list_open_pairs(limit=limit)
-            return [self._pair_record(session, p, revealed=False) for p in pairs]
+            # Fetch a wide pool before slicing so every prompt enters the rotation.
+            pairs = EvalRepository(session).list_open_pairs(limit=max(limit, 1000))
+            records = [self._pair_record(session, p, revealed=False) for p in pairs]
+        return interleave_pairs(records, rng=self._rng)[:limit]
 
     def record_vote(
         self, pair_id: str, presented_vote: str, reason_codes: list[str], note: str
@@ -192,6 +251,10 @@ class EvalService:
             pair = eval_repo.get_pair(pair_id)
             if pair is None:
                 raise PairNotFoundError(f"pair not found: {pair_id}")
+            if pair.vote is not None:
+                raise VoteLockedError(
+                    "vote is locked once revealed; void the pair to discard a misclick"
+                )
             if presented_vote == "tie":
                 kind = VoteKind.TIE
             elif presented_vote == "both-bad":
@@ -231,3 +294,11 @@ class EvalService:
             if eval_repo.get_pair(pair_id) is None:
                 raise PairNotFoundError(f"pair not found: {pair_id}")
             eval_repo.delete_vote(pair_id)
+
+    def void_pair(self, pair_id: str) -> None:
+        """Permanently void a pair so it never returns to eval or affects stats."""
+        with self._session_factory() as session:
+            eval_repo = EvalRepository(session)
+            if eval_repo.get_pair(pair_id) is None:
+                raise PairNotFoundError(f"pair not found: {pair_id}")
+            eval_repo.upsert_vote(pair_id, VoteKind.VOID, [], "")

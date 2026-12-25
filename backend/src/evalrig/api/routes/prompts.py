@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Request
 
 from evalrig.api.schemas import PromptCreateRequest, PromptResponse, PromptUpdateRequest
+from evalrig.providers.base import ProviderError
 from evalrig.services.prompt_service import (
     PromptConflictError,
     PromptInput,
@@ -21,6 +22,11 @@ def _prompt_response(row: PromptRow) -> PromptResponse:
         label=row.label,
         prompt=row.prompt,
         version=row.version,
+        sample_image_url=f"/api/images/{row.sample_image_path}" if row.sample_image_path else None,
+        sample_model_slug=row.sample_model_slug,
+        sample_provider_name=row.sample_provider_name,
+        sample_cost_usd=row.sample_cost_usd,
+        sample_prompt_version=row.sample_prompt_version,
     )
 
 
@@ -60,4 +66,15 @@ async def update_prompt(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PromptValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _prompt_response(row)
+
+
+@router.post("/prompts/{prompt_id}/sample", response_model=PromptResponse)
+async def generate_prompt_sample(prompt_id: str, request: Request) -> PromptResponse:
+    try:
+        row = await request.app.state.prompt_service.generate_sample(prompt_id)
+    except PromptNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     return _prompt_response(row)

@@ -31,7 +31,13 @@ def create_app(
     provider = image_provider or OpenRouterProvider(settings)
     factory = session_factory or make_session_factory(settings)
 
-    prompt_service = PromptService(factory, Path(settings.prompts_seed_path))
+    prompt_service = PromptService(
+        factory,
+        Path(settings.prompts_seed_path),
+        provider=provider,
+        image_dir=Path(settings.data_dir) / "images",
+        sample_model=settings.prompt_sample_model,
+    )
     prompt_service.ensure_seeded()
     eval_service = EvalService(factory)
     generation_service = GenerationService(
