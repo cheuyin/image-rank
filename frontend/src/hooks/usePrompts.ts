@@ -9,6 +9,7 @@ function mapPrompt(row: PromptResponse): PromptEntry {
   return {
     id: row.id,
     label: row.label,
+    tag: row.tag,
     prompt: row.prompt,
     version: row.version,
     sampleImageUrl: row.sample_image_url,

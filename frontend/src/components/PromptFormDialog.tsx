@@ -1,4 +1,4 @@
-/** Add/edit prompt dialog: label, optional id (create only), prompt text. */
+/** Add/edit prompt dialog: label, optional tag, optional id (create only), prompt text. */
 
 import { useState } from 'react'
 import { Input, Stack, Textarea } from '@chakra-ui/react'
@@ -19,6 +19,7 @@ import type { PromptEntry } from '../types'
 export interface PromptFormValues {
   id: string
   label: string
+  tag: string
   prompt: string
 }
 
@@ -26,15 +27,24 @@ interface Props {
   open: boolean
   /** Existing prompt when editing; null when adding. */
   initial: PromptEntry | null
+  availableTags: string[]
   saving: boolean
   onClose: () => void
   onSubmit: (values: PromptFormValues) => void
 }
 
 // Seeded from `initial` at mount; the parent remounts via `key` per dialog target.
-export default function PromptFormDialog({ open, initial, saving, onClose, onSubmit }: Props) {
+export default function PromptFormDialog({
+  open,
+  initial,
+  availableTags,
+  saving,
+  onClose,
+  onSubmit,
+}: Props) {
   const [id, setId] = useState(initial?.id ?? '')
   const [label, setLabel] = useState(initial?.label ?? '')
+  const [tag, setTag] = useState(initial?.tag ?? '')
   const [prompt, setPrompt] = useState(initial?.prompt ?? '')
 
   const valid = label.trim() !== '' && prompt.trim() !== ''
@@ -60,13 +70,30 @@ export default function PromptFormDialog({ open, initial, saving, onClose, onSub
                 />
               </Field>
             )}
-            <Field label="Label" required>
+            <Field label="Title" required>
               <Input
-                aria-label="Prompt label"
+                aria-label="Prompt title"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder="Portrait: golden hour"
+                placeholder="Orbital mechanic"
               />
+            </Field>
+            <Field
+              label="Tag (optional)"
+              helperText="What the prompt tests (for browsing and filtering)."
+            >
+              <Input
+                aria-label="Prompt tag"
+                list="prompt-tag-options"
+                value={tag}
+                onChange={(e) => setTag(e.target.value)}
+                placeholder="Portrait, Text, World, Craft, Illustration, Stress"
+              />
+              <datalist id="prompt-tag-options">
+                {availableTags.map((item) => (
+                  <option key={item} value={item} />
+                ))}
+              </datalist>
             </Field>
             <Field label="Prompt" required>
               <Textarea
@@ -90,7 +117,14 @@ export default function PromptFormDialog({ open, initial, saving, onClose, onSub
             loading={saving}
             loadingText="Saving…"
             disabled={!valid || saving}
-            onClick={() => onSubmit({ id: id.trim(), label: label.trim(), prompt: prompt.trim() })}
+            onClick={() =>
+              onSubmit({
+                id: id.trim(),
+                label: label.trim(),
+                tag: tag.trim(),
+                prompt: prompt.trim(),
+              })
+            }
           >
             {initial ? 'Save changes' : 'Add prompt'}
           </Button>

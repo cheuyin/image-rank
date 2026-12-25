@@ -27,6 +27,11 @@ export default function PromptPreviewDialog({ prompt, onClose }: Props) {
             <DialogTitle>{prompt?.label}</DialogTitle>
             {prompt && (
               <>
+                {prompt.tag && (
+                  <Badge colorPalette="gray" variant="outline">
+                    {prompt.tag}
+                  </Badge>
+                )}
                 <Badge colorPalette="gray" variant="subtle" fontFamily="mono">
                   {prompt.id}
                 </Badge>

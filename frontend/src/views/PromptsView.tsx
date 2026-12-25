@@ -25,7 +25,23 @@ export default function PromptsView() {
   } = usePrompts()
   const [dialog, setDialog] = useState<DialogState>(null)
   const [preview, setPreview] = useState<PromptEntry | null>(null)
+  const [activeTag, setActiveTag] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const row of prompts) {
+      if (row.tag) counts.set(row.tag, (counts.get(row.tag) ?? 0) + 1)
+    }
+    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }, [prompts])
+
+  const availableTags = useMemo(() => tagCounts.map(([tag]) => tag), [tagCounts])
+
+  const visiblePrompts = useMemo(
+    () => (activeTag === null ? prompts : prompts.filter((row) => row.tag === activeTag)),
+    [activeTag, prompts],
+  )
 
   const missingCount = useMemo(
     () => prompts.filter((row) => row.sampleImageUrl === null).length,
@@ -40,6 +56,7 @@ export default function PromptsView() {
         if (dialog?.mode === 'edit') {
           await editPrompt(dialog.prompt.id, {
             label: values.label,
+            tag: values.tag || null,
             prompt: values.prompt,
           })
           toaster.create({ title: 'Prompt updated', description: values.label, type: 'success' })
@@ -47,6 +64,7 @@ export default function PromptsView() {
           await addPrompt({
             id: values.id || null,
             label: values.label,
+            tag: values.tag || null,
             prompt: values.prompt,
           })
           toaster.create({ title: 'Prompt added', description: values.label, type: 'success' })
@@ -143,6 +161,41 @@ export default function PromptsView() {
         </HStack>
       </Box>
 
+      {!loading && !loadError && tagCounts.length > 0 && (
+        <HStack gap={2} flexWrap="wrap" role="group" aria-label="Filter prompts by tag">
+          <Button
+            size="xs"
+            rounded="full"
+            bg={activeTag === null ? 'primarySolid' : undefined}
+            color={activeTag === null ? 'primarySolidFg' : undefined}
+            variant={activeTag === null ? 'solid' : 'outline'}
+            colorPalette="brand"
+            aria-pressed={activeTag === null}
+            onClick={() => setActiveTag(null)}
+          >
+            All ({prompts.length})
+          </Button>
+          {tagCounts.map(([tag, count]) => {
+            const selected = activeTag === tag
+            return (
+              <Button
+                key={tag}
+                size="xs"
+                rounded="full"
+                bg={selected ? 'primarySolid' : undefined}
+                color={selected ? 'primarySolidFg' : undefined}
+                variant={selected ? 'solid' : 'outline'}
+                colorPalette="brand"
+                aria-pressed={selected}
+                onClick={() => setActiveTag(selected ? null : tag)}
+              >
+                {tag} ({count})
+              </Button>
+            )
+          })}
+        </HStack>
+      )}
+
       {loading ? (
         <Text color="fg.muted">Loading prompts…</Text>
       ) : loadError ? (
@@ -169,9 +222,18 @@ export default function PromptsView() {
             Add prompt
           </Button>
         </EmptyState>
+      ) : visiblePrompts.length === 0 ? (
+        <EmptyState
+          title={`No prompts tagged "${activeTag}"`}
+          description="Pick another tag or clear the filter to view all prompts."
+        >
+          <Button size="sm" variant="outline" colorPalette="brand" onClick={() => setActiveTag(null)}>
+            Show all prompts
+          </Button>
+        </EmptyState>
       ) : (
         <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={5}>
-          {prompts.map((prompt) => (
+          {visiblePrompts.map((prompt) => (
             <PromptCard
               key={prompt.id}
               prompt={prompt}
@@ -188,6 +250,7 @@ export default function PromptsView() {
         key={dialog === null ? 'closed' : dialog.mode === 'edit' ? dialog.prompt.id : 'new'}
         open={dialog !== null}
         initial={dialog?.mode === 'edit' ? dialog.prompt : null}
+        availableTags={availableTags}
         saving={saving}
         onClose={() => setDialog(null)}
         onSubmit={(values) => void handleSubmit(values)}

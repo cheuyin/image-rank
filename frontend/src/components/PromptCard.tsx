@@ -113,6 +113,11 @@ export default function PromptCard({ prompt, generating, onPreview, onEdit, onGe
             v{prompt.version}
           </Badge>
         </HStack>
+        {prompt.tag && (
+          <Badge colorPalette="gray" variant="outline" size="xs" alignSelf="flex-start">
+            {prompt.tag}
+          </Badge>
+        )}
         <Text color="fg.muted" fontSize="sm" lineClamp={3}>
           {prompt.prompt}
         </Text>

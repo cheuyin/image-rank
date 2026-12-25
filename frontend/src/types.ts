@@ -8,6 +8,7 @@ export interface HealthResponse {
 export interface PromptResponse {
   id: string
   label: string
+  tag: string | null
   prompt: string
   version: number
   sample_image_url: string | null
@@ -21,6 +22,7 @@ export interface PromptResponse {
 export interface PromptEntry {
   id: string
   label: string
+  tag: string | null
   prompt: string
   version: number
   sampleImageUrl: string | null
@@ -33,11 +35,13 @@ export interface PromptEntry {
 export interface PromptCreatePayload {
   id?: string | null
   label: string
+  tag?: string | null
   prompt: string
 }
 
 export interface PromptUpdatePayload {
   label?: string
+  tag?: string | null
   prompt?: string
 }
 
