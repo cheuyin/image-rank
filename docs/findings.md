@@ -34,6 +34,18 @@ pushed the batch right up against our `$7.08` balance and triggered `HTTP 402`
 on 3 late `grok` calls. Always budget headroom for token-billed image models
 even when output dimensions look fixed.
 
+## 2026-12-24: `HTTP 402` triggered despite `$0.43` remaining balance
+
+With `$0.4295` remaining on OpenRouter (`get-credits`: `total_credits: 70`,
+`total_usage: 69.570501291`), all 4 retry calls returned `HTTP 402`
+(`"Insufficient credits"`) immediately:
+- 3 x `x-ai/grok-imagine-image-2.0` (`$0.08` each, `$0.24` total)
+- 1 x `black-forest-labs/flux-3-image` (`$0.10` each)
+
+Even though actual cost was well below `$0.43`, OpenRouter's pre-authorization
+check blocks image requests once remaining balance drops this low. Keep at
+least `~$1` to `$2` of headroom on the account when running image batches.
+
 ## 2026-12-24: BFL moderation false positive on `illus-scifi`
 
 `black-forest-labs/flux-3-image` returned `HTTP 400` with
