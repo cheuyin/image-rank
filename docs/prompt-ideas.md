@@ -24,3 +24,21 @@ during blind rating.
     horizontally and vertically, distorted by ripples).
   - Chrome or brushed-metal appliance / curved glass table reflecting an overhead
     light source and surrounding room objects accurately.
+
+### 2. High-entropy / nonsense strings (literal character fidelity)
+
+- **Target tag:** `Text`
+- **What it tests:** Pure character-level obedience (mixed letters, digits, and
+  symbols) without letting the model lean on English language priors to
+  autocomplete familiar words.
+- **Why it works for blind eval:** Models often try to "correct" arbitrary
+  strings into real words or drop punctuation like `.` and `@`. Errors are
+  objective and fast to spot side by side.
+- **Calibration note:** Keep strings around 8 to 12 characters so top models
+  can actually pass while weaker models fail cleanly (too long risks mostly
+  `Both bad` votes and little Elo separation).
+- **Possible angles:**
+  - Brushed-aluminum hardware serial plate or security badge reading
+    `SN: Q7X-492.8@K`.
+  - Minimalist printed card or shipping label with a high-entropy code like
+    `fja.324f@9x` or `v3.zk9q@402`.
