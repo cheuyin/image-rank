@@ -2,12 +2,20 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  @mixin hover {
+    border-color: light-dark(#cbd5e1, #334155);
+    box-shadow: light-dark(var(--mantine-shadow-sm), none);
+  }
 }
 
 .mediaSection {
   position: relative;
-  background-color: light-dark(#f4f4f5, #111113);
-  border-bottom: 1px solid var(--mantine-color-border, light-dark(#e4e4e7, #27272a));
+  background-color: light-dark(#0f1219, #080a10);
+  border-bottom: 1px solid light-dark(#e2e8f0, #22293d);
 }
 
 .mediaButton {

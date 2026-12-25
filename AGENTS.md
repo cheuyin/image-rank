@@ -74,9 +74,11 @@ Frontend structure rules (enforceable, not aspirational):
 
 Mantine rules:
 
-- Monochrome `ink` zinc `virtualColor` palette (`primaryColor: 'ink'`,
-  `primaryShade: { light: 6, dark: 7 }`, `autoContrast: true`); one filled
-  primary action per view, secondary actions use `variant="default"`.
+- 60-30-10 color-theory palette: pure gallery white canvas / deep obsidian-slate
+  sidebar rail (`#0f1219` light, `#080a10` dark) with Royal Indigo / Cobalt
+  accent (`primaryColor: 'cobalt'`, `primaryShade: { light: 6, dark: 6 }`,
+  `autoContrast: true`) over cool-slate neutrals; one filled primary action per
+  view, secondary actions use `variant="default"`.
 - Styles live in CSS modules (`*.module.css`) using Mantine CSS variables and
   `light-dark()` (PostCSS via `postcss-preset-mantine`); avoid inline `style`
   objects for layout.

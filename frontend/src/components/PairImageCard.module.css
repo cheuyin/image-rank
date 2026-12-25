@@ -2,36 +2,46 @@
   display: block;
   width: 100%;
   padding: 0;
-  border: 1px solid var(--mantine-color-border, light-dark(#e4e4e7, #27272a));
+  border: 1px solid light-dark(#dbe2ee, #22293d);
   border-radius: var(--mantine-radius-md);
-  background-color: light-dark(#f4f4f5, #111113);
+  background-color: #0f1219;
+  box-shadow: light-dark(var(--mantine-shadow-xs), none);
   overflow: hidden;
   cursor: zoom-in;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  @mixin hover {
+    border-color: light-dark(#94a3b8, #3b4664);
+    box-shadow: light-dark(var(--mantine-shadow-sm), none);
+  }
 }
 
 .frame:focus-visible {
-  outline: 2px solid light-dark(#09090b, #fafafa);
+  outline: 2px solid var(--mantine-color-cobalt-6);
   outline-offset: 2px;
 }
 
 .voted {
-  outline: 3px solid light-dark(#09090b, #fafafa);
-  outline-offset: 0;
+  border-color: var(--mantine-color-cobalt-6);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+
+  @mixin hover {
+    border-color: var(--mantine-color-cobalt-6);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.32);
+  }
 }
 
 .image {
   width: 100%;
   height: auto;
+  max-height: min(62dvh, 620px);
   object-fit: contain;
   display: block;
 }
 
-@media (min-width: 48em) {
-  .image {
-    height: min(62dvh, 620px);
-  }
-}
-
 .provenance {
   overflow-wrap: anywhere;
+  color: light-dark(#475569, #94a3b8);
 }

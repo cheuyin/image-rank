@@ -12,7 +12,7 @@
 }
 
 .topRow {
-  background-color: light-dark(#f4f4f5, #18181b);
+  background-color: light-dark(rgba(79, 70, 229, 0.05), rgba(99, 102, 241, 0.1));
 }
 
 .slugLine {

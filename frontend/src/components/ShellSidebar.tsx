@@ -54,10 +54,11 @@ export default function ShellSidebar({
               opened={mobileOpen}
               onClick={onOpenMobile}
               size="sm"
+              color="#f8fafc"
               aria-label="Open navigation"
             />
             <img src="/logo.svg" alt="" className={classes.mobileLogo} />
-            <Text fw={600} size="sm" truncate>
+            <Text fw={600} size="sm" className={classes.brandTitle} truncate>
               {activeLabel}
             </Text>
           </Group>

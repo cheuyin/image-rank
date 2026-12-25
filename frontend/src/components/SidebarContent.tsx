@@ -80,6 +80,7 @@ export default function SidebarContent({
                 <ActionIcon
                   variant="default"
                   size="sm"
+                  className={classes.railAction}
                   aria-label="Expand sidebar"
                   onClick={onToggleCollapse}
                 >
@@ -93,7 +94,7 @@ export default function SidebarContent({
             <Group gap="xs" wrap="nowrap" miw={0}>
               <img src="/logo.svg" alt="" className={classes.logo} />
               <Stack gap={0} miw={0}>
-                <Text fw={600} size="sm" truncate>
+                <Text fw={600} size="sm" className={classes.brandTitle} truncate>
                   Image Rank
                 </Text>
                 <Text size="xs" className={classes.subtitle} truncate>
@@ -105,6 +106,7 @@ export default function SidebarContent({
               <ActionIcon
                 variant="default"
                 size="sm"
+                className={classes.railAction}
                 aria-label="Close navigation"
                 onClick={onCloseMobile}
               >
@@ -116,6 +118,7 @@ export default function SidebarContent({
                   <ActionIcon
                     variant="default"
                     size="sm"
+                    className={classes.railAction}
                     aria-label="Collapse sidebar"
                     onClick={onToggleCollapse}
                   >
@@ -149,7 +152,7 @@ export default function SidebarContent({
                       <ActionIcon
                         size="lg"
                         variant={active ? 'filled' : 'default'}
-                        autoContrast
+                        className={active ? classes.railActionActive : classes.railAction}
                         aria-label={tooltipText}
                         aria-current={active ? 'page' : undefined}
                         onClick={() => onNavigate(item.id)}
@@ -205,6 +208,7 @@ export default function SidebarContent({
                 <ActionIcon
                   size="sm"
                   variant="default"
+                  className={classes.railAction}
                   aria-label={backendOnline === false ? 'Retry backend connection' : statusLabel}
                   onClick={backendOnline === false ? onRetryHealth : undefined}
                 >
@@ -218,6 +222,7 @@ export default function SidebarContent({
                 <ActionIcon
                   size="sm"
                   variant="default"
+                  className={classes.railAction}
                   aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                   aria-pressed={isDark}
                   onClick={toggleColorScheme}
@@ -232,7 +237,7 @@ export default function SidebarContent({
             <Group justify="space-between" wrap="nowrap" gap="xs">
               <Group gap="xs" wrap="nowrap" miw={0}>
                 <span className={`${classes.statusDot} ${statusClass}`} aria-hidden="true" />
-                <Text size="xs" fw={500} truncate>
+                <Text size="xs" fw={500} className={classes.statusText} truncate>
                   {statusLabel}
                 </Text>
               </Group>
@@ -240,6 +245,7 @@ export default function SidebarContent({
                 <ActionIcon
                   size="sm"
                   variant="default"
+                  className={classes.railAction}
                   aria-label="Retry backend connection"
                   onClick={onRetryHealth}
                 >
@@ -260,6 +266,7 @@ export default function SidebarContent({
                 <ActionIcon
                   size="sm"
                   variant="default"
+                  className={classes.railAction}
                   aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                   aria-pressed={isDark}
                   onClick={toggleColorScheme}

@@ -3,12 +3,17 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background-color: light-dark(#f4f4f5, #111113);
+  background-color: light-dark(#0f1219, #080a10);
+  color: #f8fafc;
 }
 
 .header {
   padding: var(--mantine-spacing-sm);
-  border-bottom: 1px solid light-dark(#e4e4e7, #27272a);
+  border-bottom: 1px solid #1e2433;
+}
+
+.brandTitle {
+  color: #f8fafc;
 }
 
 .navScroll {
@@ -23,28 +28,71 @@
 .navLink {
   border-radius: var(--mantine-radius-md);
   font-weight: 500;
+  color: #cbd5e1;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+
+  @mixin hover {
+    background-color: #191f2e;
+    color: #ffffff;
+  }
 }
 
 .navLink[data-active] {
   font-weight: 600;
+  background-color: var(--mantine-color-cobalt-6);
+  color: #ffffff;
+
+  @mixin hover {
+    background-color: var(--mantine-color-cobalt-7);
+    color: #ffffff;
+  }
+}
+
+.railAction {
+  background-color: #161b27;
+  border-color: #262f45;
+  color: #cbd5e1;
+
+  @mixin hover {
+    background-color: #1f2638;
+    border-color: #36415e;
+    color: #ffffff;
+  }
+}
+
+.railActionActive {
+  background-color: var(--mantine-color-cobalt-6);
+  border-color: transparent;
+  color: #ffffff;
+
+  @mixin hover {
+    background-color: var(--mantine-color-cobalt-7);
+    color: #ffffff;
+  }
 }
 
 .sectionLabel {
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: light-dark(#52525b, #a1a1aa);
+  letter-spacing: 0.08em;
+  color: #7c87a1;
   padding: 0 var(--mantine-spacing-xs) 4px;
 }
 
 .subtitle {
-  color: light-dark(#52525b, #a1a1aa);
+  color: #8b95ad;
   line-height: 1.25;
+}
+
+.statusText {
+  color: #e2e8f0;
 }
 
 .footer {
   margin-top: auto;
   padding: var(--mantine-spacing-sm);
-  border-top: 1px solid light-dark(#e4e4e7, #27272a);
+  border-top: 1px solid #1e2433;
 }
 
 .statusDot {
@@ -55,15 +103,15 @@
 }
 
 .statusOnline {
-  background-color: var(--mantine-color-green-6);
+  background-color: #22c55e;
 }
 
 .statusChecking {
-  background-color: var(--mantine-color-yellow-5);
+  background-color: #eab308;
 }
 
 .statusOffline {
-  background-color: var(--mantine-color-red-6);
+  background-color: #ef4444;
 }
 
 .logo {
@@ -73,8 +121,9 @@
 }
 
 .mobileHeader {
-  background-color: light-dark(#f4f4f5, #111113);
-  border-bottom: 1px solid light-dark(#e4e4e7, #27272a);
+  background-color: light-dark(#0f1219, #080a10);
+  border-bottom: 1px solid #1e2433;
+  color: #f8fafc;
 }
 
 .mobileLogo {
@@ -84,8 +133,8 @@
 }
 
 .navbarSurface {
-  background-color: light-dark(#f4f4f5, #111113);
-  border-right: 1px solid light-dark(#e4e4e7, #27272a);
+  background-color: light-dark(#0f1219, #080a10);
+  border-right: 1px solid #1e2433;
 }
 
 .drawerNav {

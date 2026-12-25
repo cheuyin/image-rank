@@ -171,18 +171,20 @@ export default function BlindEvalView(props: Props) {
         <Title order={1} tabIndex={-1} ref={headingRef}>
           Blind eval
         </Title>
-        <Text size="sm">Same prompt, same size: model names hidden until you vote.</Text>
+        <Text size="sm" className={classes.mutedText}>
+          Same prompt, same size: model names hidden until you vote.
+        </Text>
       </Box>
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>
 
       <Stack gap="xs">
-        <Text size="sm" className="tabular-nums">
+        <Text size="sm" className={`tabular-nums ${classes.mutedText}`}>
           Pair {index + 1} of {total} · {decidedCount} decided
         </Text>
         <Progress value={progress} size="xs" aria-label="Eval progress" />
-        <Text fs="italic" mt="xs">
+        <Text fs="italic" mt="xs" className={classes.promptQuote}>
           &ldquo;{pair.prompt}&rdquo;
         </Text>
       </Stack>

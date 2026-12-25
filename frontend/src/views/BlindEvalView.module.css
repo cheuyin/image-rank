@@ -1,3 +1,13 @@
 .pairFrame {
   animation: pairIn 0.18s ease-out;
 }
+
+.mutedText {
+  color: light-dark(#475569, #94a3b8);
+}
+
+.promptQuote {
+  border-left: 2px solid var(--mantine-color-cobalt-6);
+  padding-left: var(--mantine-spacing-sm);
+  color: light-dark(#1e293b, #e2e8f0);
+}
