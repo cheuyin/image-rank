@@ -51,8 +51,9 @@ least `~$1` to `$2` of headroom on the account when running image batches.
 `black-forest-labs/flux-3-image` returned `HTTP 400` with
 `"Black Forest Labs blocked this request through content moderation."` on
 `illus-scifi` (an isometric orbital greenhouse cutaway with hydroponic beds and
-an orange cat asleep on a console). All 6 other active roster models generated
-the prompt without issue.
+an orange cat asleep on a console). Reproduced identically on a retry after
+topping up credits. All 6 other active roster models generated the prompt
+without issue.
 
 ## 2026-12-24: Endpoint pricing vs actual billed cost discrepancies
 
@@ -77,8 +78,8 @@ leaving `width` and `height` as `null` in `generations`.
 
 ## 2026-12-24: 24-prompt sweep baseline (`4:3` / `2K`)
 
-164 of 168 planned generations completed across 24 prompts (`$8.9861` total
-spend, `480` blind pairs created, `0` missing files):
+167 of 168 planned generations completed across 24 prompts (`$9.2261` total
+spend, `498` of `504` blind pairs created, `0` missing files):
 
 | Model | Completed | Avg cost | Total cost | Avg latency | Output size |
 | --- | --- | --- | --- | --- | --- |
@@ -87,12 +88,11 @@ spend, `480` blind pairs created, `0` missing files):
 | `bytedance-seed/seedream-5-5` | 24 / 24 | `$0.0350` | `$0.8400` | `24.9s` | `2048x1536` |
 | `google/gemini-nano-banana-3` | 24 / 24 | `$0.0605` | `$1.4525` | `16.0s` | `2336x1752` |
 | `openai/gpt-image-2.6-sunburst` | 24 / 24 | `$0.0736` | `$1.7666` | `53.4s` | `1536x1152` |
-| `x-ai/grok-imagine-image-2.0` | 21 / 24 | `$0.0800` | `$1.6800` | `75.7s` | `2368x1776` |
+| `x-ai/grok-imagine-image-2.0` | 24 / 24 | `$0.0800` | `$1.9200` | `76.0s` | `2368x1776` |
 | `black-forest-labs/flux-3-image` | 23 / 24 | `$0.1000` | `$2.3000` | `22.1s` | `2368x1776` |
 
-Missing cells: `illus-scifi` on `black-forest-labs/flux-3-image` (HTTP `400`
-moderation), and `world-lifestyle`, `world-scifi-1`, `world-scifi-2` on
-`x-ai/grok-imagine-image-2.0` (stopped on HTTP `402` balance reservation).
+Lone missing cell: `illus-scifi` on `black-forest-labs/flux-3-image`
+(reproducible HTTP `400` moderation false positive from Black Forest Labs).
 
 *(Running the remaining 18 prompts with LPT slowest-first scheduling at max 3
 concurrent calls per model and 12 globally cut runtime sharply compared to
