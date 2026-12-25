@@ -57,6 +57,25 @@ const config = defineConfig({
         dangerText: {
           value: { base: '{colors.red.600}', _dark: '{colors.red.300}' },
         },
+        /* Clean neutral navigation rail matched to the zinc canvas in both modes. */
+        sidebarBg: {
+          value: { base: '#f4f4f5', _dark: '#111113' },
+        },
+        sidebarBorder: {
+          value: { base: '#e4e4e7', _dark: '#27272a' },
+        },
+        sidebarFgMuted: {
+          value: { base: '#52525b', _dark: '#a1a1aa' },
+        },
+        sidebarHoverBg: {
+          value: { base: 'rgba(24, 24, 27, 0.06)', _dark: 'rgba(255, 255, 255, 0.06)' },
+        },
+        sidebarActiveBg: {
+          value: { base: 'rgba(13, 148, 136, 0.12)', _dark: 'rgba(20, 184, 166, 0.14)' },
+        },
+        sidebarActiveFg: {
+          value: { base: '{colors.brand.800}', _dark: '{colors.brand.300}' },
+        },
       },
     },
   },

@@ -1,18 +1,12 @@
-/** Primary navigation sidebar: brand, view links, data/backend status. */
+/** Responsive navigation shell: collapsible desktop rail + mobile drawer. */
 
-import { Badge, Box, HStack, IconButton, Image, Stack, Text } from '@chakra-ui/react'
-import { LuEye, LuListChecks, LuRotateCw, LuTrophy, LuUsers } from 'react-icons/lu'
+import { Box, Drawer, HStack, IconButton, Image, Portal, Text } from '@chakra-ui/react'
+import { LuMenu } from 'react-icons/lu'
 
-import { Button } from './ui/button'
-import { ColorModeButton, useColorMode } from './ui/color-mode'
+import { NAV_ITEMS } from './navItems'
+import SidebarContent from './SidebarContent'
+import { useSidebar } from '../hooks/useSidebar'
 import type { ViewId } from '../hooks/useHashView'
-
-const NAV_ITEMS: { id: ViewId; label: string; icon: typeof LuEye }[] = [
-  { id: 'eval', label: 'Blind eval', icon: LuEye },
-  { id: 'roster', label: 'Roster', icon: LuUsers },
-  { id: 'prompts', label: 'Prompts', icon: LuListChecks },
-  { id: 'leaderboard', label: 'Leaderboard', icon: LuTrophy },
-]
 
 interface Props {
   view: ViewId
@@ -23,113 +17,139 @@ interface Props {
   rosterPendingCount?: number
 }
 
-export default function ShellSidebar({ view, onNavigate, backendOnline, onRetryHealth, rosterPendingCount = 0 }: Props) {
-  const { colorMode } = useColorMode()
+export default function ShellSidebar({
+  view,
+  onNavigate,
+  backendOnline,
+  onRetryHealth,
+  rosterPendingCount = 0,
+}: Props) {
+  const { collapsed, toggleCollapsed, mobileOpen, openMobile, closeMobile } = useSidebar()
+  const activeLabel = NAV_ITEMS.find((item) => item.id === view)?.label ?? 'Image Rank'
+  const statusColor =
+    backendOnline === true ? 'green.500' : backendOnline === null ? 'yellow.500' : 'red.500'
+
+  const handleMobileNavigate = (next: ViewId) => {
+    onNavigate(next)
+    closeMobile()
+  }
 
   return (
-    <Box
-      as="nav"
-      aria-label="Primary"
-      width={{ base: '64px', md: '224px' }}
-      flexShrink={0}
-      borderRightWidth="1px"
-      borderColor="border.subtle"
-      bg="bg.canvas"
-      px={{ base: 2, md: 3 }}
-      py={4}
-      display="flex"
-      flexDirection="column"
-      gap={6}
-      position="sticky"
-      top={0}
-      height="100dvh"
-    >
-      <HStack gap={3} align="center" justify={{ base: 'center', md: 'flex-start' }}>
-        <Image src="/logo.svg" alt="" boxSize="30px" flexShrink={0} />
-        <Stack gap={0} display={{ base: 'none', md: 'flex' }}>
-          <Text fontWeight="semibold" fontSize="md" letterSpacing="tight" lineHeight="short">
-            Image Rank
+    <>
+      {/* Mobile top bar */}
+      <HStack
+        as="header"
+        display={{ base: 'flex', md: 'none' }}
+        position="sticky"
+        top={0}
+        zIndex="sticky"
+        height="56px"
+        px={3}
+        gap={3}
+        justify="space-between"
+        bg="sidebarBg"
+        borderBottomWidth="1px"
+        borderColor="sidebarBorder"
+        flexShrink={0}
+      >
+        <HStack gap={2} minW={0}>
+          <IconButton
+            size="sm"
+            variant="ghost"
+            _hover={{ bg: 'sidebarHoverBg' }}
+            aria-label="Open navigation"
+            aria-expanded={mobileOpen}
+            onClick={openMobile}
+          >
+            <LuMenu size={18} aria-hidden="true" />
+          </IconButton>
+          <Image src="/logo.svg" alt="" boxSize="24px" flexShrink={0} />
+          <Text fontWeight="semibold" fontSize="sm" letterSpacing="tight" truncate>
+            {activeLabel}
           </Text>
-          <Text color="fg.muted" fontSize="11px" lineHeight="short">
-            Personal, minimalist eval of the best image models
-          </Text>
-        </Stack>
-        <Text srOnly>Image Rank</Text>
+        </HStack>
+        <Box
+          boxSize="8px"
+          rounded="full"
+          bg={statusColor}
+          flexShrink={0}
+          mr={1}
+          title={
+            backendOnline === null
+              ? 'Checking backend'
+              : backendOnline
+                ? 'Backend online'
+                : 'Backend offline'
+          }
+          aria-hidden="true"
+        />
       </HStack>
 
-      <Stack gap={1}>
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const active = view === item.id
-          return (
-            <Button
-              key={item.id}
-              variant="ghost"
-              size="sm"
-              bg={active ? 'bg.subtle' : undefined}
-              color={active ? 'fg' : 'fg.muted'}
-              fontWeight={active ? 'semibold' : 'normal'}
-              _hover={{ bg: 'bg.subtle', color: 'fg' }}
-              justifyContent={{ base: 'center', md: 'flex-start' }}
-              aria-label={item.label}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
+      {/* Mobile slide-out drawer */}
+      <Drawer.Root
+        open={mobileOpen}
+        placement="start"
+        size="xs"
+        onOpenChange={(e) => {
+          if (!e.open) closeMobile()
+        }}
+      >
+        <Portal>
+          <Drawer.Backdrop />
+          <Drawer.Positioner>
+            <Drawer.Content
+              bg="sidebarBg"
+              borderRightWidth="1px"
+              borderColor="sidebarBorder"
+              width="260px"
+              maxW="82vw"
+              padding={0}
             >
-              <Icon aria-hidden="true" />
-              <Text as="span" display={{ base: 'none', md: 'inline' }}>
-                {item.label}
-              </Text>
-              {item.id === 'roster' && rosterPendingCount > 0 && (
-                <Badge colorPalette="orange" variant="solid" size="sm" ml={{ base: 0, md: 1 }}>
-                  {rosterPendingCount}
-                </Badge>
-              )}
-            </Button>
-          )
-        })}
-      </Stack>
+              <Drawer.Title srOnly>Navigation</Drawer.Title>
+              <Box as="nav" aria-label="Primary" height="100%">
+                <SidebarContent
+                  view={view}
+                  collapsed={false}
+                  isMobileDrawer
+                  onNavigate={handleMobileNavigate}
+                  onCloseMobile={closeMobile}
+                  backendOnline={backendOnline}
+                  onRetryHealth={onRetryHealth}
+                  rosterPendingCount={rosterPendingCount}
+                />
+              </Box>
+            </Drawer.Content>
+          </Drawer.Positioner>
+        </Portal>
+      </Drawer.Root>
 
-      <Box mt="auto">
-        <Stack gap={3}>
-          <HStack gap={2} flexWrap="wrap">
-            <Text srOnly aria-live="polite">
-              {backendOnline === null
-                ? 'Checking backend connection'
-                : backendOnline
-                  ? 'Backend online'
-                  : 'Backend offline. The ranking queue needs the backend.'}
-            </Text>
-            <Box
-              boxSize="10px"
-              rounded="full"
-              bg={backendOnline ? 'green.500' : backendOnline === null ? 'yellow.500' : 'gray.500'}
-              aria-hidden="true"
-            />
-            <Badge colorPalette={backendOnline ? 'green' : 'gray'} variant="subtle" display={{ base: 'none', md: 'inline-flex' }}>
-              {backendOnline === null ? 'checking backend…' : backendOnline ? 'backend online' : 'backend offline'}
-            </Badge>
-            <Text fontSize="9px" color="fg.muted" display={{ base: 'block', md: 'none' }} width="100%" textAlign="center">
-              {backendOnline === null ? 'checking' : backendOnline ? 'online' : 'offline'}
-            </Text>
-            {backendOnline === false && (
-              <IconButton size="xs" variant="outline" aria-label="Retry backend connection" onClick={onRetryHealth}>
-                <LuRotateCw aria-hidden="true" />
-              </IconButton>
-            )}
-          </HStack>
-          {backendOnline === false && (
-            <Text fontSize="xs" color="fg.muted" display={{ base: 'none', md: 'block' }}>
-              The queue needs the backend: start it on port 8000 (or 8011 while occupied), then Retry.
-            </Text>
-          )}
-          <HStack>
-            <ColorModeButton
-              aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-pressed={colorMode === 'dark'}
-            />
-          </HStack>
-        </Stack>
+      {/* Desktop sticky collapsible rail */}
+      <Box
+        as="nav"
+        aria-label="Primary"
+        display={{ base: 'none', md: 'flex' }}
+        flexDirection="column"
+        width={collapsed ? '68px' : '240px'}
+        transition="width 0.18s ease"
+        flexShrink={0}
+        bg="sidebarBg"
+        borderRightWidth="1px"
+        borderColor="sidebarBorder"
+        position="sticky"
+        top={0}
+        height="100dvh"
+        overflow="hidden"
+      >
+        <SidebarContent
+          view={view}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+          onToggleCollapse={toggleCollapsed}
+          backendOnline={backendOnline}
+          onRetryHealth={onRetryHealth}
+          rosterPendingCount={rosterPendingCount}
+        />
       </Box>
-    </Box>
+    </>
   )
 }
