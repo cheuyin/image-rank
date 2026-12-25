@@ -74,8 +74,8 @@ Frontend structure rules (enforceable, not aspirational):
 
 Mantine rules:
 
-- Monochrome `ink` zinc palette (`primaryColor: 'ink'`,
-  `primaryShade: { light: 9, dark: 1 }`, `autoContrast: true`); one filled
+- Monochrome `ink` zinc `virtualColor` palette (`primaryColor: 'ink'`,
+  `primaryShade: { light: 6, dark: 7 }`, `autoContrast: true`); one filled
   primary action per view, secondary actions use `variant="default"`.
 - Styles live in CSS modules (`*.module.css`) using Mantine CSS variables and
   `light-dark()` (PostCSS via `postcss-preset-mantine`); avoid inline `style`
