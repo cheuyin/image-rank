@@ -120,6 +120,15 @@ Chakra rules:
 - API key comes from `EVALRIG_OPENROUTER_API_KEY` (env only, server-side).
   Never hardcode, never commit `.env`.
 
+## Findings log
+
+- Record noteworthy empirical discoveries in [`docs/findings.md`](docs/findings.md)
+  whenever they come up: unexpected billing spikes, hidden vendor tiers,
+  content-moderation false positives, endpoint/parameter quirks, or eval
+  anomalies.
+- Date each entry and cite concrete evidence (model slug, generation ID,
+  token counts, cost, latency, dimensions) rather than guesses.
+
 ## Git convention
 
 - **Conventional Commits:** `<type>(<scope>): <summary>`

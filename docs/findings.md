@@ -1,0 +1,87 @@
+# Empirical Findings
+
+Dated lab notebook of noteworthy discoveries from live Image Rank runs:
+pricing surprises, hidden vendor tiers, moderation false positives, provider
+quirks, and eval methodology anomalies. Every entry records concrete evidence
+(model slug, generation IDs, costs, latencies, dimensions) so claims stay
+verifiable.
+
+## 2026-12-24: Hidden 4x billing tier on `openai/gpt-image-2.6-sunburst`
+
+Even with pinned provider routing (`provider.only: ["openai"]`), identical
+request params (`aspect_ratio: "4:3"`, no `quality` or `resolution`), and
+identical output dimensions (`1536x1152`), `openai/gpt-image-2.6-sunburst`
+billed in two discrete tiers across the 24-prompt run:
+
+| Tier | Count | Image output tokens | Latency | Total cost |
+| --- | --- | --- | --- | --- |
+| Normal | 20 / 24 | `1,629` (`$0.04887`) | `29.7s to 49.4s` | `$0.0491 to $0.0492` |
+| Spiked | 4 / 24 | `6,514` (`$0.19542`, 3.999x) | `95.4s to 119.4s` | `$0.19572 to $0.19574` |
+
+Verified directly via OpenRouter `get-generation`:
+- Normal example (`portrait-lifestyle-1`): `gen-img-1798156486-62832nt5iRVOEpaK2W7H` (`60` prompt tokens, `1,629` image output tokens, `28.9s`, `$0.04917`).
+- Spiked example (`portrait-scifi`): `gen-img-1798171134-GTk2XTKtWvGWHP0H8XBW` (`63` prompt tokens, `6,514` image output tokens, `118.4s`, `$0.195735`).
+- Spiked example (`world-ghibli`): `gen-img-1798156864-cLpprwzGOlJ4cbZKK4uC` (`60` prompt tokens, `6,514` image output tokens, `113.2s`, `$0.19572`).
+
+The 4 prompts that escalated were `world-ghibli`, `portrait-ghibli`,
+`portrait-scifi`, and `stress-lifestyle-1`. Similarly dense prompts
+(`illus-ghibli-1`, `text-scifi-1`, `stress-scifi`) stayed at `1,629` tokens.
+
+**Takeaway:** OpenRouter does not expose a `quality` parameter for
+`openai/gpt-image-2.6-sunburst`, so OpenAI selects the tier server-side under
+`quality="auto"` without a published rule. The extra `+$0.59` across 4 prompts
+pushed the batch right up against our `$7.08` balance and triggered `HTTP 402`
+on 3 late `grok` calls. Always budget headroom for token-billed image models
+even when output dimensions look fixed.
+
+## 2026-12-24: BFL moderation false positive on `illus-scifi`
+
+`black-forest-labs/flux-3-image` returned `HTTP 400` with
+`"Black Forest Labs blocked this request through content moderation."` on
+`illus-scifi` (an isometric orbital greenhouse cutaway with hydroponic beds and
+an orange cat asleep on a console). All 6 other active roster models generated
+the prompt without issue.
+
+## 2026-12-24: Endpoint pricing vs actual billed cost discrepancies
+
+Two catalog listings understated real per-image cost at `4:3` / `2K`:
+- `black-forest-labs/flux-3-1-image` listed `$0.01125` baseline on the
+  endpoint summary, but billed `$0.0225` per `4:3` sample image (24 samples =
+  `$0.5400`).
+- `black-forest-labs/flux-3-image` listed `$0.041` on the first pricing row
+  (its `768` variant), while actual variant prices are `$0.048` (`1k`),
+  `$0.070` (`1.5k`), `$0.100` (`2k`), and `$0.607` (`4k`).
+- `bytedance-seed/seedream-5-5` billed `$0.020` on an earlier `2K` run but
+  `$0.035` (`high_resolution` variant) across all 24 prompts in this sweep.
+
+Always read all `pricing[].variant` rows (and confirm with one live test call
+for token-billed models) before estimating batch spend.
+
+## 2026-12-24: `meta/muse-image-2` WebP dimensions not parsed
+
+`meta/muse-image-2` returns `image/webp` bytes, while `_dimensions()` in
+`backend/src/evalrig/providers/openrouter.py` only parses PNG and JPEG headers,
+leaving `width` and `height` as `null` in `generations`.
+
+## 2026-12-24: 24-prompt sweep baseline (`4:3` / `2K`)
+
+164 of 168 planned generations completed across 24 prompts (`$8.9861` total
+spend, `480` blind pairs created, `0` missing files):
+
+| Model | Completed | Avg cost | Total cost | Avg latency | Output size |
+| --- | --- | --- | --- | --- | --- |
+| `meta/muse-image-2` | 24 / 24 | `$0.0100` | `$0.2400` | `6.4s` | unknown (WebP) |
+| `microsoft/mai-image-2.6` | 24 / 24 | `$0.0295` | `$0.7070` | `21.3s` | `1024x768` |
+| `bytedance-seed/seedream-5-5` | 24 / 24 | `$0.0350` | `$0.8400` | `24.9s` | `2048x1536` |
+| `google/gemini-nano-banana-3` | 24 / 24 | `$0.0605` | `$1.4525` | `16.0s` | `2336x1752` |
+| `openai/gpt-image-2.6-sunburst` | 24 / 24 | `$0.0736` | `$1.7666` | `53.4s` | `1536x1152` |
+| `x-ai/grok-imagine-image-2.0` | 21 / 24 | `$0.0800` | `$1.6800` | `75.7s` | `2368x1776` |
+| `black-forest-labs/flux-3-image` | 23 / 24 | `$0.1000` | `$2.3000` | `22.1s` | `2368x1776` |
+
+Missing cells: `illus-scifi` on `black-forest-labs/flux-3-image` (HTTP `400`
+moderation), and `world-lifestyle`, `world-scifi-1`, `world-scifi-2` on
+`x-ai/grok-imagine-image-2.0` (stopped on HTTP `402` balance reservation).
+
+*(Running the remaining 18 prompts with LPT slowest-first scheduling at max 3
+concurrent calls per model and 12 globally cut runtime sharply compared to
+Wave 1's sequential `3.6 min/prompt`.)*
