@@ -26,7 +26,7 @@ export default function App() {
   const roster = useRoster()
 
   return (
-    <Flex minH="100vh" bg="bg.canvas">
+    <Flex minH="100vh" bg="bg.canvas" direction={{ base: 'column', md: 'row' }}>
       <ShellSidebar
         view={view}
         onNavigate={navigate}
@@ -39,7 +39,7 @@ export default function App() {
         <Text srOnly aria-live="polite">
           {VIEW_LABELS[view]} view
         </Text>
-        <Box maxWidth="1200px" mx="auto" width="100%" flex="1" display="flex" flexDirection="column">
+        <Box maxWidth="1440px" mx="auto" width="100%" flex="1" display="flex" flexDirection="column">
           {view === 'eval' && (
             <BlindEvalView
               queue={evalSession.queue}
@@ -50,7 +50,7 @@ export default function App() {
               exhausted={evalSession.exhausted}
               onSetIndex={evalSession.setIndex}
               onVote={evalSession.vote}
-              onClearVote={evalSession.clearVote}
+              onVoid={evalSession.voidCurrentPair}
               onSkip={evalSession.skip}
               onRestart={evalSession.restart}
             />

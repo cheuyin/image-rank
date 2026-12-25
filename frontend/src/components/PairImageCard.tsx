@@ -1,8 +1,7 @@
-/** One side of a blind pair: stored generation image, zoom, post-vote provenance. */
+/** One side of a blind pair: stored generation image, click to zoom, post-vote provenance. */
 
-import { GridItem, HStack, Image, Stack, Text } from '@chakra-ui/react'
+import { Box, GridItem, Image, Stack, Text } from '@chakra-ui/react'
 
-import { Button } from './ui/button'
 import type { PairSide } from '../types'
 import { formatPerImage } from '../utils/format'
 
@@ -23,29 +22,34 @@ export default function PairImageCard({ sideKey, side, prompt, aspect, voted, re
   return (
     <GridItem>
       <Stack gap={2}>
-        <Image
-          src={side.imageUrl}
-          alt={`Image ${sideKey}: ${aspect} generation (${side.dimensions} at ${side.resolution}) for prompt "${prompt.slice(0, 60)}…"`}
+        <Box
+          as="button"
+          display="block"
           width="100%"
-          height={{ base: 'auto', md: '420px' }}
-          objectFit="contain"
+          padding={0}
           bg="bg.subtle"
           rounded="md"
+          overflow="hidden"
           borderWidth="1px"
           borderColor="border.subtle"
           outline={voted ? '3px solid' : undefined}
           outlineColor="brand.400"
           cursor="zoom-in"
+          aria-label={`Inspect ${sideKey}`}
+          _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '2px' }}
           onClick={() => onZoom(side.imageUrl)}
-        />
-        <HStack justify="space-between">
-          <Text fontSize="sm" fontWeight="medium">
-            Image {sideKey}
-          </Text>
-          <Button size="xs" variant="ghost" aria-label={`Zoom image ${sideKey}`} onClick={() => onZoom(side.imageUrl)}>
-            Zoom
-          </Button>
-        </HStack>
+        >
+          <Image
+            src={side.imageUrl}
+            alt={`${sideKey}: ${aspect} generation (${side.dimensions} at ${side.resolution}) for prompt "${prompt.slice(0, 60)}…"`}
+            width="100%"
+            height={{ base: 'auto', md: 'min(62dvh, 620px)' }}
+            objectFit="contain"
+          />
+        </Box>
+        <Text fontSize="sm" fontWeight="medium">
+          {sideKey}
+        </Text>
         {showProvenance && (
           <Text fontSize="xs" color="fg.muted" fontFamily="mono">
             {side.model} · {side.provider} · {side.dimensions} ({side.resolution}) · run {side.runId} ·{' '}

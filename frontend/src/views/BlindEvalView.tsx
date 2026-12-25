@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { Box, Card, Grid, Heading, HStack, Kbd, Progress, Stack, Text } from '@chakra-ui/react'
+import { Box, Grid, Heading, HStack, Progress, Stack, Text } from '@chakra-ui/react'
 
 import EvalCompletion from '../components/EvalCompletion'
 import PairImageCard from '../components/PairImageCard'
@@ -25,7 +25,7 @@ interface Props {
   exhausted: boolean
   onSetIndex: (index: number) => void
   onVote: (vote: Vote) => void
-  onClearVote: () => void
+  onVoid: () => void
   onSkip: () => void
   onRestart: () => void
 }
@@ -75,15 +75,15 @@ export default function BlindEvalView(props: Props) {
     prevVote.current = vote
   }, [vote])
 
-  function handleUndo() {
-    props.onClearVote()
+  function handleVoid() {
+    props.onVoid()
     headingRef.current?.focus({ preventScroll: true })
-    setAnnouncement('Vote cleared')
+    setAnnouncement('Pair voided')
   }
 
   // Keyboard shortcuts, scoped to avoid collisions: ignored while typing,
   // with modifier chords, behind the zoom dialog, and Enter/arrows on
-  // focused buttons. Voting keys only: no reasons/notes to slow the loop.
+  // focused buttons. Votes lock once cast so reveal cannot bias a change.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -93,13 +93,15 @@ export default function BlindEvalView(props: Props) {
       if (target?.isContentEditable) return
       const key = e.key.toLowerCase()
       if (target?.tagName === 'BUTTON' && (key === 'enter' || key.startsWith('arrow'))) return
-      if (key === 'a') props.onVote('A')
-      else if (key === 'b') props.onVote('B')
-      else if (key === 't') props.onVote('tie')
-      else if (key === 'x') props.onVote('both-bad')
-      else if (key === 's') props.onSkip()
-      else if (key === 'arrowleft' && index > 0) props.onSetIndex(index - 1)
+      if (key === 'arrowleft' && index > 0) props.onSetIndex(index - 1)
       else if (key === 'enter' && vote && index < total - 1) props.onSetIndex(index + 1)
+      else if (vote === null) {
+        if (key === 'a') props.onVote('A')
+        else if (key === 'b') props.onVote('B')
+        else if (key === 't') props.onVote('tie')
+        else if (key === 'x') props.onVote('both-bad')
+        else if (key === 's') props.onSkip()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -175,86 +177,69 @@ export default function BlindEvalView(props: Props) {
           Blind eval
         </Heading>
         <Text color="fg.muted">
-          Same prompt, same size: model names hidden until you vote. Keys: <Kbd>A</Kbd> <Kbd>B</Kbd>{' '}
-          <Kbd>T</Kbd> tie · <Kbd>X</Kbd> both bad · <Kbd>S</Kbd> skip · <Kbd>←</Kbd> back ·{' '}
-          <Kbd>Enter</Kbd> next
+          Same prompt, same size: model names hidden until you vote.
         </Text>
       </Box>
       <Text srOnly aria-live="polite">
         {announcement}
       </Text>
 
-      <Card.Root>
-        <Card.Header>
+      <Stack gap={4}>
+        <Box>
           <HStack justify="space-between" flexWrap="wrap" gap={2}>
             <Text color="fg.muted" fontSize="sm">
               Pair {index + 1} of {total} · {decidedCount} decided
             </Text>
           </HStack>
-          <Progress.Root value={progress} size="xs" mt={3} aria-label="Eval progress">
+          <Progress.Root value={progress} size="xs" mt={2} aria-label="Eval progress">
             <Progress.Track>
               <Progress.Range bg={{ base: 'brand.600', _dark: 'brand.400' }} />
             </Progress.Track>
           </Progress.Root>
           <Text mt={3} fontStyle="italic">“{pair.prompt}”</Text>
-        </Card.Header>
+        </Box>
 
-        <Card.Body>
-          <Stack gap={5} key={pair.id} animation="pairIn">
-            <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={4}>
-              {sides.map((side) => (
-                <PairImageCard
-                  key={side.key}
-                  sideKey={side.key}
-                  side={side}
-                  prompt={pair.prompt}
-                  aspect={pair.aspect}
-                  voted={vote === side.key}
-                  revealed={revealed}
-                  onZoom={(url) => setZoom({ url, label: side.key })}
-                />
-              ))}
-            </Grid>
+        <Stack gap={4} key={pair.id} animation="pairIn">
+          <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={4}>
+            {sides.map((side) => (
+              <PairImageCard
+                key={side.key}
+                sideKey={side.key}
+                side={side}
+                prompt={pair.prompt}
+                aspect={pair.aspect}
+                voted={vote === side.key}
+                revealed={revealed}
+                onZoom={(url) => setZoom({ url, label: side.key })}
+              />
+            ))}
+          </Grid>
 
-            <VoteControls
-              vote={vote}
-              index={index}
-              total={total}
-              nextRef={nextButtonRef}
-              onVote={props.onVote}
-              onUndo={handleUndo}
-              onSkip={props.onSkip}
-              onBack={() => props.onSetIndex(index - 1)}
-              onNext={() => props.onSetIndex(index + 1)}
-            />
+          <VoteControls
+            vote={vote}
+            index={index}
+            total={total}
+            nextRef={nextButtonRef}
+            onVote={props.onVote}
+            onVoid={handleVoid}
+            onSkip={props.onSkip}
+            onBack={() => props.onSetIndex(index - 1)}
+            onNext={() => props.onSetIndex(index + 1)}
+          />
 
-            {vote && (
-              <Box bg="bg.subtle" borderWidth="1px" borderColor="border.subtle" rounded="md" px={3} py={2}>
-                <Text fontSize="sm">
-                  <Text as="span" fontWeight="semibold">Vote recorded: {VOTE_LABELS[vote]}</Text>{' '}
-                  <Text as="span" color="fg.muted">
-                    {revealed ? (
-                      <>
-                        Left was <strong>{pair.a.model}</strong>, right was <strong>{pair.b.model}</strong>. Change
-                        it any time before Next.
-                      </>
-                    ) : (
-                      'Saving your vote…'
-                    )}
-                  </Text>
-                </Text>
-              </Box>
-            )}
+          <Text fontSize="xs" color="fg.muted">
+            Both images are the recorded generations for this prompt, shown at the same size. Model,
+            provider, and cost are revealed only after a vote is saved.
+          </Text>
+        </Stack>
+      </Stack>
 
-            <Text fontSize="xs" color="fg.muted">
-              Both images are the recorded generations for this prompt, shown at the same size. Model,
-              provider, and cost are revealed only after a vote is saved.
-            </Text>
-          </Stack>
-        </Card.Body>
-      </Card.Root>
-
-      <PairZoomDialog zoom={zoom} prompt={pair.prompt} onClose={() => setZoom(null)} />
+      <PairZoomDialog
+        zoom={zoom}
+        prompt={pair.prompt}
+        onSelectSide={(side) => setZoom({ url: side === 'A' ? pair.a.imageUrl : pair.b.imageUrl, label: side })}
+        onClose={() => setZoom(null)}
+      />
     </Stack>
   )
 }

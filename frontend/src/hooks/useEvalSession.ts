@@ -11,10 +11,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   createPairsFromRun,
-  deleteVote,
   listOpenPairs,
   listRuns,
   submitVote,
+  voidPair,
 } from '../api/client'
 import { toaster } from '../components/ui/toaster'
 import type { EvalPair, Vote, VoteRecord } from '../types'
@@ -189,33 +189,41 @@ export function useEvalSession() {
 
   const vote = useCallback(
     (value: Vote) => {
-      if (!currentPair) return
+      if (!currentPair || votesRef.current[currentPair.id]) return
       applyRecord(currentPair.id, { vote: value })
     },
     [applyRecord, currentPair],
   )
 
-  const clearVote = useCallback(() => {
+  const voidCurrentPair = useCallback(() => {
     if (!currentPair) return
     const pairId = currentPair.id
-    const previous = votes[pairId]
-    if (!previous) return
-    votedIdsRef.current.delete(pairId)
-    setVotes((prev) => {
-      const next = { ...prev }
-      delete next[pairId]
-      return next
-    })
-    void deleteVote(pairId).catch((error) => {
-      toaster.create({
-        title: 'Vote could not be cleared',
-        description: errorText(error),
-        type: 'error',
+    const prevQueue = queueRef.current
+    const prevVotes = votesRef.current
+    const nextQueue = prevQueue.filter((pair) => pair.id !== pairId)
+    const nextVotes = { ...prevVotes }
+    delete nextVotes[pairId]
+
+    votedIdsRef.current.add(pairId)
+    setQueue(nextQueue)
+    setVotes(nextVotes)
+    setIndexState((prevIdx) => (nextQueue.length === 0 ? 0 : Math.min(prevIdx, nextQueue.length - 1)))
+
+    void voidPair(pairId)
+      .then(() => {
+        if (nextQueue.length === 0) void refill()
       })
-      votedIdsRef.current.add(pairId)
-      setVotes((prev) => ({ ...prev, [pairId]: previous }))
-    })
-  }, [currentPair, votes])
+      .catch((error) => {
+        toaster.create({
+          title: 'Pair could not be voided',
+          description: errorText(error),
+          type: 'error',
+        })
+        votedIdsRef.current.delete(pairId)
+        setQueue(prevQueue)
+        setVotes(prevVotes)
+      })
+  }, [currentPair, refill])
 
   const skip = useCallback(() => {
     setQueue((prev) => {
@@ -242,7 +250,7 @@ export function useEvalSession() {
     pendingCount,
     setIndex,
     vote,
-    clearVote,
+    voidCurrentPair,
     skip,
     restart,
   }
