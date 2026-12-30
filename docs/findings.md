@@ -97,3 +97,24 @@ Lone missing cell: `illus-scifi` on `black-forest-labs/flux-3-image`
 *(Running the remaining 18 prompts with LPT slowest-first scheduling at max 3
 concurrent calls per model and 12 globally cut runtime sharply compared to
 Wave 1's sequential `3.6 min/prompt`.)*
+
+## 2026-12-30: Token-billed 2K smoke test (`minimax-h3-image` & `hy-image-v3.5-preview`)
+
+Ran 6 prompts (1 per category: `craft-lifestyle`, `illus-lifestyle`,
+`portrait-lifestyle-1`, `stress-lifestyle-1`, `text-scifi-1`, `world-scifi-1`)
+at `4:3` / `2K` on both token-billed candidates via OpenRouter (`$0.2769` total
+spend across 12 images):
+
+| Model | Avg cost | Min / Max cost | Total tokens (avg) | Avg latency | Output size |
+| --- | --- | --- | --- | --- | --- |
+| `minimax/minimax-h3-image` | `$0.0222` | `$0.0209 / $0.0238` | `6,977` (`6,444–7,680`) | `15.7s` | `2368x1760` JPEG |
+| `tencent/hy-image-v3.5-preview` | `$0.0240` | `$0.0240 / $0.0240` | `15,074` (`15,066–15,084`) | `22.0s` | `2048x1536` PNG |
+
+Both models stayed solidly **under `$0.03`/img (Budget tier)** at true 2K+
+resolution. Notably:
+- `tencent/hy-image-v3.5-preview` billed a flat `$0.024000` on all 6/6 calls
+  (exact equivalent of `15,000` output image tokens at `$0.0000016/tok`, plus
+  66 to 84 unbilled prompt tokens).
+- `minimax/minimax-h3-image` varied modestly per prompt (`$0.0209` on
+  `illus-lifestyle` to `$0.0238` on `text-scifi-1`), emitting `6,444` to `7,680`
+  total tokens at `2368x1760`.
