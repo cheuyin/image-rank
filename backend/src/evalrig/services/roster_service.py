@@ -197,6 +197,7 @@ class RosterService:
         self._prompt_sampler = prompt_sampler or (
             lambda rows, k: random.sample(rows, min(k, len(rows)))
         )
+        self._sync_lock = asyncio.Lock()
 
     # -- seeding ---------------------------------------------------------
 
@@ -294,6 +295,10 @@ class RosterService:
     # -- discovery ---------------------------------------------------------
 
     async def sync_catalog(self) -> SyncResult:
+        async with self._sync_lock:
+            return await self._sync_catalog_locked()
+
+    async def _sync_catalog_locked(self) -> SyncResult:
         self.ensure_seeded()
         try:
             models = await self._provider.list_image_models()
@@ -333,7 +338,11 @@ class RosterService:
             ):
                 continue
             with self._session_factory() as session:
-                RosterRepository(session).add_proposal(
+                roster = RosterRepository(session)
+                # Re-check inside the write transaction so concurrent callers cannot duplicate.
+                if model.id in roster.known_slugs():
+                    continue
+                roster.add_proposal(
                     RosterProposalRow(
                         kind=ProposalKind.CANDIDATE,
                         status=ProposalStatus.PENDING,

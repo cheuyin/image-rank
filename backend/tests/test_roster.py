@@ -303,3 +303,23 @@ def test_roster_settings_and_filter_guardrails(tmp_path: Path, monkeypatch) -> N
     assert all(m["matches_filter"] is True for m in wide.values())
     assert client.get("/api/roster").json()["settings"]["require_2k"] is True
     assert client.get("/api/roster").json()["settings"]["max_price_usd"] == 0.03
+
+
+def test_concurrent_sync_catalog_does_not_duplicate_proposals(tmp_path: Path) -> None:
+    import asyncio
+
+    provider = StubCatalogProvider(
+        [ImageModelInfo(CHALLENGER, "GPT Test", ("text",), ("1K", "2K"))]
+    )
+    client = _client(tmp_path, provider)
+    client.patch("/api/roster/settings", json={"max_price_usd": None})
+    service = client.app.state.roster_service
+
+    async def run_both() -> None:
+        await asyncio.gather(service.sync_catalog(), service.sync_catalog())
+
+    asyncio.run(run_both())
+    candidates = [
+        p for p in client.get("/api/roster/proposals").json() if p["kind"] == "candidate"
+    ]
+    assert [p["model_slug"] for p in candidates] == [CHALLENGER]
