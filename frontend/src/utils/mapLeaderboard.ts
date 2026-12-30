@@ -22,5 +22,7 @@ export function mapLeaderboard(entries: LeaderboardEntryResponse[]): Leaderboard
     ratedImages: entry.rated_images,
     pricePerImageUsd: entry.avg_cost_usd,
     latencySeconds: entry.avg_latency_ms === null ? null : entry.avg_latency_ms / 1000,
+    refusals: entry.refusals ?? 0,
+    refusedPrompts: entry.refused_prompts ?? [],
   }))
 }

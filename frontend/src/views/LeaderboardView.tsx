@@ -161,6 +161,15 @@ export default function LeaderboardView() {
                                 Provisional
                               </Badge>
                             )}
+                            {entry.refusals > 0 && (
+                              <Tooltip
+                                label={`Blocked by moderation on: ${entry.refusedPrompts.join(', ')}`}
+                              >
+                                <Badge variant="light" color="red" size="sm">
+                                  {entry.refusals} refused
+                                </Badge>
+                              </Tooltip>
+                            )}
                           </Group>
                           <Text size="xs" ff="monospace" className={classes.slugLine}>
                             {entry.id} · {entry.provider}
@@ -205,6 +214,8 @@ export default function LeaderboardView() {
                                 : `~${formatLatency(entry.latencySeconds)}`}{' '}
                               · {entry.wins}W · {entry.losses}L · {entry.ties}T · {entry.ratedImages}{' '}
                               image(s) rated
+                              {entry.refusals > 0 &&
+                                ` · ${entry.refusals} refused (${entry.refusedPrompts.join(', ')})`}
                             </Text>
                           </Table.Td>
                         </Table.Tr>

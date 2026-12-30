@@ -140,6 +140,8 @@ export interface LeaderboardEntryResponse {
   rated_images: number
   avg_cost_usd: number | null
   avg_latency_ms: number | null
+  refusals?: number
+  refused_prompts?: string[]
 }
 
 export interface LeaderboardResponse {
@@ -217,4 +219,6 @@ export interface LeaderboardRow {
   wins: number
   losses: number
   ties: number
+  refusals: number
+  refusedPrompts: string[]
 }
