@@ -19,16 +19,6 @@
   overflow-wrap: anywhere;
 }
 
-.searchInput {
-  width: 100%;
-}
-
-@media (min-width: 48em) {
-  .searchInput {
-    width: 280px;
-  }
-}
-
 .actionsCell {
   white-space: nowrap;
   text-align: end;

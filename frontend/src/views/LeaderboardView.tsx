@@ -3,18 +3,15 @@ import {
   Badge,
   Box,
   Button,
-  CloseButton,
   Group,
   Paper,
   Stack,
   Table,
   Text,
-  TextInput,
   Title,
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { LuSearch } from 'react-icons/lu'
 
 import { EmptyState } from '../components/EmptyState'
 import QualityCostCard from '../components/QualityCostCard'
@@ -29,14 +26,9 @@ export default function LeaderboardView() {
   const { rows, loading, loadError, refresh } = useLeaderboard()
   const [sortKey, setSortKey] = useState<SortKey>('winRate')
   const [descending, setDescending] = useState(true)
-  const [search, setSearch] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const ranked = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const filtered = rows.filter(
-      (m) => !q || `${m.name} ${m.id} ${m.provider}`.toLowerCase().includes(q),
-    )
     const value = (m: LeaderboardRow) =>
       sortKey === 'winRate'
         ? (m.winRate ?? -1)
@@ -45,8 +37,8 @@ export default function LeaderboardView() {
           : sortKey === 'price'
             ? (m.pricePerImageUsd ?? Number.POSITIVE_INFINITY)
             : (m.latencySeconds ?? Number.POSITIVE_INFINITY)
-    return [...filtered].sort((a, b) => (descending ? value(b) - value(a) : value(a) - value(b)))
-  }, [rows, search, sortKey, descending])
+    return [...rows].sort((a, b) => (descending ? value(b) - value(a) : value(a) - value(b)))
+  }, [rows, sortKey, descending])
 
   function toggleSort(key: SortKey) {
     if (key === sortKey) setDescending((d) => !d)
@@ -79,24 +71,6 @@ export default function LeaderboardView() {
         </Text>
       </Box>
 
-      <TextInput
-        aria-label="Search models"
-        placeholder="Search model, provider..."
-        leftSection={<LuSearch size={16} aria-hidden="true" />}
-        rightSection={
-          search ? (
-            <CloseButton
-              size="sm"
-              aria-label="Clear search"
-              onClick={() => setSearch('')}
-            />
-          ) : null
-        }
-        value={search}
-        onChange={(e) => setSearch(e.currentTarget.value)}
-        className={classes.searchInput}
-      />
-
       {loading ? (
         <Text size="sm">Loading leaderboard...</Text>
       ) : loadError ? (
@@ -110,19 +84,9 @@ export default function LeaderboardView() {
         </EmptyState>
       ) : ranked.length === 0 ? (
         <EmptyState
-          title={rows.length === 0 ? 'No ratings yet' : 'No models match that search'}
-          description={
-            rows.length === 0
-              ? 'Generate images from at least two models and blind-rate them; rankings appear here.'
-              : 'Try a model name or provider (e.g. "flux", "google").'
-          }
-        >
-          {rows.length > 0 && (
-            <Button size="sm" variant="default" onClick={() => setSearch('')}>
-              Clear search
-            </Button>
-          )}
-        </EmptyState>
+          title="No ratings yet"
+          description="Generate images from at least two models and blind-rate them; rankings appear here."
+        />
       ) : (
         <Paper withBorder>
           <Table.ScrollContainer minWidth={600}>
