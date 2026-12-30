@@ -49,21 +49,6 @@ from evalrig.storage.repositories import (
 TARGET_SIZE = 9
 DEFAULT_REQUIRE_2K = True
 DEFAULT_MAX_PRICE_USD = 0.03
-# Top image labs represented in the OpenRouter catalog, including the budget
-# 2K contenders (Sourceful, MiniMax, Tencent) alongside the major labs.
-DEFAULT_LABS = (
-    "openai",
-    "google",
-    "microsoft",
-    "x-ai",
-    "meta",
-    "black-forest-labs",
-    "bytedance-seed",
-    "qwen",
-    "sourceful",
-    "minimax",
-    "tencent",
-)
 QUALIFY_PROMPTS = 3
 QUALIFY_ASPECT = "16:9"
 QUALIFY_RESOLUTION = "2K"
@@ -205,9 +190,6 @@ class RosterService:
         with self._session_factory() as session:
             roster = RosterRepository(session)
             settings = roster.get_settings()
-            if not roster.list_labs():
-                for lab in DEFAULT_LABS:
-                    roster.add_lab(lab)
             if roster.list_entries():
                 return
             slugs = GenerationRepository(session).list_model_slugs_by_first_use()
@@ -263,13 +245,12 @@ class RosterService:
 
     # -- reads ------------------------------------------------------------
 
-    def list_roster(self) -> tuple[list[RosterEntryRow], list[str], RosterSettingsRecord]:
+    def list_roster(self) -> tuple[list[RosterEntryRow], RosterSettingsRecord]:
         self.ensure_seeded()
         with self._session_factory() as session:
             roster = RosterRepository(session)
             return (
                 roster.list_entries(),
-                roster.list_labs(),
                 _settings_record(roster.get_settings()),
             )
 
@@ -277,20 +258,6 @@ class RosterService:
         self.ensure_seeded()
         with self._session_factory() as session:
             return RosterRepository(session).list_proposals(limit=limit)
-
-    # -- labs -------------------------------------------------------------
-
-    def add_lab(self, lab: str) -> None:
-        cleaned = lab.strip().lower()
-        if not cleaned:
-            raise RosterValidationError("lab must not be blank")
-        with self._session_factory() as session:
-            RosterRepository(session).add_lab(cleaned)
-
-    def remove_lab(self, lab: str) -> None:
-        with self._session_factory() as session:
-            if not RosterRepository(session).remove_lab(lab.strip().lower()):
-                raise RosterNotFoundError(f"lab not found: {lab}")
 
     # -- discovery ---------------------------------------------------------
 

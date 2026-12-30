@@ -195,7 +195,6 @@ class CatalogModelResponse(BaseModel):
 
 class RosterResponse(BaseModel):
     entries: list[RosterEntryResponse]
-    labs: list[str]
     target_size: int
     settings: RosterSettingsResponse
 
@@ -229,5 +228,4 @@ class QualifyPreviewResponse(BaseModel):
     expected_votes: int
 
 
-class LabCreateRequest(BaseModel):
-    lab: str = Field(min_length=1, max_length=80)
+

@@ -142,13 +142,6 @@ class ProposalStatus(StrEnum):
     COMPLETED = "completed"
 
 
-class BigLabRow(Base):
-    __tablename__ = "big_labs"
-
-    lab: Mapped[str] = mapped_column(String, primary_key=True)
-    created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
-
-
 class RosterSettingsRow(Base):
     """Singleton row persisting editable roster size and suggestion filters."""
 

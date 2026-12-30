@@ -7,7 +7,6 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from evalrig.storage.models import (
-    BigLabRow,
     EvalPairRow,
     GenerationRow,
     GenerationRunRow,
@@ -269,25 +268,6 @@ class EvalRepository:
 class RosterRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
-
-    def list_labs(self) -> list[str]:
-        stmt = select(BigLabRow.lab).order_by(BigLabRow.lab)
-        return list(self._session.scalars(stmt))
-
-    def add_lab(self, lab: str) -> bool:
-        if self._session.get(BigLabRow, lab) is not None:
-            return False
-        self._session.add(BigLabRow(lab=lab))
-        self._session.commit()
-        return True
-
-    def remove_lab(self, lab: str) -> bool:
-        row = self._session.get(BigLabRow, lab)
-        if row is None:
-            return False
-        self._session.delete(row)
-        self._session.commit()
-        return True
 
     def list_entries(self) -> list[RosterEntryRow]:
         stmt = select(RosterEntryRow).order_by(RosterEntryRow.created_at)

@@ -66,7 +66,7 @@ def _seed_generation(tmp_path: Path, client: TestClient, slug: str, sha_char: st
         )
 
 
-def test_roster_seeds_from_generations_and_default_labs(tmp_path: Path) -> None:
+def test_roster_seeds_from_generations(tmp_path: Path) -> None:
     client = _client(tmp_path, FakeImageProvider())
     _seed_generation(tmp_path, client, "m/a", "a")
     _seed_generation(tmp_path, client, "m/b", "b")
@@ -75,7 +75,6 @@ def test_roster_seeds_from_generations_and_default_labs(tmp_path: Path) -> None:
     active = {e["model_slug"] for e in roster["entries"] if e["status"] == "active"}
     assert active == {"m/a", "m/b"}
     assert roster["target_size"] == 9
-    assert "openai" in roster["labs"]
 
 
 def test_sync_proposes_matching_text_models_from_any_lab_once(tmp_path: Path) -> None:
@@ -137,16 +136,6 @@ def test_sync_auto_retires_vanished_slug(tmp_path: Path) -> None:
     ]
     assert len(retire_logs) == 1
     assert retire_logs[0]["status"] == "completed"
-
-
-def test_labs_add_and_remove(tmp_path: Path) -> None:
-    client = _client(tmp_path, FakeImageProvider())
-    assert client.post("/api/roster/labs", json={"lab": "Acme Labs"}).status_code == 201
-    assert "acme labs" in client.get("/api/roster").json()["labs"]
-    assert client.delete("/api/roster/labs/acme%20labs").status_code == 204
-    assert "acme labs" not in client.get("/api/roster").json()["labs"]
-    assert client.delete("/api/roster/labs/acme%20labs").status_code == 404
-    assert client.post("/api/roster/labs", json={"lab": " "}).status_code == 422
 
 
 def _qualifying_flow(tmp_path: Path, challenger_wins: bool) -> dict:

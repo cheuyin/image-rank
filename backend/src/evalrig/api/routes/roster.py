@@ -1,10 +1,9 @@
 """Roster league: entries, big labs, suggestions inbox, qualifying approval."""
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from evalrig.api.schemas import (
     CatalogModelResponse,
-    LabCreateRequest,
     QualifyPreviewResponse,
     RosterEntryResponse,
     RosterProposalResponse,
@@ -98,10 +97,9 @@ def _schedule_runs(request: Request, background: BackgroundTasks, run_ids: list[
 async def get_roster(request: Request, background: BackgroundTasks) -> RosterResponse:
     service = request.app.state.roster_service
     _schedule_runs(request, background, service.try_resolve_challengers())
-    entries, labs, settings = service.list_roster()
+    entries, settings = service.list_roster()
     return RosterResponse(
         entries=[_entry_response(e) for e in entries],
-        labs=labs,
         target_size=settings.target_size,
         settings=_settings_response(settings),
     )
@@ -166,24 +164,6 @@ async def list_proposals(
     service = request.app.state.roster_service
     _schedule_runs(request, background, service.try_resolve_challengers())
     return [_proposal_response(p) for p in service.list_proposals()]
-
-
-@router.post("/roster/labs", status_code=201)
-async def add_lab(payload: LabCreateRequest, request: Request) -> dict:
-    try:
-        request.app.state.roster_service.add_lab(payload.lab)
-    except RosterValidationError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {"lab": payload.lab.strip().lower()}
-
-
-@router.delete("/roster/labs/{lab}", status_code=204)
-async def remove_lab(lab: str, request: Request) -> Response:
-    try:
-        request.app.state.roster_service.remove_lab(lab)
-    except RosterNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return Response(status_code=204)
 
 
 @router.get("/roster/proposals/{proposal_id}/preview", response_model=QualifyPreviewResponse)
