@@ -22,6 +22,8 @@ import classes from './LeaderboardView.module.css'
 
 type SortKey = 'winRate' | 'elo' | 'price' | 'latency'
 
+const PROVISIONAL_VOTE_THRESHOLD = 25
+
 export default function LeaderboardView() {
   const { rows, loading, loadError, refresh } = useLeaderboard()
   const [sortKey, setSortKey] = useState<SortKey>('winRate')
@@ -81,7 +83,7 @@ export default function LeaderboardView() {
         </Group>
         <Text size="sm">
           Computed from decided blind votes. Elo is Bradley-Terry strength; Win % is the head-to-head
-          record (ties count half). Below 50 votes a rank is provisional.
+          record (ties count half). Below {PROVISIONAL_VOTE_THRESHOLD} votes a rank is provisional.
         </Text>
       </Box>
 
@@ -120,7 +122,7 @@ export default function LeaderboardView() {
                     {sortButton('winRate', 'Win %')}
                   </Table.Th>
                   <Table.Th className={`${classes.headerCell} ${classes.numericCell}`}>
-                    <Tooltip label="Head-to-head votes involving this model (including ties and both-bad). Below 50 votes a rank is provisional.">
+                    <Tooltip label={`Head-to-head votes involving this model (including ties and both-bad). Below ${PROVISIONAL_VOTE_THRESHOLD} votes a rank is provisional.`}>
                       <span tabIndex={0}>Votes</span>
                     </Tooltip>
                   </Table.Th>
@@ -154,7 +156,7 @@ export default function LeaderboardView() {
                             {i === 0 && sortKey === 'winRate' && winRate !== null && (
                               <Badge size="sm">Top rated</Badge>
                             )}
-                            {n < 50 && (
+                            {n < PROVISIONAL_VOTE_THRESHOLD && (
                               <Badge variant="dot" color="yellow" size="sm">
                                 Provisional
                               </Badge>
