@@ -138,12 +138,21 @@ export function useRoster(): RosterState {
 
   useEffect(() => {
     let cancelled = false
-    refreshRoster()
-      .then(async (sync) => {
+    // Render local roster immediately; check OpenRouter for new models in the background.
+    Promise.all([getRoster(), listProposals()])
+      .then(([roster, props]) => {
         if (cancelled) return
-        notifySync(sync)
-        await loadAll()
-        if (!cancelled) setLoadError(null)
+        setEntries(roster.entries)
+        setLabs(roster.labs)
+        setSettings(
+          roster.settings ?? {
+            target_size: roster.target_size,
+            require_2k: true,
+            max_price_usd: 0.03,
+          },
+        )
+        setProposals(props)
+        setLoadError(null)
       })
       .catch((error: unknown) => {
         if (!cancelled) setLoadError(errorText(error))
@@ -151,6 +160,19 @@ export function useRoster(): RosterState {
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
+
+    refreshRoster()
+      .then(async (sync) => {
+        if (cancelled) return
+        notifySync(sync)
+        if (sync.proposals_created > 0 || sync.retired.length > 0) {
+          await loadAll()
+        }
+      })
+      .catch(() => {
+        // Background discovery failure must not hide the local roster.
+      })
+
     return () => {
       cancelled = true
     }
