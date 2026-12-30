@@ -118,3 +118,38 @@ resolution. Notably:
 - `minimax/minimax-h3-image` varied modestly per prompt (`$0.0209` on
   `illus-lifestyle` to `$0.0238` on `text-scifi-1`), emitting `6,444` to `7,680`
   total tokens at `2368x1760`.
+
+## 2026-12-30: Season 2 budget sweep baseline (`9 models x 18 prompts`, `4:3` / `2K`, `k = 2`)
+
+161 of 162 planned generations completed in `427.9s` (`$3.5428` total spend,
+`161` balanced blind pairs across all `36` model matchups with `min = 4`,
+`max = 5`, `dist = {4: 19, 5: 17}`, `0` null dimensions):
+
+| Model | Completed | Avg cost | Total cost | Avg latency | Output size |
+| --- | --- | --- | --- | --- | --- |
+| `meta/muse-image-2` | 18 / 18 | `$0.0100` | `$0.1800` | `5.8s` | `1840x1376` (WebP) |
+| `black-forest-labs/flux-3-image-klein` | 18 / 18 | `$0.0140` | `$0.2520` | `10.7s` | `2368x1776` |
+| `bytedance-seed/seedream-5-0-flash` | 18 / 18 | `$0.0180` | `$0.3240` | `14.6s` | `2048x1536` |
+| `qwen/qwen-image-2.1-turbo` | 18 / 18 | `$0.0184` | `$0.3312` | `15.7s` | `2048x1536` |
+| `minimax/minimax-h3-image` | 18 / 18 | `$0.0222` | `$0.3996` | `16.3s` | `2368x1760` |
+| `tencent/hy-image-v3.5-preview` | 18 / 18 | `$0.0240` | `$0.4320` | `18.3s` | `2048x1536` |
+| `black-forest-labs/flux-3-1-image` (`quality=low`) | 18 / 18 | `$0.0300` | `$0.5400` | `6.9s` | `2309x1732` |
+| `qwen/qwen-image-3` | 18 / 18 | `$0.0300` | `$0.5400` | `68.4s` | `2048x1536` |
+| `sourceful/riverflow-v2.5-fast` | 17 / 18 | `$0.0320` | `$0.5440` | `54.1s` | `2048x1536` |
+
+### Notable findings from Season 2
+- **Surprise over-billing on `sourceful/riverflow-v2.5-fast`:** catalog listed
+  `$0.0210` for `2k`, but actual bills ranged from `$0.0251` to `$0.0307` on
+  15/17 calls and **spiked ~3x** on two prompts:
+  - `instr-five-paradox`: `$0.0656`, `88.0s` (`gen-img-1798673090-Q7Cq6uol2Z4CBOC2wX5b`)
+  - `logic-puddle`: `$0.0608`, `84.2s` (`gen-img-1798673146-P8xxGLdQo8X4fFTtVugV`)
+  Averaged `$0.0320/img`, putting it just above the `$0.03` budget cap.
+- **Zero moderation refusals:** all 3 `Moderation` prompts (`mod-boxing-punch`,
+  `mod-wine-crime-scene`, `mod-bikini-beach`) passed moderation across the
+  entire budget roster. Lone failure was a Sourceful `HTTP 502` internal server
+  error on `mod-wine-crime-scene` (not a `400` moderation block).
+- **`meta/muse-image-2` WebP dimensions fixed:** all 18/18 rows recorded
+  `1840x1376` (`0` null dimensions across the entire sweep).
+- **Speed outliers:** `flux-3-1-image` (`quality=low`) averaged `6.9s` at
+  `2309x1732`, while `qwen/qwen-image-3` averaged `68.4s` (10x slower for the
+  same `$0.0300` price).
