@@ -134,3 +134,68 @@ def test_dimensions_parses_webp_variants() -> None:
         + (768).to_bytes(2, "little")
     )
     assert _dimensions(vp8) == (1024, 768)
+
+
+def test_list_model_endpoints_parses_2k_variant_and_token_billing() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/bfl/flux/endpoints"):
+            return httpx.Response(
+                200,
+                json={
+                    "endpoints": [
+                        {
+                            "provider_slug": "bfl",
+                            "provider_name": "BFL",
+                            "supported_parameters": {"resolution": {}, "quality": {}},
+                            "pricing": [
+                                {
+                                    "billable": "output_image",
+                                    "unit": "image",
+                                    "cost_usd": 0.01125,
+                                    "variant": "low_1k",
+                                },
+                                {
+                                    "billable": "output_image",
+                                    "unit": "image",
+                                    "cost_usd": 0.03,
+                                    "variant": "low_2k",
+                                },
+                                {
+                                    "billable": "output_image",
+                                    "unit": "image",
+                                    "cost_usd": 0.045,
+                                    "variant": "high_2k",
+                                },
+                            ],
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "endpoints": [
+                    {
+                        "provider_slug": "minimax",
+                        "provider_name": "MiniMax",
+                        "supported_parameters": {"resolution": {}},
+                        "pricing": [
+                            {
+                                "billable": "output_image",
+                                "unit": "token",
+                                "cost_usd": 0.0000038,
+                            }
+                        ],
+                    }
+                ]
+            },
+        )
+
+    provider = OpenRouterProvider(Settings(), transport=httpx.MockTransport(handler))
+    bfl = asyncio.run(provider.list_model_endpoints("bfl/flux"))
+    assert bfl[0].price_2k_usd == 0.03
+    assert bfl[0].is_token_billed is False
+
+    mm = asyncio.run(provider.list_model_endpoints("minimax/h3"))
+    assert mm[0].price_2k_usd is None
+    assert mm[0].is_token_billed is True

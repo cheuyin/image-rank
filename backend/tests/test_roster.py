@@ -81,13 +81,18 @@ def test_roster_seeds_from_generations_and_default_labs(tmp_path: Path) -> None:
 def test_sync_proposes_only_big_lab_text_models_once(tmp_path: Path) -> None:
     provider = StubCatalogProvider(
         [
-            ImageModelInfo("openai/gpt-test", "GPT Test", ("text", "image")),
-            ImageModelInfo("openai/gpt-test", "GPT Test (dup listing)", ("text", "image")),
-            ImageModelInfo("tiny-lab/tiny-1", "Tiny", ("text",)),
-            ImageModelInfo("google/edit-only", "Edit Only", ("image",)),
+            ImageModelInfo("openai/gpt-test", "GPT Test", ("text", "image"), ("1K", "2K")),
+            ImageModelInfo(
+                "openai/gpt-test", "GPT Test (dup listing)", ("text", "image"), ("1K", "2K")
+            ),
+            ImageModelInfo("tiny-lab/tiny-1", "Tiny", ("text",), ("1K", "2K")),
+            ImageModelInfo("google/edit-only", "Edit Only", ("image",), ("1K", "2K")),
+            ImageModelInfo("google/no-2k", "No 2K", ("text",), ("1K",)),
         ]
     )
     client = _client(tmp_path, provider)
+    # Disable price cap for this lab/modality screening test (stub has no endpoints).
+    client.patch("/api/roster/settings", json={"max_price_usd": None})
 
     result = client.post("/api/roster/refresh").json()
     assert result["proposals_created"] == 1
@@ -101,8 +106,11 @@ def test_sync_proposes_only_big_lab_text_models_once(tmp_path: Path) -> None:
 
 
 def test_dismissed_candidate_is_not_reproposed(tmp_path: Path) -> None:
-    provider = StubCatalogProvider([ImageModelInfo(CHALLENGER, "GPT Test", ("text",))])
+    provider = StubCatalogProvider(
+        [ImageModelInfo(CHALLENGER, "GPT Test", ("text",), ("1K", "2K"))]
+    )
     client = _client(tmp_path, provider)
+    client.patch("/api/roster/settings", json={"max_price_usd": None})
     client.post("/api/roster/refresh")
     proposal = client.get("/api/roster/proposals").json()[0]
 
@@ -146,15 +154,17 @@ def _qualifying_flow(tmp_path: Path, challenger_wins: bool) -> dict:
     try:
         provider = StubCatalogProvider(
             [
-                ImageModelInfo(CHALLENGER, "GPT Test", ("text",)),
-                ImageModelInfo("m/a", "A", ("text",)),
-                ImageModelInfo("m/b", "B", ("text",)),
+                ImageModelInfo(CHALLENGER, "GPT Test", ("text",), ("1K", "2K")),
+                ImageModelInfo("m/a", "A", ("text",), ("1K", "2K")),
+                ImageModelInfo("m/b", "B", ("text",), ("1K", "2K")),
             ]
         )
         client = _client(tmp_path, provider)
         _seed_generation(tmp_path, client, "m/a", "a")
         _seed_generation(tmp_path, client, "m/b", "b")
         client.get("/api/roster")  # seed actives m/a (champion), m/b (median)
+        # Raise max price filter so the 0.05 stub endpoint is suggested.
+        client.patch("/api/roster/settings", json={"max_price_usd": 0.10})
 
         client.post("/api/roster/refresh")
         proposal = client.get("/api/roster/proposals").json()[0]
@@ -223,3 +233,73 @@ def test_qualifying_fail_archives_challenger(tmp_path: Path) -> None:
     result = _qualifying_flow(tmp_path, challenger_wins=False)
     assert result["entries"][CHALLENGER]["status"] == "archived"
     assert result["candidate"]["payload"]["outcome"] == "failed"
+
+
+def test_roster_settings_and_filter_guardrails(tmp_path: Path, monkeypatch) -> None:
+    import sys
+
+    provider = StubCatalogProvider(
+        [
+            ImageModelInfo("openai/cheap-2k", "Cheap 2K", ("text",), ("1K", "2K")),
+            ImageModelInfo("openai/pricy-2k", "Pricy 2K", ("text",), ("1K", "2K")),
+            ImageModelInfo("openai/cheap-1k", "Cheap 1K", ("text",), ("1K",)),
+            ImageModelInfo("minimax/token-2k", "Token 2K", ("text",), ("1K", "2K")),
+        ]
+    )
+    conftest_mod = sys.modules[FakeImageProvider.__module__]
+    monkeypatch.setitem(
+        conftest_mod.ENDPOINTS,
+        "openai/cheap-2k",
+        [EndpointInfo("oai", "OpenAI", frozenset(), 0.02, 0.02, False)],
+    )
+    monkeypatch.setitem(
+        conftest_mod.ENDPOINTS,
+        "openai/pricy-2k",
+        [EndpointInfo("oai", "OpenAI", frozenset(), 0.08, 0.08, False)],
+    )
+    monkeypatch.setitem(
+        conftest_mod.ENDPOINTS,
+        "openai/cheap-1k",
+        [EndpointInfo("oai", "OpenAI", frozenset(), 0.01, 0.01, False)],
+    )
+    monkeypatch.setitem(
+        conftest_mod.ENDPOINTS,
+        "minimax/token-2k",
+        [EndpointInfo("mm", "MiniMax", frozenset(), None, None, True)],
+    )
+
+    client = _client(tmp_path, provider)
+    _seed_generation(tmp_path, client, "m/a", "a")
+    _seed_generation(tmp_path, client, "m/b", "b")
+    roster = client.get("/api/roster").json()
+    assert roster["settings"] == {"target_size": 9, "require_2k": True, "max_price_usd": 0.03}
+
+    # Cannot lower target_size below active count (2).
+    assert client.patch("/api/roster/settings", json={"target_size": 1}).status_code == 422
+    updated = client.patch("/api/roster/settings", json={"target_size": 10}).json()
+    assert updated["target_size"] == 10
+    assert client.get("/api/roster").json()["target_size"] == 10
+
+    # Sync only suggests models matching default filters (2K + <= $0.03).
+    sync = client.post("/api/roster/refresh").json()
+    assert sync["proposals_created"] == 1
+    proposals = client.get("/api/roster/proposals").json()
+    candidates = [p for p in proposals if p["kind"] == "candidate"]
+    assert [p["model_slug"] for p in candidates] == ["openai/cheap-2k"]
+
+    # Browsing catalog shows all models with accurate match flags.
+    catalog = {m["id"]: m for m in client.get("/api/roster/catalog").json()}
+    assert catalog["openai/cheap-2k"]["matches_filter"] is True
+    assert catalog["openai/pricy-2k"]["matches_filter"] is False
+    assert catalog["openai/cheap-1k"]["matches_filter"] is False
+    assert catalog["minimax/token-2k"]["matches_filter"] is False
+    assert catalog["minimax/token-2k"]["is_token_billed"] is True
+
+    # Query overrides inspect wider set without mutating saved filters.
+    wide = {
+        m["id"]: m
+        for m in client.get("/api/roster/catalog?require_2k=false&uncapped=true").json()
+    }
+    assert all(m["matches_filter"] is True for m in wide.values())
+    assert client.get("/api/roster").json()["settings"]["require_2k"] is True
+    assert client.get("/api/roster").json()["settings"]["max_price_usd"] == 0.03

@@ -3,18 +3,22 @@
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 
 from evalrig.api.schemas import (
+    CatalogModelResponse,
     LabCreateRequest,
     QualifyPreviewResponse,
     RosterEntryResponse,
     RosterProposalResponse,
     RosterResponse,
+    RosterSettingsResponse,
+    RosterSettingsUpdateRequest,
     RosterSyncResponse,
 )
 from evalrig.services.roster_service import (
-    TARGET_SIZE,
+    CatalogModelRecord,
     QualifyPreview,
     RosterConflictError,
     RosterNotFoundError,
+    RosterSettingsRecord,
     RosterSyncError,
     RosterValidationError,
 )
@@ -61,6 +65,29 @@ def _preview_response(preview: QualifyPreview) -> QualifyPreviewResponse:
     )
 
 
+def _settings_response(settings: RosterSettingsRecord) -> RosterSettingsResponse:
+    return RosterSettingsResponse(
+        target_size=settings.target_size,
+        require_2k=settings.require_2k,
+        max_price_usd=settings.max_price_usd,
+    )
+
+
+def _catalog_response(record: CatalogModelRecord) -> CatalogModelResponse:
+    return CatalogModelResponse(
+        id=record.id,
+        name=record.name,
+        lab=record.lab,
+        input_modalities=list(record.input_modalities),
+        supported_resolutions=list(record.supported_resolutions),
+        supports_2k=record.supports_2k,
+        price_2k_usd=record.price_2k_usd,
+        is_token_billed=record.is_token_billed,
+        roster_status=record.roster_status,
+        matches_filter=record.matches_filter,
+    )
+
+
 def _schedule_runs(request: Request, background: BackgroundTasks, run_ids: list[str]) -> None:
     service = request.app.state.generation_service
     for run_id in run_ids:
@@ -71,12 +98,50 @@ def _schedule_runs(request: Request, background: BackgroundTasks, run_ids: list[
 async def get_roster(request: Request, background: BackgroundTasks) -> RosterResponse:
     service = request.app.state.roster_service
     _schedule_runs(request, background, service.try_resolve_challengers())
-    entries, labs = service.list_roster()
+    entries, labs, settings = service.list_roster()
     return RosterResponse(
         entries=[_entry_response(e) for e in entries],
         labs=labs,
-        target_size=TARGET_SIZE,
+        target_size=settings.target_size,
+        settings=_settings_response(settings),
     )
+
+
+@router.patch("/roster/settings", response_model=RosterSettingsResponse)
+async def update_roster_settings(
+    payload: RosterSettingsUpdateRequest, request: Request
+) -> RosterSettingsResponse:
+    service = request.app.state.roster_service
+    try:
+        updated = service.update_settings(
+            target_size=payload.target_size,
+            require_2k=payload.require_2k,
+            max_price_usd=payload.max_price_usd,
+            update_max_price="max_price_usd" in payload.model_fields_set,
+        )
+    except RosterValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _settings_response(updated)
+
+
+@router.get("/roster/catalog", response_model=list[CatalogModelResponse])
+async def get_roster_catalog(
+    request: Request,
+    require_2k: bool | None = None,
+    max_price_usd: float | None = None,
+    uncapped: bool = False,
+) -> list[CatalogModelResponse]:
+    service = request.app.state.roster_service
+    override_price = uncapped or max_price_usd is not None
+    try:
+        records = await service.browse_catalog(
+            require_2k=require_2k,
+            max_price_usd=None if uncapped else max_price_usd,
+            override_max_price=override_price,
+        )
+    except RosterSyncError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return [_catalog_response(r) for r in records]
 
 
 @router.post("/roster/refresh", response_model=RosterSyncResponse)

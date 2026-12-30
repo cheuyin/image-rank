@@ -59,11 +59,14 @@ class OpenRouterProvider:
         models: list[ImageModelInfo] = []
         for entry in payload.get("data", []):
             modalities = (entry.get("architecture") or {}).get("input_modalities") or []
+            res_spec = (entry.get("supported_parameters") or {}).get("resolution") or {}
+            res_values = res_spec.get("values") if isinstance(res_spec, dict) else None
             models.append(
                 ImageModelInfo(
                     id=entry["id"],
                     name=entry.get("name", entry["id"]),
                     input_modalities=tuple(modalities),
+                    supported_resolutions=tuple(str(v) for v in (res_values or ())),
                 )
             )
         return models
@@ -74,14 +77,30 @@ class OpenRouterProvider:
         payload = _json_or_raise(response)
         endpoints: list[EndpointInfo] = []
         for entry in payload.get("endpoints", []):
-            cost = next(
-                (
-                    line.get("cost_usd")
-                    for line in entry.get("pricing", [])
-                    if line.get("billable") == "output_image"
-                ),
-                None,
-            )
+            pricing = entry.get("pricing") or []
+            output_rows = [line for line in pricing if line.get("billable") == "output_image"]
+            image_rows = [
+                line
+                for line in output_rows
+                if line.get("unit") in (None, "image") and line.get("cost_usd") is not None
+            ]
+            token_rows = [line for line in output_rows if line.get("unit") == "token"]
+            variant_2k = [
+                float(line["cost_usd"])
+                for line in image_rows
+                if "2k" in str(line.get("variant") or "").lower()
+            ]
+            base_image = [
+                float(line["cost_usd"]) for line in image_rows if not line.get("variant")
+            ]
+            cost = float(image_rows[0]["cost_usd"]) if image_rows else None
+            if variant_2k:
+                price_2k: float | None = min(variant_2k)
+            elif base_image:
+                price_2k = min(base_image)
+            else:
+                price_2k = None
+            is_token_billed = price_2k is None and len(token_rows) > 0
             endpoints.append(
                 EndpointInfo(
                     provider_slug=entry.get("provider_slug") or entry.get("provider_tag") or "",
@@ -90,6 +109,8 @@ class OpenRouterProvider:
                         (entry.get("supported_parameters") or {}).keys()
                     ),
                     cost_usd=cost,
+                    price_2k_usd=price_2k,
+                    is_token_billed=is_token_billed,
                 )
             )
         return endpoints

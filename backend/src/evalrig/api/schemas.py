@@ -168,10 +168,36 @@ class RosterEntryResponse(BaseModel):
     created_at: datetime
 
 
+class RosterSettingsResponse(BaseModel):
+    target_size: int
+    require_2k: bool
+    max_price_usd: float | None
+
+
+class RosterSettingsUpdateRequest(BaseModel):
+    target_size: int | None = Field(default=None, ge=1, le=50)
+    require_2k: bool | None = None
+    max_price_usd: float | None = Field(default=None, ge=0)
+
+
+class CatalogModelResponse(BaseModel):
+    id: str
+    name: str
+    lab: str
+    input_modalities: list[str]
+    supported_resolutions: list[str]
+    supports_2k: bool
+    price_2k_usd: float | None
+    is_token_billed: bool
+    roster_status: str | None
+    matches_filter: bool
+
+
 class RosterResponse(BaseModel):
     entries: list[RosterEntryResponse]
     labs: list[str]
     target_size: int
+    settings: RosterSettingsResponse
 
 
 class RosterProposalResponse(BaseModel):

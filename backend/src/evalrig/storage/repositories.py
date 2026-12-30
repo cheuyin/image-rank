@@ -14,6 +14,7 @@ from evalrig.storage.models import (
     PromptRow,
     RosterEntryRow,
     RosterProposalRow,
+    RosterSettingsRow,
     RunStatus,
     VoteKind,
     VoteRow,
@@ -331,3 +332,17 @@ class RosterRepository:
         slugs = set(self._session.scalars(select(RosterEntryRow.model_slug)))
         slugs.update(self._session.scalars(select(RosterProposalRow.model_slug)))
         return slugs
+
+    def get_settings(self) -> RosterSettingsRow:
+        row = self._session.get(RosterSettingsRow, "default")
+        if row is None:
+            row = RosterSettingsRow(id="default")
+            self._session.add(row)
+            self._session.commit()
+            self._session.refresh(row)
+        return row
+
+    def save_settings(self, row: RosterSettingsRow) -> RosterSettingsRow:
+        self._session.commit()
+        self._session.refresh(row)
+        return row

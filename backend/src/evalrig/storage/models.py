@@ -6,7 +6,17 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import JSON, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -137,6 +147,18 @@ class BigLabRow(Base):
 
     lab: Mapped[str] = mapped_column(String, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False)
+
+
+class RosterSettingsRow(Base):
+    """Singleton row persisting editable roster size and suggestion filters."""
+
+    __tablename__ = "roster_settings"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default="default")
+    target_size: Mapped[int] = mapped_column(Integer, default=9, nullable=False)
+    require_2k: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    max_price_usd: Mapped[float | None] = mapped_column(Float, default=0.03, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now, nullable=False)
 
 
 class RosterEntryRow(Base):

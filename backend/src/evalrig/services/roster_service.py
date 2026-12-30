@@ -15,6 +15,7 @@ Rules (design decisions, recorded here so they live in one place):
   auto-retirement of vanished slugs. Approvals gate spend, not outcomes.
 """
 
+import asyncio
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -22,7 +23,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from evalrig.providers.base import ImageModelInfo, ImageProvider, ProviderError
+from evalrig.providers.base import EndpointInfo, ImageModelInfo, ImageProvider, ProviderError
 from evalrig.services.generation_service import GenerationService, RunInput
 from evalrig.services.stats_service import (
     StatsService,
@@ -34,6 +35,7 @@ from evalrig.storage.models import (
     ProposalStatus,
     RosterEntryRow,
     RosterProposalRow,
+    RosterSettingsRow,
     RosterStatus,
     VoteKind,
 )
@@ -45,6 +47,8 @@ from evalrig.storage.repositories import (
 )
 
 TARGET_SIZE = 9
+DEFAULT_REQUIRE_2K = True
+DEFAULT_MAX_PRICE_USD = 0.03
 # Top image labs represented in the OpenRouter catalog, including the budget
 # 2K contenders (Sourceful, MiniMax, Tencent) alongside the major labs.
 DEFAULT_LABS = (
@@ -101,6 +105,66 @@ class QualifyPreview:
     expected_votes: int
 
 
+@dataclass(frozen=True)
+class RosterSettingsRecord:
+    target_size: int
+    require_2k: bool
+    max_price_usd: float | None
+
+
+@dataclass(frozen=True)
+class CatalogModelRecord:
+    id: str
+    name: str
+    lab: str
+    input_modalities: tuple[str, ...]
+    supported_resolutions: tuple[str, ...]
+    supports_2k: bool
+    price_2k_usd: float | None
+    is_token_billed: bool
+    roster_status: str | None
+    matches_filter: bool
+
+
+def _settings_record(row: RosterSettingsRow) -> RosterSettingsRecord:
+    return RosterSettingsRecord(
+        target_size=row.target_size,
+        require_2k=row.require_2k,
+        max_price_usd=row.max_price_usd,
+    )
+
+
+def _supports_2k(model: ImageModelInfo) -> bool:
+    return any("2k" in r.lower() for r in model.supported_resolutions)
+
+
+def _pricing_summary(endpoints: list[EndpointInfo]) -> tuple[float | None, bool]:
+    """Return (min_2k_or_base_price_usd, is_token_billed) across endpoints."""
+    prices = [
+        p
+        for e in endpoints
+        if (p := e.price_2k_usd if e.price_2k_usd is not None else e.cost_usd) is not None
+    ]
+    if prices:
+        return min(prices), False
+    return None, any(e.is_token_billed for e in endpoints)
+
+
+def _matches_filters(
+    model: ImageModelInfo,
+    price_2k_usd: float | None,
+    *,
+    require_2k: bool,
+    max_price_usd: float | None,
+) -> bool:
+    if require_2k and not _supports_2k(model):
+        return False
+    if max_price_usd is not None:
+        if price_2k_usd is None:
+            return False
+        if price_2k_usd > max_price_usd + 1e-9:
+            return False
+    return True
 def _lab_of(model_slug: str) -> str:
     return model_slug.split("/", 1)[0] if "/" in model_slug else model_slug
 
@@ -139,6 +203,7 @@ class RosterService:
     def ensure_seeded(self) -> None:
         with self._session_factory() as session:
             roster = RosterRepository(session)
+            settings = roster.get_settings()
             if not roster.list_labs():
                 for lab in DEFAULT_LABS:
                     roster.add_lab(lab)
@@ -146,7 +211,7 @@ class RosterService:
                 return
             slugs = GenerationRepository(session).list_model_slugs_by_first_use()
             for index, slug in enumerate(slugs):
-                seated = index < TARGET_SIZE
+                seated = index < settings.target_size
                 roster.add_entry(
                     RosterEntryRow(
                         model_slug=slug,
@@ -156,13 +221,56 @@ class RosterService:
                     )
                 )
 
-    # -- reads ------------------------------------------------------------
+    # -- settings ---------------------------------------------------------
 
-    def list_roster(self) -> tuple[list[RosterEntryRow], list[str]]:
+    def get_settings(self) -> RosterSettingsRecord:
+        self.ensure_seeded()
+        with self._session_factory() as session:
+            return _settings_record(RosterRepository(session).get_settings())
+
+    def update_settings(
+        self,
+        *,
+        target_size: int | None = None,
+        require_2k: bool | None = None,
+        max_price_usd: float | None = None,
+        update_max_price: bool = False,
+    ) -> RosterSettingsRecord:
         self.ensure_seeded()
         with self._session_factory() as session:
             roster = RosterRepository(session)
-            return roster.list_entries(), roster.list_labs()
+            settings = roster.get_settings()
+            if target_size is not None:
+                if target_size < 1:
+                    raise RosterValidationError("target_size must be at least 1")
+                active_count = sum(
+                    1 for e in roster.list_entries() if e.status is RosterStatus.ACTIVE
+                )
+                if target_size < active_count:
+                    raise RosterValidationError(
+                        f"cannot lower seats below current active count ({active_count}); "
+                        "retire a model first"
+                    )
+                settings.target_size = target_size
+            if require_2k is not None:
+                settings.require_2k = require_2k
+            if update_max_price:
+                if max_price_usd is not None and max_price_usd < 0:
+                    raise RosterValidationError("max_price_usd must be non-negative")
+                settings.max_price_usd = max_price_usd
+            return _settings_record(roster.save_settings(settings))
+
+    # -- reads ------------------------------------------------------------
+
+    def list_roster(self) -> tuple[list[RosterEntryRow], list[str], RosterSettingsRecord]:
+        self.ensure_seeded()
+        with self._session_factory() as session:
+            roster = RosterRepository(session)
+            return (
+                roster.list_entries(),
+                roster.list_labs(),
+                _settings_record(roster.get_settings()),
+            )
 
     def list_proposals(self, limit: int = 100) -> list[RosterProposalRow]:
         self.ensure_seeded()
@@ -199,6 +307,7 @@ class RosterService:
             roster = RosterRepository(session)
             labs = set(roster.list_labs())
             known = roster.known_slugs()
+            settings = _settings_record(roster.get_settings())
             pending = [
                 m for m in models if _lab_of(m.id) in labs and m.id not in known
             ]
@@ -215,7 +324,14 @@ class RosterService:
                 endpoints = []
             if not _is_text_to_image(model, len(endpoints)):
                 continue
-            prices = [e.cost_usd for e in endpoints if e.cost_usd is not None]
+            price_2k_usd, is_token_billed = _pricing_summary(endpoints)
+            if not _matches_filters(
+                model,
+                price_2k_usd,
+                require_2k=settings.require_2k,
+                max_price_usd=settings.max_price_usd,
+            ):
+                continue
             with self._session_factory() as session:
                 RosterRepository(session).add_proposal(
                     RosterProposalRow(
@@ -225,7 +341,9 @@ class RosterService:
                         lab=_lab_of(model.id),
                         payload_json={
                             "name": model.name,
-                            "price_est_usd": min(prices) if prices else None,
+                            "price_est_usd": price_2k_usd,
+                            "is_token_billed": is_token_billed,
+                            "supports_2k": _supports_2k(model),
                             "capabilities": list(model.input_modalities),
                             "endpoint_count": len(endpoints),
                         },
@@ -260,6 +378,78 @@ class RosterService:
         return SyncResult(
             discovered=len(models), proposals_created=created, retired=retired
         )
+
+    async def browse_catalog(
+        self,
+        *,
+        require_2k: bool | None = None,
+        max_price_usd: float | None = None,
+        override_max_price: bool = False,
+    ) -> list[CatalogModelRecord]:
+        """List all text-to-image catalog models annotated with filter matches."""
+        self.ensure_seeded()
+        try:
+            models = await self._provider.list_image_models()
+        except ProviderError as exc:
+            raise RosterSyncError(f"catalog discovery failed: {exc}") from exc
+
+        with self._session_factory() as session:
+            roster = RosterRepository(session)
+            settings = _settings_record(roster.get_settings())
+            status_by_slug = {e.model_slug: e.status.value for e in roster.list_entries()}
+
+        eff_require_2k = settings.require_2k if require_2k is None else require_2k
+        eff_max_price = max_price_usd if override_max_price else settings.max_price_usd
+
+        unique_models: list[ImageModelInfo] = []
+        seen: set[str] = set()
+        for model in models:
+            if model.id in seen:
+                continue
+            seen.add(model.id)
+            unique_models.append(model)
+
+        sem = asyncio.Semaphore(8)
+
+        async def _enrich(model: ImageModelInfo) -> CatalogModelRecord | None:
+            async with sem:
+                try:
+                    endpoints = await self._provider.list_model_endpoints(model.id)
+                except ProviderError:
+                    endpoints = []
+            if not _is_text_to_image(model, len(endpoints)):
+                return None
+            price_2k, is_token_billed = _pricing_summary(endpoints)
+            matches = _matches_filters(
+                model,
+                price_2k,
+                require_2k=eff_require_2k,
+                max_price_usd=eff_max_price,
+            )
+            return CatalogModelRecord(
+                id=model.id,
+                name=model.name,
+                lab=_lab_of(model.id),
+                input_modalities=model.input_modalities,
+                supported_resolutions=model.supported_resolutions,
+                supports_2k=_supports_2k(model),
+                price_2k_usd=price_2k,
+                is_token_billed=is_token_billed,
+                roster_status=status_by_slug.get(model.id),
+                matches_filter=matches,
+            )
+
+        enriched = await asyncio.gather(*(_enrich(m) for m in unique_models))
+        records = [r for r in enriched if r is not None]
+        records.sort(
+            key=lambda r: (
+                not r.matches_filter,
+                r.price_2k_usd is None,
+                r.price_2k_usd if r.price_2k_usd is not None else float("inf"),
+                r.id,
+            )
+        )
+        return records
 
     # -- qualifying ---------------------------------------------------------
 
@@ -577,7 +767,8 @@ class RosterService:
                 e for e in roster.list_entries() if e.status is RosterStatus.ACTIVE
             ]
             swapped_out: str | None = None
-            mode = "refill" if len(actives) < TARGET_SIZE else "swap"
+            target_size = roster.get_settings().target_size
+            mode = "refill" if len(actives) < target_size else "swap"
             if mode == "swap":
                 elo_by_slug = {
                     e.model_slug: e.elo

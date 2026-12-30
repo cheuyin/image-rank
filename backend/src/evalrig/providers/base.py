@@ -52,6 +52,7 @@ class ImageModelInfo:
     id: str
     name: str
     input_modalities: tuple[str, ...] = ()
+    supported_resolutions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,8 @@ class EndpointInfo:
     provider_name: str | None
     supported_parameters: frozenset[str]
     cost_usd: float | None = None
+    price_2k_usd: float | None = None
+    is_token_billed: bool = False
 
 
 @runtime_checkable
