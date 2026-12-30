@@ -1,0 +1,129 @@
+.modalContent {
+  background-color: #000000;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+
+.modalBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+  overflow: hidden;
+}
+
+.image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.topControls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pillToggle {
+  background-color: rgba(15, 18, 25, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.pillLabel {
+  color: #e9ecef;
+
+  @mixin hover {
+    color: #ffffff;
+  }
+}
+
+.pillLabel[data-active] {
+  color: #ffffff;
+}
+
+.pillIndicator {
+  background-color: var(--mantine-color-indigo-6);
+}
+
+.floatingButton {
+  background-color: rgba(15, 18, 25, 0.78);
+  color: #f8f9fa;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+
+  @mixin hover {
+    background-color: rgba(30, 36, 51, 0.95);
+    color: #ffffff;
+  }
+}
+
+.navArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  background-color: rgba(15, 18, 25, 0.65);
+  color: #f8f9fa;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+
+  @mixin hover {
+    background-color: rgba(30, 36, 51, 0.95);
+    color: #ffffff;
+  }
+}
+
+.navPrev {
+  left: 16px;
+}
+
+.navNext {
+  right: 16px;
+}
+
+.captionBar {
+  flex-shrink: 0;
+  width: 100%;
+  background-color: #0b0d12;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e9ecef;
+  padding: 10px 18px;
+}
+
+.captionMeta {
+  color: #adb5bd;
+}
+
+.captionHint {
+  color: #adb5bd;
+  flex-shrink: 0;
+}
+
+.captionPrompt {
+  color: #f1f3f5;
+  line-height: 1.4;
+}
