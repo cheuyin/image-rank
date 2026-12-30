@@ -151,6 +151,8 @@ class LeaderboardEntryResponse(BaseModel):
     rated_images: int
     avg_cost_usd: float | None
     avg_latency_ms: float | None
+    refusals: int = 0
+    refused_prompts: list[str] = Field(default_factory=list)
 
 
 class LeaderboardResponse(BaseModel):

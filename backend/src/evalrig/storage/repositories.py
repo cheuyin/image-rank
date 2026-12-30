@@ -145,6 +145,19 @@ class GenerationRepository:
         rows = self._session.execute(stmt)
         return [(slug, provider, cost, latency) for slug, provider, cost, latency in rows]
 
+    def list_run_errors(self) -> list[tuple[str, str | None, str]]:
+        """(run_id, prompt_id, error) for every run that recorded an error."""
+        stmt = select(
+            GenerationRunRow.id,
+            GenerationRunRow.prompt_id,
+            GenerationRunRow.error,
+        ).where(GenerationRunRow.error.is_not(None))
+        return [
+            (run_id, prompt_id, error)
+            for run_id, prompt_id, error in self._session.execute(stmt)
+            if error
+        ]
+
 
 class EvalRepository:
     def __init__(self, session: Session) -> None:

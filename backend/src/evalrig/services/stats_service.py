@@ -9,6 +9,7 @@ Counting rules, kept in one place:
 """
 
 import math
+import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -19,6 +20,28 @@ from evalrig.storage.models import VoteKind
 from evalrig.storage.repositories import EvalRepository, GenerationRepository
 
 _PRIOR_WINS = 0.5  # half-win / one match against the field: keeps winless models finite
+_ERROR_ENTRY_RE = re.compile(r"([a-z0-9._-]+/[a-z0-9._-]+):\s*(.+)")
+_REFUSAL_HINT_RE = re.compile(
+    r"(moderation|safety|policy|blocked|refus|nsfw|content[_\s-]?filter|prohibited)",
+    re.IGNORECASE,
+)
+
+
+def _extract_refusals(
+    run_errors: Iterable[tuple[str, str | None, str]],
+) -> dict[str, tuple[str, ...]]:
+    """Map model_slug -> sorted distinct prompt ids (or run ids) refused by moderation."""
+    found: dict[str, set[str]] = defaultdict(set)
+    for run_id, prompt_id, error in run_errors:
+        for part in error.split("; "):
+            match = _ERROR_ENTRY_RE.match(part.strip())
+            if not match:
+                continue
+            slug, detail = match.group(1), match.group(2)
+            # Exclude billing/infra errors (402, 429, 5xx, timeouts).
+            if "HTTP 400" in detail or _REFUSAL_HINT_RE.search(detail):
+                found[slug].add(prompt_id or run_id)
+    return {slug: tuple(sorted(ids)) for slug, ids in found.items()}
 
 
 def bradley_terry_strengths(
@@ -94,6 +117,8 @@ class ModelStanding:
     rated_images: int
     avg_cost_usd: float | None
     avg_latency_ms: float | None
+    refusals: int = 0
+    refused_prompts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,7 +150,11 @@ class StatsService:
     def leaderboard(self) -> Leaderboard:
         with self._session_factory() as session:
             decided = EvalRepository(session).list_decided_pairs()
-            summaries = GenerationRepository(session).list_generation_summaries()
+            gen_repo = GenerationRepository(session)
+            summaries = gen_repo.list_generation_summaries()
+            run_errors = gen_repo.list_run_errors()
+
+        refusals_by_model = _extract_refusals(run_errors)
 
         overall: dict[str, _Scope] = defaultdict(_Scope)
         decisive: list[tuple[str, str]] = []
@@ -184,6 +213,8 @@ class StatsService:
                         if latencies[slug]
                         else None
                     ),
+                    refusals=len(refusals_by_model.get(slug, ())),
+                    refused_prompts=refusals_by_model.get(slug, ()),
                 )
             )
         entries.sort(

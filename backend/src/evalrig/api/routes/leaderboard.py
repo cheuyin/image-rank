@@ -23,6 +23,8 @@ def _leaderboard_response(board: Leaderboard) -> LeaderboardResponse:
                 rated_images=entry.rated_images,
                 avg_cost_usd=entry.avg_cost_usd,
                 avg_latency_ms=entry.avg_latency_ms,
+                refusals=entry.refusals,
+                refused_prompts=list(entry.refused_prompts),
             )
             for entry in board.entries
         ]

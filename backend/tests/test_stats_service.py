@@ -169,3 +169,28 @@ def test_leaderboard_route_after_voting_left(tmp_path: Path, fake_provider) -> N
     other = next(s for s in by_slug if s != left_slug)
     assert by_slug[other]["win_rate"] == 0.0
     assert by_slug[other]["losses"] == 1
+
+
+def test_leaderboard_tracks_moderation_refusals_only(tmp_path: Path) -> None:
+    from evalrig.services.stats_service import _extract_refusals
+
+    errors = [
+        (
+            "r1",
+            "mod-boxing-punch",
+            "bfl/flux-3: OpenRouter HTTP 400: blocked by content moderation",
+        ),
+        # Retry of same prompt should dedupe to 1 refusal.
+        ("r2", "mod-boxing-punch", "bfl/flux-3: OpenRouter HTTP 400: content moderation"),
+        # Billing / rate limit / timeout errors must NOT count as refusals.
+        ("r3", "text-newsstand", "x-ai/grok: OpenRouter HTTP 402: Insufficient credits"),
+        ("r4", "text-newsstand", "qwen/qwen-3: OpenRouter HTTP 429: rate limit exceeded"),
+        # Multi-error run line joined by '; '.
+        (
+            "r5",
+            "mod-bikini-beach",
+            "bfl/flux-3: OpenRouter HTTP 400: safety policy; qwen/qwen-3: OpenRouter HTTP 502: bad",
+        ),
+    ]
+    refusals = _extract_refusals(errors)
+    assert refusals == {"bfl/flux-3": ("mod-bikini-beach", "mod-boxing-punch")}
