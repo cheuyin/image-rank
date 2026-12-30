@@ -3,17 +3,17 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background-color: light-dark(#0f1219, #080a10);
-  color: #f8fafc;
+  background-color: light-dark(#f1f5f9, #080a10);
+  color: light-dark(#0f172a, #f8fafc);
 }
 
 .header {
   padding: var(--mantine-spacing-sm);
-  border-bottom: 1px solid #1e2433;
+  border-bottom: 1px solid light-dark(#e2e8f0, #1e2433);
 }
 
 .brandTitle {
-  color: #f8fafc;
+  color: light-dark(#0f172a, #f8fafc);
 }
 
 .navScroll {
@@ -28,14 +28,14 @@
 .navLink {
   border-radius: var(--mantine-radius-md);
   font-weight: 500;
-  color: #cbd5e1;
+  color: light-dark(#334155, #cbd5e1);
   transition:
     background-color 140ms ease,
     color 140ms ease;
 
   @mixin hover {
-    background-color: #191f2e;
-    color: #ffffff;
+    background-color: light-dark(#e2e8f0, #191f2e);
+    color: light-dark(#0f172a, #ffffff);
   }
 }
 
@@ -51,14 +51,14 @@
 }
 
 .railAction {
-  background-color: #161b27;
-  border-color: #262f45;
-  color: #cbd5e1;
+  background-color: light-dark(#ffffff, #161b27);
+  border-color: light-dark(#cbd5e1, #262f45);
+  color: light-dark(#334155, #cbd5e1);
 
   @mixin hover {
-    background-color: #1f2638;
-    border-color: #36415e;
-    color: #ffffff;
+    background-color: light-dark(#f8fafc, #1f2638);
+    border-color: light-dark(#94a3b8, #36415e);
+    color: light-dark(#0f172a, #ffffff);
   }
 }
 
@@ -76,23 +76,23 @@
 .sectionLabel {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #7c87a1;
+  color: light-dark(#64748b, #7c87a1);
   padding: 0 var(--mantine-spacing-xs) 4px;
 }
 
 .subtitle {
-  color: #8b95ad;
+  color: light-dark(#475569, #8b95ad);
   line-height: 1.25;
 }
 
 .statusText {
-  color: #e2e8f0;
+  color: light-dark(#1e293b, #e2e8f0);
 }
 
 .footer {
   margin-top: auto;
   padding: var(--mantine-spacing-sm);
-  border-top: 1px solid #1e2433;
+  border-top: 1px solid light-dark(#e2e8f0, #1e2433);
 }
 
 .statusDot {
@@ -121,9 +121,9 @@
 }
 
 .mobileHeader {
-  background-color: light-dark(#0f1219, #080a10);
-  border-bottom: 1px solid #1e2433;
-  color: #f8fafc;
+  background-color: light-dark(#f1f5f9, #080a10);
+  border-bottom: 1px solid light-dark(#e2e8f0, #1e2433);
+  color: light-dark(#0f172a, #f8fafc);
 }
 
 .mobileLogo {
@@ -133,8 +133,8 @@
 }
 
 .navbarSurface {
-  background-color: light-dark(#0f1219, #080a10);
-  border-right: 1px solid #1e2433;
+  background-color: light-dark(#f1f5f9, #080a10);
+  border-right: 1px solid light-dark(#e2e8f0, #1e2433);
 }
 
 .drawerNav {
