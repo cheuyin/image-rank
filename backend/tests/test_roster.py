@@ -78,7 +78,7 @@ def test_roster_seeds_from_generations_and_default_labs(tmp_path: Path) -> None:
     assert "openai" in roster["labs"]
 
 
-def test_sync_proposes_only_big_lab_text_models_once(tmp_path: Path) -> None:
+def test_sync_proposes_matching_text_models_from_any_lab_once(tmp_path: Path) -> None:
     provider = StubCatalogProvider(
         [
             ImageModelInfo("openai/gpt-test", "GPT Test", ("text", "image"), ("1K", "2K")),
@@ -91,15 +91,15 @@ def test_sync_proposes_only_big_lab_text_models_once(tmp_path: Path) -> None:
         ]
     )
     client = _client(tmp_path, provider)
-    # Disable price cap for this lab/modality screening test (stub has no endpoints).
+    # Disable price cap for this modality/resolution screening test (stub has no endpoints).
     client.patch("/api/roster/settings", json={"max_price_usd": None})
 
     result = client.post("/api/roster/refresh").json()
-    assert result["proposals_created"] == 1
+    assert result["proposals_created"] == 2
     proposals = client.get("/api/roster/proposals").json()
     candidates = [p for p in proposals if p["kind"] == "candidate"]
-    assert [p["model_slug"] for p in candidates] == ["openai/gpt-test"]
-    assert candidates[0]["status"] == "pending"
+    assert {p["model_slug"] for p in candidates} == {"openai/gpt-test", "tiny-lab/tiny-1"}
+    assert all(p["status"] == "pending" for p in candidates)
 
     again = client.post("/api/roster/refresh").json()
     assert again["proposals_created"] == 0  # deduped by known slug

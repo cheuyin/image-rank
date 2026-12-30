@@ -310,12 +310,9 @@ class RosterService:
 
         with self._session_factory() as session:
             roster = RosterRepository(session)
-            labs = set(roster.list_labs())
             known = roster.known_slugs()
             settings = _settings_record(roster.get_settings())
-            pending = [
-                m for m in models if _lab_of(m.id) in labs and m.id not in known
-            ]
+            pending = [m for m in models if m.id not in known]
 
         seen_this_sync: set[str] = set()
         for model in pending:
