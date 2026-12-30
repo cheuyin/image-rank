@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Box, Button, Group, Paper, Select, Stack, Text, Title } from '@mantine/core'
+import { Box, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 
 import { EmptyState } from '../components/EmptyState'
 import QualifyReceiptDialog from '../components/QualifyReceiptDialog'
 import RosterCatalogPanel from '../components/RosterCatalogPanel'
 import RosterInbox from '../components/RosterInbox'
-import RosterLabChips from '../components/RosterLabChips'
 import RosterLeague from '../components/RosterLeague'
 import { useLeaderboard } from '../hooks/useLeaderboard'
 import type { RosterState } from '../hooks/useRoster'
@@ -29,10 +28,6 @@ export default function RosterView({ roster }: Props) {
   const rowsBySlug = new Map(leaderboardRows.map((r) => [r.id, r]))
   const [preview, setPreview] = useState<QualifyPreviewResponse | null>(null)
   const [confirming, setConfirming] = useState(false)
-  const [selectedLab, setSelectedLab] = useState('')
-  const unwatchedLabs = roster.catalogLabs.filter((l) => !l.watched)
-  const effectiveLab =
-    unwatchedLabs.find((l) => l.lab === selectedLab)?.lab ?? unwatchedLabs[0]?.lab ?? ''
 
   async function handleQualify(proposalId: string) {
     try {
@@ -65,23 +60,6 @@ export default function RosterView({ roster }: Props) {
       await roster.dismissProposal(proposalId)
     } catch (error) {
       toastError('Could not dismiss suggestion', error)
-    }
-  }
-
-  async function handleAddLab() {
-    if (!effectiveLab) return
-    try {
-      await roster.addLab(effectiveLab)
-    } catch (error) {
-      toastError('Could not add lab', error)
-    }
-  }
-
-  async function handleRemoveLab(lab: string) {
-    try {
-      await roster.removeLab(lab)
-    } catch (error) {
-      toastError('Could not remove lab', error)
     }
   }
 
@@ -148,44 +126,6 @@ export default function RosterView({ roster }: Props) {
             onSaveSettings={handleUpdateSettings}
             onBrowse={roster.loadCatalog}
           />
-
-          <Paper withBorder p="lg">
-            <Stack gap="md">
-              <Box>
-                <Title order={2} size="h3">
-                  Big labs
-                </Title>
-                <Text size="sm">
-                  New text-to-image models from these labs become suggestions. Editing the list
-                  changes future suggestions only.
-                </Text>
-              </Box>
-              <RosterLabChips labs={roster.labs} onRemove={(lab) => void handleRemoveLab(lab)} />
-              <Group gap="xs" align="flex-end">
-                <Select
-                  searchable
-                  aria-label="Catalog lab to watch"
-                  w={{ base: '100%', sm: 280 }}
-                  value={effectiveLab || null}
-                  onChange={(value) => setSelectedLab(value ?? '')}
-                  data={unwatchedLabs.map((l) => ({
-                    value: l.lab,
-                    label: `${l.lab} (${l.modelCount} models)`,
-                  }))}
-                  placeholder={
-                    roster.loading
-                      ? 'Loading catalog labs...'
-                      : unwatchedLabs.length === 0
-                        ? 'All catalog labs watched'
-                        : 'Select a lab...'
-                  }
-                />
-                <Button variant="default" onClick={() => void handleAddLab()} disabled={!effectiveLab}>
-                  Add lab
-                </Button>
-              </Group>
-            </Stack>
-          </Paper>
         </>
       )}
 
