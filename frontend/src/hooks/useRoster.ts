@@ -12,17 +12,22 @@ import {
   dismissProposal,
   getImageModels,
   getRoster,
+  getRosterCatalog,
   listProposals,
   previewQualify,
   refreshRoster,
   removeLab,
+  updateRosterSettings,
 } from '../api/client'
 import { notifications } from '@mantine/notifications'
 import type {
   CatalogLab,
+  CatalogModelResponse,
   QualifyPreviewResponse,
   RosterEntryResponse,
   RosterProposalResponse,
+  RosterSettingsResponse,
+  RosterSettingsUpdatePayload,
 } from '../types'
 
 function errorText(error: unknown): string {
@@ -33,12 +38,18 @@ export interface RosterState {
   entries: RosterEntryResponse[]
   labs: string[]
   catalogLabs: CatalogLab[]
+  catalogEntries: CatalogModelResponse[]
+  catalogLoading: boolean
+  catalogError: string | null
   proposals: RosterProposalResponse[]
   targetSize: number
+  settings: RosterSettingsResponse
   loading: boolean
   loadError: string | null
   pendingCount: number
   refresh: () => Promise<void>
+  updateSettings: (patch: RosterSettingsUpdatePayload) => Promise<void>
+  loadCatalog: (options?: { require_2k?: boolean; max_price_usd?: number | null }) => Promise<void>
   previewQualify: (proposalId: string) => Promise<QualifyPreviewResponse>
   approveQualify: (proposalId: string) => Promise<void>
   dismissProposal: (proposalId: string) => Promise<void>
@@ -47,12 +58,21 @@ export interface RosterState {
   removeLab: (lab: string) => Promise<void>
 }
 
+const DEFAULT_SETTINGS: RosterSettingsResponse = {
+  target_size: 9,
+  require_2k: true,
+  max_price_usd: 0.03,
+}
+
 export function useRoster(): RosterState {
   const [entries, setEntries] = useState<RosterEntryResponse[]>([])
   const [labs, setLabs] = useState<string[]>([])
   const [catalogLabs, setCatalogLabs] = useState<CatalogLab[]>([])
+  const [catalogEntries, setCatalogEntries] = useState<CatalogModelResponse[]>([])
+  const [catalogLoading, setCatalogLoading] = useState(false)
+  const [catalogError, setCatalogError] = useState<string | null>(null)
   const [proposals, setProposals] = useState<RosterProposalResponse[]>([])
-  const [targetSize, setTargetSize] = useState(7)
+  const [settings, setSettings] = useState<RosterSettingsResponse>(DEFAULT_SETTINGS)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -60,7 +80,13 @@ export function useRoster(): RosterState {
     const [roster, props] = await Promise.all([getRoster(), listProposals()])
     setEntries(roster.entries)
     setLabs(roster.labs)
-    setTargetSize(roster.target_size)
+    setSettings(
+      roster.settings ?? {
+        target_size: roster.target_size,
+        require_2k: true,
+        max_price_usd: 0.03,
+      },
+    )
     setProposals(props)
     // Catalog labs for the picker: derivation failure must not break the roster.
     try {
@@ -174,6 +200,27 @@ export function useRoster(): RosterState {
     [loadAll],
   )
 
+  const updateSettingsAction = useCallback(async (patch: RosterSettingsUpdatePayload) => {
+    const updated = await updateRosterSettings(patch)
+    setSettings(updated)
+  }, [])
+
+  const loadCatalog = useCallback(
+    async (options?: { require_2k?: boolean; max_price_usd?: number | null }) => {
+      setCatalogLoading(true)
+      try {
+        const items = await getRosterCatalog(options)
+        setCatalogEntries(items)
+        setCatalogError(null)
+      } catch (error) {
+        setCatalogError(errorText(error))
+      } finally {
+        setCatalogLoading(false)
+      }
+    },
+    [],
+  )
+
   const pendingCount = proposals.filter(
     (p) => p.kind === 'candidate' && p.status === 'pending',
   ).length
@@ -182,12 +229,18 @@ export function useRoster(): RosterState {
     entries,
     labs,
     catalogLabs,
+    catalogEntries,
+    catalogLoading,
+    catalogError,
     proposals,
-    targetSize,
+    targetSize: settings.target_size,
+    settings,
     loading,
     loadError,
     pendingCount,
     refresh,
+    updateSettings: updateSettingsAction,
+    loadCatalog,
     previewQualify: preview,
     approveQualify: approve,
     dismissProposal: dismiss,

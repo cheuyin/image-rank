@@ -1,7 +1,8 @@
 /** League seats: active models ranked by Elo, challengers, and former seats. */
 
 import { Fragment } from 'react'
-import { Badge, Box, Divider, Group, Paper, Stack, Text, Title } from '@mantine/core'
+import { ActionIcon, Badge, Box, Divider, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core'
+import { LuMinus, LuPlus } from 'react-icons/lu'
 
 import type { LeaderboardRow, RosterEntryResponse } from '../types'
 import { formatPerImage } from '../utils/format'
@@ -19,9 +20,16 @@ interface Props {
   targetSize: number
   rowsBySlug: Map<string, LeaderboardRow>
   loading?: boolean
+  onChangeTargetSize?: (next: number) => void
 }
 
-export default function RosterLeague({ entries, targetSize, rowsBySlug, loading = false }: Props) {
+export default function RosterLeague({
+  entries,
+  targetSize,
+  rowsBySlug,
+  loading = false,
+  onChangeTargetSize,
+}: Props) {
   const actives = entries
     .filter((e) => e.status === 'active')
     .sort(
@@ -30,16 +38,56 @@ export default function RosterLeague({ entries, targetSize, rowsBySlug, loading 
     )
   const challengers = entries.filter((e) => e.status === 'challenger')
   const former = entries.filter((e) => e.status === 'retired' || e.status === 'archived')
+  const canShrink = targetSize > Math.max(1, actives.length)
 
   return (
     <Paper withBorder p="lg">
       <Stack gap="md">
-        <Box>
-          <Title order={2} size="h3">
-            League · {actives.length} of {targetSize} seats filled
-          </Title>
-          <Text size="sm">Ranked by current Elo from decided blind votes.</Text>
-        </Box>
+        <Group justify="space-between" align="flex-start" gap="sm" wrap="wrap">
+          <Box>
+            <Title order={2} size="h3">
+              League · {actives.length} of {targetSize} seats filled
+            </Title>
+            <Text size="sm">Ranked by current Elo from decided blind votes.</Text>
+          </Box>
+          {onChangeTargetSize && (
+            <Group gap={6} wrap="nowrap">
+              <Text size="xs" c="dimmed">
+                Seats
+              </Text>
+              <Tooltip
+                label={
+                  canShrink
+                    ? 'Remove one open seat'
+                    : 'Cannot remove seats below active model count'
+                }
+              >
+                <ActionIcon
+                  variant="default"
+                  size="sm"
+                  aria-label="Remove league seat"
+                  disabled={!canShrink}
+                  onClick={() => onChangeTargetSize(targetSize - 1)}
+                >
+                  <LuMinus size={14} aria-hidden="true" />
+                </ActionIcon>
+              </Tooltip>
+              <Text size="sm" fw={600} className="tabular-nums" w={22} ta="center">
+                {targetSize}
+              </Text>
+              <Tooltip label="Add one seat">
+                <ActionIcon
+                  variant="default"
+                  size="sm"
+                  aria-label="Add league seat"
+                  onClick={() => onChangeTargetSize(targetSize + 1)}
+                >
+                  <LuPlus size={14} aria-hidden="true" />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          )}
+        </Group>
 
         {loading ? (
           <Text size="sm">Loading league...</Text>

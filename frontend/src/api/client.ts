@@ -1,6 +1,7 @@
 /** Typed API client. The only frontend module that knows endpoint URLs. */
 
 import type {
+  CatalogModelResponse,
   EvalPairResponse,
   EvalVoteResponse,
   HealthResponse,
@@ -12,6 +13,8 @@ import type {
   QualifyPreviewResponse,
   RosterProposalResponse,
   RosterResponse,
+  RosterSettingsResponse,
+  RosterSettingsUpdatePayload,
   RosterSyncResponse,
   RunResponse,
   VoteRecord,
@@ -101,6 +104,31 @@ export function getLeaderboard(): Promise<LeaderboardResponse> {
 
 export function getRoster(): Promise<RosterResponse> {
   return getJson<RosterResponse>('/api/roster')
+}
+
+export function updateRosterSettings(
+  payload: RosterSettingsUpdatePayload,
+): Promise<RosterSettingsResponse> {
+  return patchJson<RosterSettingsResponse>('/api/roster/settings', payload)
+}
+
+export function getRosterCatalog(options?: {
+  require_2k?: boolean
+  max_price_usd?: number | null
+}): Promise<CatalogModelResponse[]> {
+  const params = new URLSearchParams()
+  if (options?.require_2k !== undefined) {
+    params.set('require_2k', String(options.require_2k))
+  }
+  if (options && 'max_price_usd' in options) {
+    if (options.max_price_usd === null) {
+      params.set('uncapped', 'true')
+    } else if (options.max_price_usd !== undefined) {
+      params.set('max_price_usd', String(options.max_price_usd))
+    }
+  }
+  const qs = params.toString()
+  return getJson<CatalogModelResponse[]>(`/api/roster/catalog${qs ? `?${qs}` : ''}`)
 }
 
 export function refreshRoster(): Promise<RosterSyncResponse> {

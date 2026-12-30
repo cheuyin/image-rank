@@ -4,12 +4,13 @@ import { notifications } from '@mantine/notifications'
 
 import { EmptyState } from '../components/EmptyState'
 import QualifyReceiptDialog from '../components/QualifyReceiptDialog'
+import RosterCatalogPanel from '../components/RosterCatalogPanel'
 import RosterInbox from '../components/RosterInbox'
 import RosterLabChips from '../components/RosterLabChips'
 import RosterLeague from '../components/RosterLeague'
 import { useLeaderboard } from '../hooks/useLeaderboard'
 import type { RosterState } from '../hooks/useRoster'
-import type { QualifyPreviewResponse } from '../types'
+import type { QualifyPreviewResponse, RosterSettingsUpdatePayload } from '../types'
 
 function toastError(title: string, error: unknown) {
   notifications.show({
@@ -84,6 +85,14 @@ export default function RosterView({ roster }: Props) {
     }
   }
 
+  async function handleUpdateSettings(patch: RosterSettingsUpdatePayload) {
+    try {
+      await roster.updateSettings(patch)
+    } catch (error) {
+      toastError('Could not update roster settings', error)
+    }
+  }
+
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="flex-start" gap="sm">
@@ -117,6 +126,7 @@ export default function RosterView({ roster }: Props) {
             targetSize={roster.targetSize}
             rowsBySlug={rowsBySlug}
             loading={roster.loading}
+            onChangeTargetSize={(next) => void handleUpdateSettings({ target_size: next })}
           />
 
           <RosterInbox
@@ -128,6 +138,15 @@ export default function RosterView({ roster }: Props) {
                 .dismissMany(ids)
                 .catch((error) => toastError('Could not dismiss suggestions', error))
             }
+          />
+
+          <RosterCatalogPanel
+            settings={roster.settings}
+            catalogEntries={roster.catalogEntries}
+            catalogLoading={roster.catalogLoading}
+            catalogError={roster.catalogError}
+            onSaveSettings={handleUpdateSettings}
+            onBrowse={roster.loadCatalog}
           />
 
           <Paper withBorder p="lg">

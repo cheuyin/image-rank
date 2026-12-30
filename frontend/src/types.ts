@@ -170,10 +170,36 @@ export interface RosterEntryResponse {
   created_at: string
 }
 
+export interface RosterSettingsResponse {
+  target_size: number
+  require_2k: boolean
+  max_price_usd: number | null
+}
+
+export interface RosterSettingsUpdatePayload {
+  target_size?: number
+  require_2k?: boolean
+  max_price_usd?: number | null
+}
+
+export interface CatalogModelResponse {
+  id: string
+  name: string
+  lab: string
+  input_modalities: string[]
+  supported_resolutions: string[]
+  supports_2k: boolean
+  price_2k_usd: number | null
+  is_token_billed: boolean
+  roster_status: string | null
+  matches_filter: boolean
+}
+
 export interface RosterResponse {
   entries: RosterEntryResponse[]
   labs: string[]
   target_size: number
+  settings?: RosterSettingsResponse
 }
 
 export interface RosterProposalResponse {
