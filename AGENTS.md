@@ -75,8 +75,8 @@ Frontend structure rules (enforceable, not aspirational):
 Mantine rules:
 
 - 60-30-10 color-theory palette: pure gallery white canvas / deep obsidian-slate
-  sidebar rail (`#0f1219` light, `#080a10` dark) with Royal Indigo / Cobalt
-  accent (`primaryColor: 'cobalt'`, `primaryShade: { light: 6, dark: 6 }`,
+  sidebar rail (`#0f1219` light, `#080a10` dark) with Royal Indigo
+  accent (`primaryColor: 'indigo'`, `primaryShade: { light: 6, dark: 6 }`,
   `autoContrast: true`) over cool-slate neutrals; one filled primary action per
   view, secondary actions use `variant="default"`.
 - Styles live in CSS modules (`*.module.css`) using Mantine CSS variables and

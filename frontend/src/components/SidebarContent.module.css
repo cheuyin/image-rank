@@ -41,11 +41,11 @@
 
 .navLink[data-active] {
   font-weight: 600;
-  background-color: var(--mantine-color-cobalt-6);
+  background-color: var(--mantine-color-indigo-6);
   color: #ffffff;
 
   @mixin hover {
-    background-color: var(--mantine-color-cobalt-7);
+    background-color: var(--mantine-color-indigo-7);
     color: #ffffff;
   }
 }
@@ -63,12 +63,12 @@
 }
 
 .railActionActive {
-  background-color: var(--mantine-color-cobalt-6);
+  background-color: var(--mantine-color-indigo-6);
   border-color: transparent;
   color: #ffffff;
 
   @mixin hover {
-    background-color: var(--mantine-color-cobalt-7);
+    background-color: var(--mantine-color-indigo-7);
     color: #ffffff;
   }
 }

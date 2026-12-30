@@ -2,8 +2,8 @@ import { Button, createTheme, Drawer, Kbd, Modal, type MantineColorsTuple } from
 
 import classes from './theme.module.css'
 
-/** Perceptually balanced Royal Indigo / Cobalt ramp (hue ~238 deg, shade 6 = #4f46e5). */
-const COBALT: MantineColorsTuple = [
+/** Perceptually balanced Royal Indigo ramp (hue ~238 deg, shade 6 = #4f46e5). */
+const INDIGO: MantineColorsTuple = [
   '#eef2ff',
   '#e0e7ff',
   '#c7d2fe',
@@ -47,10 +47,10 @@ const OBSIDIAN_DARK: MantineColorsTuple = [
 /**
  * App theme (Mantine 9.9.2): 60-30-10 color-theory palette pairing a pure
  * gallery canvas (60%) and deep obsidian sidebar rail (30%) with a focused
- * Royal Indigo / Cobalt accent (10%) over analogous cool-slate neutrals.
+ * Royal Indigo accent (10%) over analogous cool-slate neutrals.
  */
 export const theme = createTheme({
-  primaryColor: 'cobalt',
+  primaryColor: 'indigo',
   primaryShade: { light: 6, dark: 6 },
   autoContrast: true,
   defaultRadius: 'md',
@@ -68,7 +68,7 @@ export const theme = createTheme({
     xl: '0 1.1px 4.5px 0 rgba(15, 23, 42, 0.04), 0 5.3px 30px -3px rgba(15, 23, 42, 0.08)',
   },
   colors: {
-    cobalt: COBALT,
+    indigo: INDIGO,
     gray: COOL_GRAY,
     dark: OBSIDIAN_DARK,
   },

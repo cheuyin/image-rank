@@ -59,7 +59,7 @@ export default function PairImageCard({
         />
         {isWinner && (
           <Badge
-            color="cobalt"
+            color="indigo"
             autoContrast
             size="sm"
             leftSection={<LuCheck size={12} aria-hidden="true" />}
@@ -70,7 +70,7 @@ export default function PairImageCard({
         )}
         {isTie && (
           <Badge
-            color="cobalt"
+            color="indigo"
             autoContrast
             size="sm"
             leftSection={<LuEqual size={12} aria-hidden="true" />}
