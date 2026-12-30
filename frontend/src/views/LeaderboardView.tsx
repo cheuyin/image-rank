@@ -28,6 +28,11 @@ export default function LeaderboardView() {
   const [descending, setDescending] = useState(true)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
+  const totalVotes = useMemo(
+    () => Math.round(rows.reduce((sum, m) => sum + m.pairsRated, 0) / 2),
+    [rows],
+  )
+
   const ranked = useMemo(() => {
     const value = (m: LeaderboardRow) =>
       sortKey === 'winRate'
@@ -62,9 +67,18 @@ export default function LeaderboardView() {
   return (
     <Stack gap="lg">
       <Box>
-        <Title order={1} tabIndex={-1}>
-          Leaderboard
-        </Title>
+        <Group gap="sm" align="baseline" wrap="wrap">
+          <Title order={1} tabIndex={-1}>
+            Leaderboard
+          </Title>
+          {totalVotes > 0 && (
+            <Tooltip label="Unique decided blind votes (each vote involves two models, so the Votes column sums to twice this number).">
+              <Badge variant="default" size="md" className="tabular-nums">
+                {totalVotes} total {totalVotes === 1 ? 'vote' : 'votes'}
+              </Badge>
+            </Tooltip>
+          )}
+        </Group>
         <Text size="sm">
           Computed from decided blind votes. Elo is Bradley-Terry strength; Win % is the head-to-head
           record (ties count half). Below 50 votes a rank is provisional.
