@@ -67,7 +67,7 @@ export default function LeaderboardView() {
         </Title>
         <Text size="sm">
           Computed from decided blind votes. Elo is Bradley-Terry strength; Win % is the head-to-head
-          record (ties count half). Below 50 rated pairs a rank is provisional.
+          record (ties count half). Below 50 votes a rank is provisional.
         </Text>
       </Box>
 
@@ -106,8 +106,8 @@ export default function LeaderboardView() {
                     {sortButton('winRate', 'Win %')}
                   </Table.Th>
                   <Table.Th className={`${classes.headerCell} ${classes.numericCell}`}>
-                    <Tooltip label="Pairs rated. Below 50 pairs a rank is provisional.">
-                      <span tabIndex={0}>Pairs</span>
+                    <Tooltip label="Head-to-head votes involving this model (including ties and both-bad). Below 50 votes a rank is provisional.">
+                      <span tabIndex={0}>Votes</span>
                     </Tooltip>
                   </Table.Th>
                   <Table.Th className={`${classes.headerCell} ${classes.numericCell}`}>
