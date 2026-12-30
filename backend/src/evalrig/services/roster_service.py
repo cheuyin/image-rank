@@ -314,16 +314,29 @@ class RosterService:
             settings = _settings_record(roster.get_settings())
             pending = [m for m in models if m.id not in known]
 
+        unique_pending: list[ImageModelInfo] = []
         seen_this_sync: set[str] = set()
         for model in pending:
             # The catalog can list a model twice; known_slugs is a snapshot.
             if model.id in seen_this_sync:
                 continue
             seen_this_sync.add(model.id)
-            try:
-                endpoints = await self._provider.list_model_endpoints(model.id)
-            except ProviderError:
-                endpoints = []
+            unique_pending.append(model)
+
+        sem = asyncio.Semaphore(8)
+
+        async def _fetch_endpoints(
+            model: ImageModelInfo,
+        ) -> tuple[ImageModelInfo, list[EndpointInfo]]:
+            async with sem:
+                try:
+                    return model, await self._provider.list_model_endpoints(model.id)
+                except ProviderError:
+                    return model, []
+
+        fetched = await asyncio.gather(*(_fetch_endpoints(m) for m in unique_pending))
+
+        for model, endpoints in fetched:
             if not _is_text_to_image(model, len(endpoints)):
                 continue
             price_2k_usd, is_token_billed = _pricing_summary(endpoints)
