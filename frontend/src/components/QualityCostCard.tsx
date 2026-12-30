@@ -4,6 +4,7 @@ import { Box, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core'
 
 import type { LeaderboardRow } from '../types'
 import { formatPerImage } from '../utils/format'
+import classes from './QualityCostCard.module.css'
 
 interface Props {
   entries: LeaderboardRow[]
@@ -53,12 +54,14 @@ export default function QualityCostCard({ entries }: Props) {
                   <Progress
                     value={eloBarValue(entry)}
                     size="sm"
+                    classNames={{ root: classes.progressRoot }}
                     aria-label={`${entry.name} quality (Elo)`}
                   />
                   <Progress
                     value={maxPrice > 0 ? ((entry.pricePerImageUsd ?? 0) / maxPrice) * 100 : 0}
                     color="gray"
                     size="sm"
+                    classNames={{ root: classes.progressRoot }}
                     aria-label={`${entry.name} price per image`}
                   />
                 </Stack>
