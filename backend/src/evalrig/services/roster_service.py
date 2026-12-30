@@ -1,8 +1,9 @@
 """Roster league: catalog discovery, candidate screening, qualifying, promotion.
 
 Rules (design decisions, recorded here so they live in one place):
-- Target league size is 7. A qualifying pass fills a vacancy first;
-  only at full size does it swap out the last-place active model.
+- Target league size is 9 (Season 2 budget league). A qualifying pass fills
+  a vacancy first; only at full size does it swap out the last-place active
+  model.
 - Screening is free: big-lab slug prefix + a text-to-image capable
   endpoint. Price is displayed, never a gate (quality first).
 - Qualifying: challenger vs champion + median (by current Elo, frozen
@@ -43,13 +44,9 @@ from evalrig.storage.repositories import (
     RosterRepository,
 )
 
-TARGET_SIZE = 7
-# Top image labs by 2026 leaderboard presence (LMArena text-to-image and
-# editing boards, Artificial Analysis image index): the five makers atop
-# those boards (OpenAI, Google, Microsoft, xAI, Meta), the best independent
-# lab (Black Forest Labs), ByteDance (Seedream, consistently top-10), and
-# Alibaba's Qwen (strongest open-weight contender). All exist in the
-# OpenRouter images catalog; labs without catalog presence cannot be watched.
+TARGET_SIZE = 9
+# Top image labs represented in the OpenRouter catalog, including the budget
+# 2K contenders (Sourceful, MiniMax, Tencent) alongside the major labs.
 DEFAULT_LABS = (
     "openai",
     "google",
@@ -59,6 +56,9 @@ DEFAULT_LABS = (
     "black-forest-labs",
     "bytedance-seed",
     "qwen",
+    "sourceful",
+    "minimax",
+    "tencent",
 )
 QUALIFY_PROMPTS = 3
 QUALIFY_ASPECT = "16:9"

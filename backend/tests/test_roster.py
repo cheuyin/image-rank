@@ -74,7 +74,7 @@ def test_roster_seeds_from_generations_and_default_labs(tmp_path: Path) -> None:
     roster = client.get("/api/roster").json()
     active = {e["model_slug"] for e in roster["entries"] if e["status"] == "active"}
     assert active == {"m/a", "m/b"}
-    assert roster["target_size"] == 7
+    assert roster["target_size"] == 9
     assert "openai" in roster["labs"]
 
 

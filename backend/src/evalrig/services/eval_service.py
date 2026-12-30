@@ -207,29 +207,67 @@ def select_balanced_pairs(
             deg[v] += 1
             continue
 
-        augmented = False
+        best_swap: (
+            tuple[int, int, tuple[str, str], tuple[str, str], tuple[str, str]] | None
+        ) = None
         for v in need[1:]:
-            for a, b in sorted(chosen, key=lambda e: -matchup_weight(e)):
+            for a, b in sorted(chosen):
                 if len({u, v, a, b}) < 4:
                     continue
                 for x, y in ((a, b), (b, a)):
                     e1, e2 = edge(u, x), edge(v, y)
                     if e1 in valid and e2 in valid and e1 not in chosen and e2 not in chosen:
-                        chosen.remove((a, b))
-                        chosen.add(e1)
-                        chosen.add(e2)
-                        deg[u] += 1
-                        deg[v] += 1
-                        augmented = True
-                        break
-                if augmented:
-                    break
-            if augmented:
-                break
-        if not augmented:
+                        delta = (
+                            matchup_weight(e1) + matchup_weight(e2) - matchup_weight((a, b))
+                        )
+                        max_new = max(matchup_weight(e1), matchup_weight(e2))
+                        candidate = (max_new, delta, (a, b), e1, e2)
+                        if best_swap is None or candidate < best_swap:
+                            best_swap = candidate
+        if best_swap is None:
             break
+        _, _, old_edge, e1, e2 = best_swap
+        chosen.remove(old_edge)
+        chosen.add(e1)
+        chosen.add(e2)
+        deg[u] += 1
+        deg[v] += 1
 
-    return sorted(chosen - existing)
+    added = sorted(chosen - existing)
+    # Local 2-opt pass over newly added edges to eliminate high-weight outliers.
+    improved = True
+    while improved:
+        improved = False
+        for i in range(len(added)):
+            a, b = added[i]
+            for j in range(i + 1, len(added)):
+                c, d = added[j]
+                if len({a, b, c, d}) < 4:
+                    continue
+                cur_score = (
+                    max(matchup_weight((a, b)), matchup_weight((c, d))),
+                    matchup_weight((a, b)) + matchup_weight((c, d)),
+                )
+                for e1, e2 in ((edge(a, c), edge(b, d)), (edge(a, d), edge(b, c))):
+                    if e1 in valid and e2 in valid and e1 not in chosen and e2 not in chosen:
+                        new_score = (
+                            max(matchup_weight(e1), matchup_weight(e2)),
+                            matchup_weight(e1) + matchup_weight(e2),
+                        )
+                        if new_score < cur_score:
+                            chosen.remove((a, b))
+                            chosen.remove((c, d))
+                            chosen.add(e1)
+                            chosen.add(e2)
+                            added = sorted(chosen - existing)
+                            improved = True
+                            break
+                if improved:
+                    break
+            if improved:
+                break
+
+    return added
 
 
 class EvalService:
