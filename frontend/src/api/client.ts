@@ -159,19 +159,6 @@ export function dismissProposal(proposalId: string): Promise<RosterProposalRespo
   )
 }
 
-export function addLab(lab: string): Promise<{ lab: string }> {
-  return postJson<{ lab: string }>('/api/roster/labs', { lab })
-}
-
-export async function removeLab(lab: string): Promise<void> {
-  const response = await fetch(`/api/roster/labs/${encodeURIComponent(lab)}`, {
-    method: 'DELETE',
-  })
-  if (!response.ok) {
-    throw new Error(`DELETE /api/roster/labs/${lab} failed (${response.status})`)
-  }
-}
-
 export async function voidPair(pairId: string): Promise<void> {
   const response = await fetch(`/api/eval/pairs/${encodeURIComponent(pairId)}/void`, {
     method: 'POST',

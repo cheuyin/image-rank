@@ -154,13 +154,6 @@ export interface ImageModel {
   input_modalities: string[]
 }
 
-/** One lab present in the live catalog, with its model count and watch state. */
-export interface CatalogLab {
-  lab: string
-  modelCount: number
-  watched: boolean
-}
-
 export interface RosterEntryResponse {
   id: string
   model_slug: string
@@ -197,7 +190,6 @@ export interface CatalogModelResponse {
 
 export interface RosterResponse {
   entries: RosterEntryResponse[]
-  labs: string[]
   target_size: number
   settings?: RosterSettingsResponse
 }

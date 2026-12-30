@@ -1,27 +1,23 @@
 /**
  * Roster league state, owned by the shell so the sidebar badge is live.
- * Mounting syncs the catalog (discovery diff → suggestions, auto-retires),
- * then loads entries/proposals. Actions reload after mutating.
+ * Mount renders immediately from local SQLite; catalog discovery runs in the
+ * background and reloads only if new candidates or retirements appear.
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { notifications } from '@mantine/notifications'
 
 import {
-  addLab,
   approveQualify,
   dismissProposal,
-  getImageModels,
   getRoster,
   getRosterCatalog,
   listProposals,
   previewQualify,
   refreshRoster,
-  removeLab,
   updateRosterSettings,
 } from '../api/client'
-import { notifications } from '@mantine/notifications'
 import type {
-  CatalogLab,
   CatalogModelResponse,
   QualifyPreviewResponse,
   RosterEntryResponse,
@@ -36,8 +32,6 @@ function errorText(error: unknown): string {
 
 export interface RosterState {
   entries: RosterEntryResponse[]
-  labs: string[]
-  catalogLabs: CatalogLab[]
   catalogEntries: CatalogModelResponse[]
   catalogLoading: boolean
   catalogError: string | null
@@ -54,8 +48,6 @@ export interface RosterState {
   approveQualify: (proposalId: string) => Promise<void>
   dismissProposal: (proposalId: string) => Promise<void>
   dismissMany: (proposalIds: string[]) => Promise<void>
-  addLab: (lab: string) => Promise<void>
-  removeLab: (lab: string) => Promise<void>
 }
 
 const DEFAULT_SETTINGS: RosterSettingsResponse = {
@@ -66,8 +58,6 @@ const DEFAULT_SETTINGS: RosterSettingsResponse = {
 
 export function useRoster(): RosterState {
   const [entries, setEntries] = useState<RosterEntryResponse[]>([])
-  const [labs, setLabs] = useState<string[]>([])
-  const [catalogLabs, setCatalogLabs] = useState<CatalogLab[]>([])
   const [catalogEntries, setCatalogEntries] = useState<CatalogModelResponse[]>([])
   const [catalogLoading, setCatalogLoading] = useState(false)
   const [catalogError, setCatalogError] = useState<string | null>(null)
@@ -79,7 +69,6 @@ export function useRoster(): RosterState {
   const loadAll = useCallback(async () => {
     const [roster, props] = await Promise.all([getRoster(), listProposals()])
     setEntries(roster.entries)
-    setLabs(roster.labs)
     setSettings(
       roster.settings ?? {
         target_size: roster.target_size,
@@ -88,23 +77,6 @@ export function useRoster(): RosterState {
       },
     )
     setProposals(props)
-    // Catalog labs for the picker: derivation failure must not break the roster.
-    try {
-      const models = await getImageModels()
-      const counts = new Map<string, number>()
-      for (const model of models) {
-        const lab = model.id.split('/')[0]
-        counts.set(lab, (counts.get(lab) ?? 0) + 1)
-      }
-      const watched = new Set(roster.labs)
-      setCatalogLabs(
-        [...counts.entries()]
-          .map(([lab, modelCount]) => ({ lab, modelCount, watched: watched.has(lab) }))
-          .sort((a, b) => b.modelCount - a.modelCount || a.lab.localeCompare(b.lab)),
-      )
-    } catch {
-      setCatalogLabs([])
-    }
   }, [])
 
   function notifySync(sync: Awaited<ReturnType<typeof refreshRoster>>) {
@@ -138,12 +110,10 @@ export function useRoster(): RosterState {
 
   useEffect(() => {
     let cancelled = false
-    // Render local roster immediately; check OpenRouter for new models in the background.
     Promise.all([getRoster(), listProposals()])
       .then(([roster, props]) => {
         if (cancelled) return
         setEntries(roster.entries)
-        setLabs(roster.labs)
         setSettings(
           roster.settings ?? {
             target_size: roster.target_size,
@@ -206,22 +176,6 @@ export function useRoster(): RosterState {
     [loadAll],
   )
 
-  const addLabAction = useCallback(
-    async (lab: string) => {
-      await addLab(lab)
-      await loadAll()
-    },
-    [loadAll],
-  )
-
-  const removeLabAction = useCallback(
-    async (lab: string) => {
-      await removeLab(lab)
-      await loadAll()
-    },
-    [loadAll],
-  )
-
   const updateSettingsAction = useCallback(async (patch: RosterSettingsUpdatePayload) => {
     const updated = await updateRosterSettings(patch)
     setSettings(updated)
@@ -249,8 +203,6 @@ export function useRoster(): RosterState {
 
   return {
     entries,
-    labs,
-    catalogLabs,
     catalogEntries,
     catalogLoading,
     catalogError,
@@ -267,7 +219,5 @@ export function useRoster(): RosterState {
     approveQualify: approve,
     dismissProposal: dismiss,
     dismissMany,
-    addLab: addLabAction,
-    removeLab: removeLabAction,
   }
 }
