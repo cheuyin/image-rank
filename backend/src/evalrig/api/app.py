@@ -39,7 +39,9 @@ def create_app(
         sample_model=settings.prompt_sample_model,
     )
     prompt_service.ensure_seeded()
-    eval_service = EvalService(factory)
+    eval_service = EvalService(
+        factory, max_pairs_per_generation=settings.max_pairs_per_generation
+    )
     generation_service = GenerationService(
         factory,
         provider,

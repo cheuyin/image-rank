@@ -93,6 +93,7 @@ class EvalPairCreateRequest(BaseModel):
 
 class EvalPairsFromRunRequest(BaseModel):
     run_id: str
+    max_pairs_per_generation: int | None = Field(default=None, ge=1)
 
 
 class EvalVoteRequest(BaseModel):

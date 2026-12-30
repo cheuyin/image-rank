@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     prompt_sample_model: str = "meta/muse-image-2"
     # Abort a run once cumulative spend passes this cap (USD); None = uncapped.
     generation_budget_usd: float | None = None
+    # Max blind pairs per generation in a run (None = full round-robin).
+    max_pairs_per_generation: int | None = 2
 
 
 @lru_cache

@@ -8,7 +8,7 @@ so statistics never need to re-derive what the rater saw.
 """
 
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
@@ -144,16 +144,106 @@ def interleave_pairs(
     return ordered
 
 
+def select_balanced_pairs(
+    generations: list[tuple[str, str]],
+    max_per_generation: int,
+    global_counts: dict[tuple[str, str], int] | None = None,
+    existing_edges: set[tuple[str, str]] | None = None,
+    rng: random.Random | None = None,
+) -> list[tuple[str, str]]:
+    """Pick cross-model pairs capping each generation at max_per_generation.
+
+    Prioritizes model-vs-model matchups with the lowest global count so
+    multi-prompt sweeps stay evenly balanced, using 2-opt swaps to avoid
+    stranded under-degree generations.
+    """
+    chooser = rng or random.Random()
+    counts = global_counts or {}
+    existing = {
+        (a, b) if a <= b else (b, a) for a, b in (existing_edges or ())
+    }
+    deg: Counter[str] = Counter()
+    chosen: set[tuple[str, str]] = set(existing)
+    for a, b in chosen:
+        deg[a] += 1
+        deg[b] += 1
+
+    by_id = dict(generations)
+    ids = [gen_id for gen_id, _slug in generations]
+    valid: set[tuple[str, str]] = {
+        (a, b) if a <= b else (b, a)
+        for a, b in combinations(ids, 2)
+        if by_id[a] != by_id[b]
+    }
+    if not valid or max_per_generation <= 0:
+        return []
+
+    def model_key(a: str, b: str) -> tuple[str, str]:
+        sa, sb = by_id[a], by_id[b]
+        return (sa, sb) if sa <= sb else (sb, sa)
+
+    def edge(a: str, b: str) -> tuple[str, str]:
+        return (a, b) if a <= b else (b, a)
+
+    def matchup_weight(e: tuple[str, str]) -> int:
+        return counts.get(model_key(e[0], e[1]), 0)
+
+    while True:
+        need = [gid for gid in ids if deg[gid] < max_per_generation]
+        if len(need) < 2:
+            break
+        need.sort(key=lambda gid: (deg[gid], chooser.random()))
+        u = need[0]
+        candidates = [
+            v for v in need[1:] if edge(u, v) in valid and edge(u, v) not in chosen
+        ]
+        if candidates:
+            v = min(
+                candidates,
+                key=lambda x: (matchup_weight(edge(u, x)), deg[x], chooser.random()),
+            )
+            chosen.add(edge(u, v))
+            deg[u] += 1
+            deg[v] += 1
+            continue
+
+        augmented = False
+        for v in need[1:]:
+            for a, b in sorted(chosen, key=lambda e: -matchup_weight(e)):
+                if len({u, v, a, b}) < 4:
+                    continue
+                for x, y in ((a, b), (b, a)):
+                    e1, e2 = edge(u, x), edge(v, y)
+                    if e1 in valid and e2 in valid and e1 not in chosen and e2 not in chosen:
+                        chosen.remove((a, b))
+                        chosen.add(e1)
+                        chosen.add(e2)
+                        deg[u] += 1
+                        deg[v] += 1
+                        augmented = True
+                        break
+                if augmented:
+                    break
+            if augmented:
+                break
+        if not augmented:
+            break
+
+    return sorted(chosen - existing)
+
+
 class EvalService:
     def __init__(
         self,
         session_factory: sessionmaker,
         left_picker: Callable[[str, str], str] | None = None,
         rng: random.Random | None = None,
+        max_pairs_per_generation: int | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._left_picker = left_picker or (lambda a, b: random.choice((a, b)))
         self._rng = rng
+        self._max_pairs_per_generation = max_pairs_per_generation
 
     def _pair_record(
         self, session: Session, pair: EvalPairRow, *, revealed: bool
@@ -210,13 +300,21 @@ class EvalService:
             )
             return self._pair_record(session, pair, revealed=False)
 
-    def create_pairs_for_run(self, run_id: str) -> list[EvalPairRecord]:
-        """Create every cross-model pair in a run; return only the open ones.
+    def create_pairs_for_run(
+        self, run_id: str, *, max_pairs_per_generation: int | None = None
+    ) -> list[EvalPairRecord]:
+        """Create cross-model pairs in a run and return the open ones.
 
-        Existing pairs are reused, not duplicated, and pairs that already
-        carry a vote are excluded so callers can treat the result as the
-        next batch to rate.
+        When max_pairs_per_generation is set (or configured on the service),
+        each generation is capped at that many pairs using globally balanced
+        matchup selection. Existing pairs are reused, not duplicated, and
+        already-voted pairs are excluded from the returned list.
         """
+        cap = (
+            max_pairs_per_generation
+            if max_pairs_per_generation is not None
+            else self._max_pairs_per_generation
+        )
         with self._session_factory() as session:
             repo = GenerationRepository(session)
             if repo.get_run(run_id) is None:
@@ -225,11 +323,33 @@ class EvalService:
                 repo.list_generations(run_id=run_id, limit=1000),
                 key=lambda g: (g.model_slug, g.id),
             )
-        records = []
-        for gen_a, gen_b in combinations(generations, 2):
-            if gen_a.model_slug == gen_b.model_slug:
-                continue
-            records.append(self.create_pair(gen_a.id, gen_b.id))
+            eval_repo = EvalRepository(session)
+            existing_rows = eval_repo.list_pairs_for_run(run_id)
+            global_counts = eval_repo.model_pair_counts() if cap is not None else {}
+
+        existing_edges = {
+            (p.generation_a_id, p.generation_b_id)
+            if p.generation_a_id <= p.generation_b_id
+            else (p.generation_b_id, p.generation_a_id)
+            for p in existing_rows
+        }
+        if cap is None:
+            selected_edges = [
+                (gen_a.id, gen_b.id)
+                for gen_a, gen_b in combinations(generations, 2)
+                if gen_a.model_slug != gen_b.model_slug
+            ]
+        else:
+            new_edges = select_balanced_pairs(
+                [(g.id, g.model_slug) for g in generations],
+                max_per_generation=cap,
+                global_counts=global_counts,
+                existing_edges=existing_edges,
+                rng=self._rng,
+            )
+            selected_edges = sorted(existing_edges | set(new_edges))
+
+        records = [self.create_pair(gen_a_id, gen_b_id) for gen_a_id, gen_b_id in selected_edges]
         with self._session_factory() as session:
             open_ids = {p.id for p in EvalRepository(session).list_open_pairs(limit=100000)}
         return [r for r in records if r.id in open_ids]

@@ -222,6 +222,35 @@ class EvalRepository:
         )
         return [(pair, vote, a, b) for pair, vote, a, b in self._session.execute(stmt)]
 
+    def list_pairs_for_run(self, run_id: str) -> list[EvalPairRow]:
+        """All pairs whose generations belong to a given run."""
+        gen_a = aliased(GenerationRow)
+        gen_b = aliased(GenerationRow)
+        stmt = (
+            select(EvalPairRow)
+            .join(gen_a, gen_a.id == EvalPairRow.generation_a_id)
+            .join(gen_b, gen_b.id == EvalPairRow.generation_b_id)
+            .where((gen_a.run_id == run_id) & (gen_b.run_id == run_id))
+            .order_by(EvalPairRow.created_at)
+        )
+        return list(self._session.scalars(stmt))
+
+    def model_pair_counts(self) -> dict[tuple[str, str], int]:
+        """Count of existing pairs per unordered (model_a, model_b) matchup."""
+        gen_a = aliased(GenerationRow)
+        gen_b = aliased(GenerationRow)
+        stmt = (
+            select(gen_a.model_slug, gen_b.model_slug)
+            .select_from(EvalPairRow)
+            .join(gen_a, gen_a.id == EvalPairRow.generation_a_id)
+            .join(gen_b, gen_b.id == EvalPairRow.generation_b_id)
+        )
+        counts: dict[tuple[str, str], int] = {}
+        for slug_a, slug_b in self._session.execute(stmt):
+            key = (slug_a, slug_b) if slug_a <= slug_b else (slug_b, slug_a)
+            counts[key] = counts.get(key, 0) + 1
+        return counts
+
 
 class RosterRepository:
     def __init__(self, session: Session) -> None:

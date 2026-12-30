@@ -83,7 +83,10 @@ async def create_pairs_from_run(
     payload: EvalPairsFromRunRequest, request: Request
 ) -> list[EvalPairResponse]:
     try:
-        records = request.app.state.eval_service.create_pairs_for_run(payload.run_id)
+        records = request.app.state.eval_service.create_pairs_for_run(
+            payload.run_id,
+            max_pairs_per_generation=payload.max_pairs_per_generation,
+        )
     except RunNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return [_pair_response(r) for r in records]

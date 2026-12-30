@@ -16,6 +16,7 @@ from evalrig.services.eval_service import (
     RunNotFoundError,
     VoteLockedError,
     interleave_pairs,
+    select_balanced_pairs,
 )
 from evalrig.storage.database import make_session_factory
 from evalrig.storage.models import GenerationRow, GenerationRunRow, VoteKind
@@ -248,3 +249,78 @@ def test_list_open_pairs_interleaves_across_prompts(tmp_path: Path) -> None:
     open_pairs = service.list_open_pairs(limit=10)
     assert len(open_pairs) == 3
     assert len({p.prompt_text for p in open_pairs}) == 3
+
+
+def test_select_balanced_pairs_balances_nine_models_across_eighteen_prompts() -> None:
+    from collections import Counter
+
+    models = [f"m/{i}" for i in range(9)]
+    global_counts: Counter[tuple[str, str]] = Counter()
+    rng = random.Random(42)
+
+    for prompt_idx in range(18):
+        gens = [(f"p{prompt_idx}-{m}", m) for m in models]
+        edges = select_balanced_pairs(
+            gens, max_per_generation=2, global_counts=global_counts, rng=rng
+        )
+        assert len(edges) == 9
+        deg: Counter[str] = Counter()
+        for a, b in edges:
+            deg[a] += 1
+            deg[b] += 1
+            ma, mb = a.split("-", 1)[1], b.split("-", 1)[1]
+            key = (ma, mb) if ma <= mb else (mb, ma)
+            global_counts[key] += 1
+        assert all(count == 2 for count in deg.values())
+
+    assert len(global_counts) == 36
+    assert min(global_counts.values()) == 4
+    assert max(global_counts.values()) == 5
+
+
+def test_create_pairs_for_run_caps_degree_and_is_idempotent(tmp_path: Path) -> None:
+    from collections import Counter
+
+    factory = make_session_factory(Settings(database_url=f"sqlite:///{tmp_path}/capped.db"))
+    with factory() as session:
+        gens = GenerationRepository(session)
+        models = [f"m/{i}" for i in range(9)]
+        run = gens.create_run(
+            GenerationRunRow(
+                prompt_text="nine models",
+                aspect_ratio="4:3",
+                resolution="2K",
+                params_json={"model_slugs": models, "count": 1},
+            )
+        )
+        for idx, slug in enumerate(models):
+            gens.add_generation(
+                GenerationRow(
+                    run_id=run.id,
+                    model_slug=slug,
+                    prompt_text="nine models",
+                    aspect_ratio="4:3",
+                    resolution="2K",
+                    image_path=f"{idx}.png",
+                    sha256=f"{idx:064x}",
+                )
+            )
+
+    service = EvalService(
+        factory,
+        left_picker=lambda a, b: a,
+        rng=random.Random(7),
+        max_pairs_per_generation=2,
+    )
+    first = service.create_pairs_for_run(run.id)
+    assert len(first) == 9
+    deg: Counter[str] = Counter()
+    for pair in first:
+        deg[pair.left.generation_id] += 1
+        deg[pair.right.generation_id] += 1
+    assert len(deg) == 9
+    assert all(count == 2 for count in deg.values())
+
+    # Second call reuses the exact same 9 pairs without adding new ones.
+    second = service.create_pairs_for_run(run.id)
+    assert {p.id for p in second} == {p.id for p in first}
