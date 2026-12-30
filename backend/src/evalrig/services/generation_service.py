@@ -37,6 +37,7 @@ class RunInput:
     resolution: str
     count: int
     model_slugs: list[str]
+    model_params: dict[str, dict[str, str]] | None = None
 
 
 @dataclass(frozen=True)
@@ -130,15 +131,20 @@ class GenerationService:
         return self._image_dir
 
     def create_run(self, request: RunInput) -> RunRecord:
+        params: dict[str, object] = {
+            "model_slugs": list(request.model_slugs),
+            "count": request.count,
+        }
+        if request.model_params:
+            params["model_params"] = {
+                slug: dict(opts) for slug, opts in request.model_params.items()
+            }
         row = GenerationRunRow(
             prompt_id=request.prompt_id,
             prompt_text=request.prompt_text,
             aspect_ratio=request.aspect_ratio,
             resolution=request.resolution,
-            params_json={
-                "model_slugs": list(request.model_slugs),
-                "count": request.count,
-            },
+            params_json=params,
         )
         with self._session_factory() as session:
             created = GenerationRepository(session).create_run(row)
@@ -189,6 +195,7 @@ class GenerationService:
             params = run.params_json or {}
             model_slugs: list[str] = list(params.get("model_slugs", []))
             count = int(params.get("count", 1))
+            model_params: dict[str, dict[str, str]] = dict(params.get("model_params") or {})
 
         errors: list[str] = []
         total_cost = 0.0
@@ -199,9 +206,12 @@ class GenerationService:
             if budget_hit:
                 break
             endpoints = await self._endpoints_for(model_slug)
-            pinned_slug = (
-                endpoints[0].provider_slug if endpoints and endpoints[0].provider_slug else None
-            )
+            endpoint = endpoints[0] if endpoints else None
+            pinned_slug = endpoint.provider_slug if endpoint and endpoint.provider_slug else None
+            supported = endpoint.supported_parameters if endpoint else frozenset()
+            per_model = model_params.get(model_slug) or {}
+            raw_quality = per_model.get("quality")
+            send_quality = raw_quality if (not supported or "quality" in supported) else None
             for _i in range(count):
                 if self._budget_usd is not None and total_cost >= self._budget_usd:
                     errors.append(f"budget cap reached (${self._budget_usd:.2f})")
@@ -212,6 +222,7 @@ class GenerationService:
                     prompt=prompt_text,
                     aspect_ratio=aspect_ratio,
                     resolution=resolution,
+                    quality=send_quality,
                     n=1,
                     provider_only=(pinned_slug,) if pinned_slug else (),
                     allow_fallbacks=pinned_slug is None,

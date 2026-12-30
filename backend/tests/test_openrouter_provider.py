@@ -8,7 +8,7 @@ import pytest
 
 from evalrig.core.config import Settings
 from evalrig.providers.base import GenerationRequest, ProviderError
-from evalrig.providers.openrouter import OpenRouterProvider
+from evalrig.providers.openrouter import OpenRouterProvider, _dimensions
 
 TINY_PNG_B64 = (
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="
@@ -83,3 +83,54 @@ def test_http_error_raises_provider_error() -> None:
     with pytest.raises(ProviderError) as excinfo:
         asyncio.run(provider.list_image_models())
     assert excinfo.value.status_code == 400
+
+
+def test_generate_forwards_quality_when_set() -> None:
+    seen_bodies: list[dict] = []
+
+    def capturing(request: httpx.Request) -> httpx.Response:
+        seen_bodies.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            headers={"X-Generation-Id": "gen-q", "X-Provider-Name": "BFL"},
+            json={"data": [{"b64_json": TINY_PNG_B64}], "usage": {"cost": 0.03}},
+        )
+
+    provider = OpenRouterProvider(Settings(), transport=httpx.MockTransport(capturing))
+    asyncio.run(
+        provider.generate(
+            GenerationRequest(
+                model="black-forest-labs/flux-3-1-image",
+                prompt="test",
+                resolution="2K",
+                quality="low",
+            )
+        )
+    )
+    assert seen_bodies[0]["quality"] == "low"
+    assert seen_bodies[0]["resolution"] == "2K"
+
+
+def test_dimensions_parses_webp_variants() -> None:
+    # VP8X: 1840x1376 (matches real meta/muse-image-2 output)
+    vp8x = (
+        b"RIFF\x1c\x00\x00\x00WEBPVP8X"
+        b"\x0a\x00\x00\x00\x04\x00\x00\x00"
+        + (1840 - 1).to_bytes(3, "little")
+        + (1376 - 1).to_bytes(3, "little")
+    )
+    assert _dimensions(vp8x) == (1840, 1376)
+
+    # VP8L: 640x480
+    bits = (640 - 1) | ((480 - 1) << 14)
+    vp8l = b"RIFF\x14\x00\x00\x00WEBPVP8L\x08\x00\x00\x00\x2f" + bits.to_bytes(4, "little")
+    assert _dimensions(vp8l) == (640, 480)
+
+    # VP8 (lossy): 1024x768
+    vp8 = (
+        b"RIFF\x1a\x00\x00\x00WEBPVP8 \x0e\x00\x00\x00"
+        b"\x00\x00\x00\x9d\x01\x2a"
+        + (1024).to_bytes(2, "little")
+        + (768).to_bytes(2, "little")
+    )
+    assert _dimensions(vp8) == (1024, 768)

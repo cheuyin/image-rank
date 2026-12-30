@@ -74,3 +74,31 @@ def test_budget_cap_stops_run(tmp_path: Path, fake_provider) -> None:
     assert "budget cap" in done.error
     assert len(service.list_generations(run_id=record.id)) == 2  # 0.05 + 0.05, then cap check stops
     assert abs(done.total_cost_usd - 0.10) < 1e-9
+
+
+def test_per_model_quality_sent_only_when_supported(
+    tmp_path: Path, fake_provider, monkeypatch
+) -> None:
+    import sys
+
+    from evalrig.providers.base import EndpointInfo
+
+    conftest_mod = sys.modules[type(fake_provider).__module__]
+    monkeypatch.setitem(
+        conftest_mod.ENDPOINTS,
+        "m/q",
+        [EndpointInfo("pin-q", "Provider Q", frozenset({"resolution", "quality"}), 0.03)],
+    )
+    service = _service(tmp_path, fake_provider)
+    record = service.create_run(
+        _input(
+            model_slugs=["m/q", "m/a"],
+            count=1,
+            model_params={"m/q": {"quality": "low"}, "m/a": {"quality": "low"}},
+        )
+    )
+    asyncio.run(service.execute_run(record.id))
+
+    by_model = {r.model: r for r in fake_provider.requests}
+    assert by_model["m/q"].quality == "low"
+    assert by_model["m/a"].quality is None

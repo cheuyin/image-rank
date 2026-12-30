@@ -110,6 +110,8 @@ class OpenRouterProvider:
             body["aspect_ratio"] = request.aspect_ratio
         if request.resolution is not None:
             body["resolution"] = request.resolution
+        if request.quality is not None:
+            body["quality"] = request.quality
 
         started = time.perf_counter()
         async with self._client() as client:
@@ -169,7 +171,7 @@ def _json_or_raise(response: httpx.Response) -> dict:
 
 
 def _dimensions(data: bytes) -> tuple[int | None, int | None]:
-    """Best-effort (width, height) for PNG/JPEG; None when unknown."""
+    """Best-effort (width, height) for PNG/JPEG/WebP; None when unknown."""
     if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
         return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
     if data[:2] == b"\xff\xd8":
@@ -184,4 +186,17 @@ def _dimensions(data: bytes) -> tuple[int | None, int | None]:
                     data[i + 5 : i + 7], "big"
                 )
             i += 2 + length
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        chunk = data[12:16]
+        if chunk == b"VP8X" and len(data) >= 30:
+            width = 1 + int.from_bytes(data[24:27], "little")
+            height = 1 + int.from_bytes(data[27:30], "little")
+            return width, height
+        if chunk == b"VP8L" and len(data) >= 25 and data[20] == 0x2F:
+            bits = int.from_bytes(data[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        if chunk == b"VP8 " and len(data) >= 30 and data[23:26] == b"\x9d\x01\x2a":
+            width = int.from_bytes(data[26:28], "little") & 0x3FFF
+            height = int.from_bytes(data[28:30], "little") & 0x3FFF
+            return width, height
     return None, None

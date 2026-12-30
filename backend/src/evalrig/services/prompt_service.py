@@ -90,7 +90,7 @@ class PromptService:
         *,
         provider: ImageProvider | None = None,
         image_dir: Path | None = None,
-        sample_model: str = "black-forest-labs/flux-3-1-image",
+        sample_model: str = "meta/muse-image-2",
     ) -> None:
         self._session_factory = session_factory
         self._seed_path = seed_path

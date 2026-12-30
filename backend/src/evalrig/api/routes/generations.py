@@ -79,6 +79,7 @@ async def create_run(
             resolution=payload.resolution,
             count=payload.count,
             model_slugs=list(payload.model_slugs),
+            model_params=payload.model_params or None,
         )
     )
     background.add_task(service.execute_run, record.id)

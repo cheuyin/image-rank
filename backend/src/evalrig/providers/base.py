@@ -21,6 +21,7 @@ class GenerationRequest:
     prompt: str
     aspect_ratio: str | None = None
     resolution: str | None = None
+    quality: str | None = None
     n: int = 1
     # Provider pinning for reproducible runs: restrict to these provider
     # slugs and (by default when pinned) disable fallback retries.

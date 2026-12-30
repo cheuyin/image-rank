@@ -51,6 +51,7 @@ class RunCreateRequest(BaseModel):
     resolution: str = "1K"
     count: int = Field(default=1, ge=1, le=4)
     model_slugs: list[str] = Field(min_length=1)
+    model_params: dict[str, dict[str, str]] = Field(default_factory=dict)
 
 
 class RunResponse(BaseModel):
