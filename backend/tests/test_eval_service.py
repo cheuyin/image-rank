@@ -19,8 +19,8 @@ from evalrig.services.eval_service import (
     select_balanced_pairs,
 )
 from evalrig.storage.database import make_session_factory
-from evalrig.storage.models import GenerationRow, GenerationRunRow, VoteKind
-from evalrig.storage.repositories import EvalRepository, GenerationRepository
+from evalrig.storage.models import GenerationRow, GenerationRunRow, PromptRow, VoteKind
+from evalrig.storage.repositories import EvalRepository, GenerationRepository, PromptRepository
 
 
 def _seed(tmp_path: Path):
@@ -324,3 +324,51 @@ def test_create_pairs_for_run_caps_degree_and_is_idempotent(tmp_path: Path) -> N
     # Second call reuses the exact same 9 pairs without adding new ones.
     second = service.create_pairs_for_run(run.id)
     assert {p.id for p in second} == {p.id for p in first}
+
+
+def test_pair_includes_prompt_tag_when_linked_to_prompt(tmp_path: Path) -> None:
+    factory, service, _run, gen_a, gen_b = _seed(tmp_path)
+    # Ad-hoc run without prompt_id has no tag.
+    assert service.create_pair(gen_a.id, gen_b.id).prompt_tag is None
+
+    with factory() as session:
+        PromptRepository(session).add(
+            PromptRow(id="text-sign", label="Text sign", tag="Text", prompt="read SN: Q7X")
+        )
+        gens = GenerationRepository(session)
+        tagged_run = gens.create_run(
+            GenerationRunRow(
+                prompt_id="text-sign",
+                prompt_text="read SN: Q7X",
+                aspect_ratio="4:3",
+                resolution="2K",
+                params_json={"model_slugs": ["m/a", "m/b"], "count": 1},
+            )
+        )
+        tagged_a = gens.add_generation(
+            GenerationRow(
+                run_id=tagged_run.id,
+                model_slug="m/a",
+                prompt_text="read SN: Q7X",
+                aspect_ratio="4:3",
+                resolution="2K",
+                image_path="ta.png",
+                sha256="1" * 64,
+            )
+        )
+        tagged_b = gens.add_generation(
+            GenerationRow(
+                run_id=tagged_run.id,
+                model_slug="m/b",
+                prompt_text="read SN: Q7X",
+                aspect_ratio="4:3",
+                resolution="2K",
+                image_path="tb.png",
+                sha256="2" * 64,
+            )
+        )
+
+    pair = service.create_pair(tagged_a.id, tagged_b.id)
+    assert pair.prompt_tag == "Text"
+    open_by_id = {p.id: p for p in service.list_open_pairs()}
+    assert open_by_id[pair.id].prompt_tag == "Text"

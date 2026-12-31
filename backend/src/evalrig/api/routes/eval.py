@@ -40,6 +40,7 @@ def _pair_response(record: EvalPairRecord) -> EvalPairResponse:
     return EvalPairResponse(
         id=record.id,
         prompt_text=record.prompt_text,
+        prompt_tag=record.prompt_tag,
         aspect_ratio=record.aspect_ratio,
         left=_side_response(record.left),
         right=_side_response(record.right),

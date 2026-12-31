@@ -17,7 +17,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session, sessionmaker
 
 from evalrig.storage.models import EvalPairRow, GenerationRow, VoteKind
-from evalrig.storage.repositories import EvalRepository, GenerationRepository
+from evalrig.storage.repositories import EvalRepository, GenerationRepository, PromptRepository
 
 # Vote values as presented to the rater (mirrors the frontend Vote type).
 PRESENTED_VOTES = ("A", "B", "tie", "both-bad")
@@ -68,6 +68,7 @@ class EvalPairRecord:
     aspect_ratio: str
     left: EvalSideRecord
     right: EvalSideRecord
+    prompt_tag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -296,12 +297,19 @@ class EvalService:
         right_row = repo.get_generation(right_id)
         if left_row is None or right_row is None:
             raise PairValidationError("pair references a missing generation")
+        prompt_tag: str | None = None
+        run = repo.get_run(left_row.run_id)
+        if run is not None and run.prompt_id is not None:
+            prompt_row = PromptRepository(session).get(run.prompt_id)
+            if prompt_row is not None:
+                prompt_tag = prompt_row.tag
         return EvalPairRecord(
             id=pair.id,
             prompt_text=left_row.prompt_text,
             aspect_ratio=left_row.aspect_ratio or "",
             left=_side(left_row, revealed=revealed),
             right=_side(right_row, revealed=revealed),
+            prompt_tag=prompt_tag,
         )
 
     def create_pair(self, generation_a_id: str, generation_b_id: str) -> EvalPairRecord:

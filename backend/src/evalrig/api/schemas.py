@@ -119,6 +119,7 @@ class EvalPairResponse(BaseModel):
 
     id: str
     prompt_text: str
+    prompt_tag: str | None = None
     aspect_ratio: str
     left: EvalSideResponse
     right: EvalSideResponse

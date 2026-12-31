@@ -141,3 +141,36 @@ def test_pair_errors(tmp_path: Path, fake_provider) -> None:
         ).status_code
         == 422
     )
+
+
+def test_pair_exposes_prompt_tag(tmp_path: Path, fake_provider) -> None:
+    client = _client(tmp_path, fake_provider)
+    created_prompt = client.post(
+        "/api/prompts",
+        json={"label": "Hardware plate", "tag": "Text", "prompt": "SN: Q7X-492.8@K"},
+    )
+    assert created_prompt.status_code == 201
+    prompt_id = created_prompt.json()["id"]
+
+    run_resp = client.post(
+        "/api/runs",
+        json={
+            "prompt_id": prompt_id,
+            "aspect_ratio": "4:3",
+            "resolution": "1K",
+            "count": 1,
+            "model_slugs": ["m/a", "m/b"],
+        },
+    )
+    assert run_resp.status_code == 202
+    run_id = run_resp.json()["id"]
+    for _ in range(50):
+        run = client.get(f"/api/runs/{run_id}").json()
+        if run["status"] in ("completed", "failed"):
+            break
+        time.sleep(0.05)
+    assert run["status"] == "completed"
+
+    open_pairs = client.get("/api/eval/pairs").json()
+    assert len(open_pairs) == 1
+    assert open_pairs[0]["prompt_tag"] == "Text"
