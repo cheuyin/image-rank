@@ -68,8 +68,9 @@ def bradley_terry_strengths(
     for a, b in tied:
         wins[a] += 0.5
         wins[b] += 0.5
-        comparisons[(a, b)] += 0.5
-        comparisons[(b, a)] += 0.5
+        # A tie is one full game split evenly, not half a game.
+        comparisons[(a, b)] += 1.0
+        comparisons[(b, a)] += 1.0
 
     opponents: dict[str, list[str]] = defaultdict(list)
     for a, b in comparisons:

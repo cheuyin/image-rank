@@ -38,6 +38,15 @@ def test_bradley_terry_ties_are_symmetric_and_winless_is_finite() -> None:
     assert winless["a"] > 1500 > winless["b"]  # prior keeps b finite, not -inf
 
 
+def test_bradley_terry_ties_do_not_inflate_tied_players() -> None:
+    decisive = [("a", "b"), ("b", "c"), ("c", "a")]
+    tied = [("a", "b")] * 100
+    elo = strengths_to_elo(bradley_terry_strengths(decisive, tied))
+    assert elo["a"] == pytest.approx(1500.0)
+    assert elo["b"] == pytest.approx(1500.0)
+    assert elo["c"] == pytest.approx(1500.0)
+
+
 def test_bradley_terry_needs_two_players() -> None:
     assert bradley_terry_strengths([], []) == {}
     assert strengths_to_elo({}) == {}
