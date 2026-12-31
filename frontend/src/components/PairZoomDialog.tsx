@@ -24,11 +24,14 @@ export default function PairZoomDialog({ zoom, prompt, onSelectSide, onClose }: 
       } else if (e.key === 'ArrowRight') {
         e.preventDefault()
         onSelectSide('B')
+      } else if (e.key === ' ') {
+        e.preventDefault()
+        onClose()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [zoom, onSelectSide])
+  }, [zoom, onSelectSide, onClose])
 
   const isA = zoom?.label !== 'B'
 
@@ -115,7 +118,7 @@ export default function PairZoomDialog({ zoom, prompt, onSelectSide, onClose }: 
             {prompt}
           </Text>
           <Text size="xs" className={classes.captionHint}>
-            ← / → to switch · Esc to close
+            ← / → to switch · Space or Esc to close
           </Text>
         </Group>
       </div>

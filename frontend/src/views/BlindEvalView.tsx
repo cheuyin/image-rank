@@ -87,6 +87,11 @@ export default function BlindEvalView(props: Props) {
       if (target?.isContentEditable) return
       const key = e.key.toLowerCase()
       if (target?.tagName === 'BUTTON' && (key === 'enter' || key.startsWith('arrow'))) return
+      if (key === ' ' && pair) {
+        e.preventDefault()
+        setZoom({ url: pair.a.imageUrl, label: 'A' })
+        return
+      }
       if (key === 'enter' && vote && index < total - 1) props.onSetIndex(index + 1)
       else if (vote === null) {
         if (key === 'a') props.onVote('A')
@@ -98,7 +103,7 @@ export default function BlindEvalView(props: Props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [index, total, vote, zoom, props])
+  }, [index, total, vote, zoom, pair, props])
 
   if (complete) {
     const counts = (Object.keys(VOTE_LABELS) as Vote[]).reduce(
@@ -224,8 +229,8 @@ export default function BlindEvalView(props: Props) {
         />
 
         <Text size="xs">
-          Both images are the recorded generations for this prompt, shown at the same size. Model,
-          provider, and cost are revealed only after a vote is saved.
+          Press Space to expand images. Both images are the recorded generations for this prompt,
+          shown at the same size. Model, provider, and cost are revealed only after a vote is saved.
         </Text>
       </Stack>
 
