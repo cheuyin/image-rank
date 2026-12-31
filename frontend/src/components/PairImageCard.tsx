@@ -1,6 +1,6 @@
 /** One side of a blind pair: stored generation image, click to zoom, post-vote provenance. */
 
-import { Badge, Group, Image, Stack, Text } from '@mantine/core'
+import { Badge, Group, Image, Stack, Text, Tooltip } from '@mantine/core'
 import { LuCheck, LuEqual, LuX } from 'react-icons/lu'
 
 import type { PairSide, Vote } from '../types'
@@ -46,51 +46,53 @@ export default function PairImageCard({
 
   return (
     <Stack gap="xs">
-      <button
-        type="button"
-        className={frameClassName}
-        aria-label={`Inspect ${sideKey}`}
-        onClick={() => onZoom(side.imageUrl)}
-      >
-        <Image
-          src={side.imageUrl}
-          alt={`${sideKey}: ${aspect} generation (${side.dimensions} at ${side.resolution}) for prompt "${prompt.slice(0, 60)}..."`}
-          className={classes.image}
-        />
-        {isWinner && (
-          <Badge
-            color="indigo"
-            autoContrast
-            size="sm"
-            leftSection={<LuCheck size={12} aria-hidden="true" />}
-            className={classes.statusBadge}
-          >
-            Selected
-          </Badge>
-        )}
-        {isTie && (
-          <Badge
-            color="indigo"
-            autoContrast
-            size="sm"
-            leftSection={<LuEqual size={12} aria-hidden="true" />}
-            className={classes.statusBadge}
-          >
-            Tie
-          </Badge>
-        )}
-        {isBothBad && (
-          <Badge
-            color="red"
-            autoContrast
-            size="sm"
-            leftSection={<LuX size={12} aria-hidden="true" />}
-            className={classes.statusBadge}
-          >
-            Both bad
-          </Badge>
-        )}
-      </button>
+      <Tooltip label="Click or press Space to expand" openDelay={350} position="top">
+        <button
+          type="button"
+          className={frameClassName}
+          aria-label={`Inspect ${sideKey}`}
+          onClick={() => onZoom(side.imageUrl)}
+        >
+          <Image
+            src={side.imageUrl}
+            alt={`${sideKey}: ${aspect} generation (${side.dimensions} at ${side.resolution}) for prompt "${prompt.slice(0, 60)}..."`}
+            className={classes.image}
+          />
+          {isWinner && (
+            <Badge
+              color="indigo"
+              autoContrast
+              size="sm"
+              leftSection={<LuCheck size={12} aria-hidden="true" />}
+              className={classes.statusBadge}
+            >
+              Selected
+            </Badge>
+          )}
+          {isTie && (
+            <Badge
+              color="indigo"
+              autoContrast
+              size="sm"
+              leftSection={<LuEqual size={12} aria-hidden="true" />}
+              className={classes.statusBadge}
+            >
+              Tie
+            </Badge>
+          )}
+          {isBothBad && (
+            <Badge
+              color="red"
+              autoContrast
+              size="sm"
+              leftSection={<LuX size={12} aria-hidden="true" />}
+              className={classes.statusBadge}
+            >
+              Both bad
+            </Badge>
+          )}
+        </button>
+      </Tooltip>
       <Group gap="xs" align="center">
         <Text size="sm" fw={isWinner ? 700 : 500} className={isWinner ? classes.winnerLabel : undefined}>
           {sideKey}

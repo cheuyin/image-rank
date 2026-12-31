@@ -229,8 +229,8 @@ export default function BlindEvalView(props: Props) {
         />
 
         <Text size="xs">
-          Press Space to expand images. Both images are the recorded generations for this prompt,
-          shown at the same size. Model, provider, and cost are revealed only after a vote is saved.
+          Both images are the recorded generations for this prompt, shown at the same size. Model,
+          provider, and cost are revealed only after a vote is saved.
         </Text>
       </Stack>
 
