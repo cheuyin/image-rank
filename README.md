@@ -29,10 +29,9 @@ Backend (http://localhost:8000):
 
 ```bash
 cd backend
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+uv sync --extra dev
 cp ../.env.example .env   # then set EVALRIG_OPENROUTER_API_KEY
-uvicorn evalrig.main:app --reload --port 8000
+uv run uvicorn evalrig.main:app --reload --port 8000
 ```
 
 Frontend (http://localhost:5173, proxies `/api` to the backend):
@@ -46,7 +45,7 @@ npm run dev
 ## Test / build
 
 ```bash
-cd backend && pytest && ruff check src tests
+cd backend && uv run pytest && uv run ruff check src tests
 cd frontend && npm run build
 ```
 

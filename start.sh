@@ -8,7 +8,7 @@ UVICORN="$BACKEND_DIR/.venv/bin/uvicorn"
 
 if [[ ! -x "$UVICORN" ]]; then
   echo "Backend virtualenv not found at $UVICORN"
-  echo "Set it up once with: cd backend && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'"
+  echo "Set it up once with: cd backend && uv sync --extra dev"
   exit 1
 fi
 

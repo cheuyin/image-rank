@@ -153,10 +153,9 @@ Mantine rules:
 
 ```bash
 # backend
-cd backend && python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-uvicorn evalrig.main:app --reload --port 8000
-pytest
+cd backend && uv sync --extra dev
+uv run uvicorn evalrig.main:app --reload --port 8000
+uv run pytest
 
 # frontend (Vite proxies /api → localhost:8000)
 cd frontend && npm install && npm run dev   # http://localhost:5173
