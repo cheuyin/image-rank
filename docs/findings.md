@@ -195,3 +195,48 @@ Impact on live Season 2 DB (`113` decisive votes, `18` ties):
 
 Fixed in `aa2e8fb` (`comparisons += 1.0` per tie) with regression test
 `test_bradley_terry_ties_do_not_inflate_tied_players`.
+
+## 2026-12-31: Season 2 final blind-eval results (`162 / 162` pairs)
+
+Completed all `162` blind pairs (`134` decisive: `71` A, `63` B; `20` ties;
+`8` both-bad; `0` open) across `9` budget 2K models (`$3.5683` total sweep
+spend).
+
+Eval health checks:
+- **Matchup coverage:** `36 / 36` model pairs covered (`min=3`, `max=5`,
+  `median=5.0`).
+- **Position bias:** presented left won `72 / 134` (`53.7%`), right won
+  `62 / 134` (`46.3%`), consistent with random chance.
+- **Hardest prompts (`8` both-bad):** `instr-five-paradox` (`4`),
+  `logic-cs-desk` (`2`), `instr-four-objects` (`1`),
+  `realism-diner-portrait` (`1`).
+
+Final leaderboard (fixed Bradley-Terry in `aa2e8fb`, 2,000 bootstrap resamples
+for 95% CIs):
+
+| # | Model | Elo | 95% CI | W-L-T, BB | Win rate | P(#1) / P(#9) | Avg cost | Latency | Size |
+| :---: | --- | ---: | :---: | :---: | ---: | :---: | ---: | ---: | :---: |
+| 1 | `meta/muse-image-2` | `1695.1` | `[1599, 1823]` | `25-5-6, 0` | `77.8%` | `86.6%` / `0.0%` | `$0.0100` | `5.8s` | `1840x1376` |
+| 2 | `tencent/hy-image-v3.5-preview` | `1592.1` | `[1490, 1725]` | `19-11-3, 3` | `62.1%` | `8.5%` / `0.0%` | `$0.0240` | `18.3s` | `2048x1536` |
+| 3 | `qwen/qwen-image-3` | `1577.9` | `[1485, 1685]` | `18-10-7, 1` | `61.4%` | `3.5%` / `0.0%` | `$0.0300` | `68.4s` | `2048x1536` |
+| 4 | `bytedance-seed/seedream-5-0-flash` | `1535.1` | `[1443, 1632]` | `16-12-6, 2` | `55.9%` | `0.9%` / `0.0%` | `$0.0180` | `14.6s` | `2048x1536` |
+| 5 | `black-forest-labs/flux-3-1-image` | `1523.2` | `[1430, 1621]` | `15-13-6, 2` | `52.9%` | `0.4%` / `0.1%` | `$0.0300` | `6.9s` | `2309x1732` |
+| 6 | `qwen/qwen-image-2.1-turbo` | `1443.7` | `[1325, 1547]` | `14-20-1, 1` | `41.4%` | `0.1%` / `2.2%` | `$0.0184` | `15.7s` | `2048x1536` |
+| 7 | `minimax/minimax-h3-image` | `1432.2` | `[1321, 1531]` | `11-18-6, 1` | `40.0%` | `0.0%` / `2.9%` | `$0.0222` | `16.3s` | `2368x1760` |
+| 8 | `black-forest-labs/flux-3-image-klein` | `1413.5` | `[1277, 1525]` | `11-20-2, 3` | `36.4%` | `0.0%` / `6.7%` | `$0.0140` | `10.7s` | `2368x1776` |
+| 9 | `sourceful/riverflow-v2.5-fast` | `1287.2` | `[1135, 1391]` | `5-25-3, 3` | `19.7%` | `0.0%` / `88.0%` | `$0.0316` | `54.5s` | `2048x1536` |
+
+Key takeaways:
+- **Five practical tiers** (CIs are ~200 Elo wide): Tier 1 `muse-image-2`
+  (`P(top 3) = 99.5%`, cheapest, fastest, `0` both-bad); Tier 2 `hy-image-v3.5-preview`
+  vs `qwen-image-3` (`P(hy > qwen3) = 58.5%`, with `hy` 3.7x faster and cheaper);
+  Tier 3 `seedream-5-0-flash` vs `flux-3-1-image` (`P(seedream > flux-3-1) = 55.5%`);
+  Tier 4 `qwen-image-2.1-turbo`, `minimax-h3-image`, `flux-3-image-klein` (all
+  within `30` Elo); Tier 5 `riverflow-v2.5-fast` (`P(#9) = 88.0%`, strictly
+  dominated on quality, price, and speed).
+- **Directional tag spikes** (`n = 3 to 6` votes per model per tag):
+  `seedream-5-0-flash` led Aesthetics (`83%`, 5-1-0) and trailed Instructions
+  (`30%`, 1-3-1); `flux-3-1-image` led Instructions (`90%`, 4-0-1) and Realism
+  (`75%`, 4-1-1) but went `0%` (0-5-0) on Logic; `minimax-h3-image` led Logic
+  (`92%`, 5-0-1) despite finishing #7 overall; `muse-image-2` led Moderation
+  (`92%`, 5-0-1), Text (`83%`, 4-0-2), and tied Realism (`75%`, 4-1-1).
