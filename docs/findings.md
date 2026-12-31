@@ -34,6 +34,12 @@ pushed the batch right up against our `$7.08` balance and triggered `HTTP 402`
 on 3 late `grok` calls. Always budget headroom for token-billed image models
 even when output dimensions look fixed.
 
+*(Update 2026-12-31: live OpenRouter endpoint metadata for
+`openai/gpt-image-2.6-sunburst` now exposes `quality` with values
+`["auto", "low", "medium", "high", "xhigh", "max"]`, plus passthrough
+`complexity` and `moderation`. Backend `model_params.quality` forwarding was
+added in `c7f5b9d`, so future runs can pin `quality` explicitly.)*
+
 ## 2026-12-24: `HTTP 402` triggered despite `$0.43` remaining balance
 
 With `$0.4295` remaining on OpenRouter (`get-credits`: `total_credits: 70`,
@@ -157,3 +163,35 @@ refusals):
 - **Speed outliers:** `flux-3-1-image` (`quality=low`) averaged `6.9s` at
   `2309x1732`, while `qwen/qwen-image-3` averaged `68.4s` (10x slower for the
   same `$0.0300` price).
+
+## 2026-12-31: Bradley-Terry tie-weighting bug inverted Season 2 ranks #2 and #4
+
+In `backend/src/evalrig/services/stats_service.py`, `bradley_terry_strengths()`
+added `0.5` to `wins` for each tied player (`1.0` total points) while only
+adding `0.5` to `comparisons[(a, b)]` and `comparisons[(b, a)]` (`0.5` games
+played instead of `1.0`). That violated the MLE balance `sum(wins) ==
+sum(E[wins])` and inflated tie-heavy models relative to the rest of the field.
+
+Synthetic repros (before vs after fix in commit `aa2e8fb`):
+- `C > A` once + `A = B` 100 ties: buggy ranked undefeated `C` dead last
+  (`B: 1534.4`, `A: 1530.0`, `C: 1435.6`); fixed ranks `C` cleanly first
+  (`C: 1676.2`, `B: 1412.2`, `A: 1411.6`).
+- Symmetric cycle `A > B > C > A` + `A = B` 100 ties: buggy gave `A/B: 1565.6`,
+  `C: 1368.8`; fixed gives `1500.0` for all three.
+
+Impact on live Season 2 DB (`113` decisive votes, `18` ties):
+
+| Model | Rank change | Buggy Elo | Fixed Elo | Diff | Ties |
+| --- | :---: | ---: | ---: | ---: | ---: |
+| `meta/muse-image-2` | #1 to #1 | `1695.1` | `1685.5` | `-9.6` | 5 |
+| `tencent/hy-image-v3.5-preview` | #4 to #2 | `1575.2` | `1586.8` | `+11.6` | 2 |
+| `qwen/qwen-image-3` | #3 to #3 | `1587.5` | `1577.5` | `-10.0` | 7 |
+| `bytedance-seed/seedream-5-0-flash` | #2 to #4 | `1589.3` | `1561.6` | `-27.7` | 6 |
+| `black-forest-labs/flux-3-1-image` | #5 to #5 | `1492.9` | `1496.4` | `+3.5` | 5 |
+| `qwen/qwen-image-2.1-turbo` | #6 to #6 | `1437.3` | `1456.6` | `+19.3` | 1 |
+| `black-forest-labs/flux-3-image-klein` | #7 to #7 | `1435.8` | `1445.6` | `+9.8` | 2 |
+| `minimax/minimax-h3-image` | #8 to #8 | `1390.3` | `1388.6` | `-1.7` | 5 |
+| `sourceful/riverflow-v2.5-fast` | #9 to #9 | `1296.4` | `1301.5` | `+5.1` | 3 |
+
+Fixed in `aa2e8fb` (`comparisons += 1.0` per tie) with regression test
+`test_bradley_terry_ties_do_not_inflate_tied_players`.
