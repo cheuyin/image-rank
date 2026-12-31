@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { Box, Button, Progress, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Badge, Box, Button, Group, Progress, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 
 import { EmptyState } from '../components/EmptyState'
 import EvalCompletion from '../components/EvalCompletion'
@@ -180,9 +180,16 @@ export default function BlindEvalView(props: Props) {
       </span>
 
       <Stack gap="xs">
-        <Text size="sm" className={`tabular-nums ${classes.mutedText}`}>
-          Pair {index + 1} of {total} · {decidedCount} decided
-        </Text>
+        <Group gap="xs" align="center" wrap="wrap">
+          <Text size="sm" className={`tabular-nums ${classes.mutedText}`}>
+            Pair {index + 1} of {total} · {decidedCount} decided
+          </Text>
+          {pair.promptTag && (
+            <Badge variant="default" size="xs">
+              {pair.promptTag}
+            </Badge>
+          )}
+        </Group>
         <Progress value={progress} size="xs" aria-label="Eval progress" />
         <Text fs="italic" mt="xs" className={classes.promptQuote}>
           &ldquo;{pair.prompt}&rdquo;

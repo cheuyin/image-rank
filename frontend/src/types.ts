@@ -72,6 +72,7 @@ export interface EvalPair {
   /** Stable identity: votes key by this, never by queue position. */
   id: string
   prompt: string
+  promptTag: string | null
   aspect: string
   a: PairSide
   b: PairSide
@@ -90,7 +91,7 @@ export interface EvalSideResponse {
 export interface EvalPairResponse {
   id: string
   prompt_text: string
-  category: string
+  prompt_tag: string | null
   aspect_ratio: string
   left: EvalSideResponse
   right: EvalSideResponse
