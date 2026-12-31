@@ -142,8 +142,10 @@ Mantine rules:
 - **Logical chunks:** one commit = one reviewable, revertable change.
   Don't mix refactor + feature, or backend + frontend, in one commit.
   If `git revert` of the commit would break unrelated work, split it.
-- **Commit as you finish:** once a unit of work passes its checks, commit it
-  immediately instead of letting multiple changes pile up uncommitted.
+- **Approval before committing:** build one commit-sized chunk, run its
+  checks, then stop and present a summary, key diff notes, and the proposed
+  commit message. Do not commit or start the next chunk until explicitly
+  approved.
 - Commit only when tests/build for that chunk pass.
 - Never commit: `.env`, `node_modules/`, `.venv/`, generated images, DB files.
 - Branches (when needed): `feat/<slug>`, `fix/<slug>`, merged via PR; `main` stays green.
