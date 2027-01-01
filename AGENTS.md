@@ -132,20 +132,58 @@ Mantine rules:
 - Date each entry and cite concrete evidence (model slug, generation ID,
   token counts, cost, latency, dimensions) rather than guesses.
 
+## Working in Reviewable Chunks
+
+### Core Workflow
+- **Plan before editing:** For multi-file or non-trivial tasks, stay in read-only mode until the user approves a written `PLAN.md`. Inspect the relevant code first, then propose ordered, reviewable chunks instead of editing files.
+- **One chunk per turn:** Implement ONLY the single chunk ID requested in the current prompt. Do not start the next chunk, combine adjacent chunks, or leave partial scaffolding for future chunks.
+- **Small-fix exception:** Isolated fixes touching 1 file and under ~20 lines do not require a `PLAN.md`, but they still follow the scope, verification, and end-of-turn report rules below.
+
+### Chunk Sizing & Cohesion
+- **Paragraph test (design constraint):** Design every chunk so its behavior can be explained cleanly in one short plain-English paragraph (3–4 sentences). If explaining the change requires "and also," "meanwhile," or unrelated points, stop and propose splitting the chunk before coding.
+- **Size target:** Aim for roughly 50–150 changed lines across 1–3 files per chunk. If a chunk needs more than ~200 lines or more than 3 files, stop before editing and propose a split (for example: types/interfaces first, implementation and tests second, wiring third).
+- **Test-first option:** For non-trivial algorithms or business rules, prefer splitting failing unit tests specifying the contract into Chunk N and the minimal implementation into Chunk N+1.
+
+### Plan Format (`PLAN.md`)
+When creating or updating `PLAN.md`, give each chunk these fields:
+- **Goal:** One sentence describing the observable behavior this chunk adds or changes.
+- **Files:** Exact file paths expected to be created or modified.
+- **Out of scope:** Explicit boundaries naming what NOT to touch (e.g., "do not wire routes, add migrations, or alter existing helpers") rather than vague wording like "keep it minimal."
+- **Verify:** The exact narrowest command(s) that check this chunk.
+- **Done when:** Concrete pass criteria.
+
+After the user approves and commits a chunk, mark it done in `PLAN.md` with at most one line noting any surprise, constraint, or reused helper discovered.
+
+### Scope & Edit Discipline
+- **Pre-edit intent check:** Before editing any file, state the intended change in 1 plain-English sentence.
+- **Stay inside scope:** Do not refactor unrelated code, rename existing symbols, reformat untouched lines, move files, or add dependencies without asking first.
+- **Don't chase distant issues:** If you spot a pre-existing bug, lint error, or unrelated type issue outside the chunk's files, leave it untouched and note it in the end-of-turn report.
+
+### Verification
+- After editing, run the narrowest relevant automated checks for the touched files (typecheck, linter, and targeted unit tests). Skip full-suite builds unless the chunk specifically asks for them.
+- Fix mechanical errors introduced by your edits before handing control back. If a check fails due to an unrelated pre-existing problem, report it clearly instead of expanding scope.
+
+### End-of-Turn Report
+End every completed chunk with these three sections:
+
+1. **What changed (plain English):** One short, focused paragraph (3–4 sentences) explaining what the change accomplishes and why the pieces fit together. Write it so it could drop directly into a git commit message body: no line-by-line file narration and no filler adjectives (such as "clean," "robust," "modular," "seamless," or "scalable").
+2. **Assumptions & not covered:** 1–2 blunt sentences calling out the key assumption, skipped edge case, pre-existing issue noticed, or riskiest lines to scrutinize in the diff.
+3. **Files, verification, and pause:** List each changed file with approximate lines added/removed, the exact verification command(s) run with pass/fail results, and end with:
+   `Ready for review before starting Chunk N+1.`
+
+### If Blocked or Given Feedback
+- **Scope surprises:** If inspecting the code reveals a chunk is larger, riskier, or less cohesive than planned, stop before editing and propose revised sub-chunks.
+- **Review feedback:** When asked to revise a chunk, apply only the requested adjustment, keep unrelated lines untouched, re-run the targeted checks, and update the summary paragraph if behavior changed.
+
 ## Git convention
 
 - **Conventional Commits:** `<type>(<scope>): <summary>`
   - Types: `feat`, `fix`, `docs`, `chore`, `test`, `refactor`, `style`, `build`, `ci`
   - Scopes: `backend`, `frontend`, `repo`, or a feature name (`eval`, `runs`, …)
   - e.g. `feat(backend): add OpenRouter image provider adapter`
-- **Logical chunks:** one commit = one reviewable, revertable change.
-  Don't mix refactor + feature, or backend + frontend, in one commit.
-  If `git revert` of the commit would break unrelated work, split it.
-- **Approval before committing:** build one commit-sized chunk, run its
-  checks, then stop and present a summary, key diff notes, and the proposed
-  commit message. Do not commit or start the next chunk until explicitly
-  approved.
-- Commit only when tests/build for that chunk pass.
+- **One commit per chunk:** Don't mix refactor + feature, or backend + frontend, in one commit. If `git revert` of the commit would break unrelated work, split it.
+- **Approval before committing:** Do not commit or start the next chunk until explicitly approved (follow the workflow and report format in `Working in Reviewable Chunks`). Include the proposed commit message when asking for approval.
+- Commit only when the chunk's checks pass.
 - Never commit: `.env`, `node_modules/`, `.venv/`, generated images, DB files.
 - Branches (when needed): `feat/<slug>`, `fix/<slug>`, merged via PR; `main` stays green.
 - Small imperative summary ≤ 72 chars; body explains *why* when non-obvious.
@@ -163,7 +201,7 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 npm run build                                # typecheck + production build
 ```
 
-## Definition of done
+## Definition of done (feature/PR completion; per-chunk checks use Verification above)
 
 - Backend: `pytest` green, `ruff check` clean.
 - Frontend: `npm run build` and `npm run lint` green (includes `tsc`); no file
