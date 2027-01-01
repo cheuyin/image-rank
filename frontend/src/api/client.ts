@@ -2,11 +2,13 @@
 
 import type {
   CatalogModelResponse,
+  CostEstimateResponse,
   EvalPairResponse,
   EvalVoteResponse,
   HealthResponse,
   ImageModel,
   LeaderboardResponse,
+  ModelOptionsResponse,
   PromptCreatePayload,
   PromptResponse,
   PromptUpdatePayload,
@@ -18,11 +20,13 @@ import type {
   RosterSettingsUpdatePayload,
   RosterSyncResponse,
   RunResponse,
+  TestGenerationCreatePayload,
+  TestGenerationResponse,
   VoteRecord,
 } from '../types'
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path)
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(path, signal ? { signal } : undefined)
   if (!response.ok) {
     throw new Error(`GET ${path} failed (${response.status})`)
   }
@@ -180,5 +184,52 @@ export async function deleteVote(pairId: string): Promise<void> {
   const response = await fetch(`/api/eval/pairs/${pairId}/votes`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(`DELETE /api/eval/pairs/${pairId}/votes failed (${response.status})`)
+  }
+}
+
+export function getModelOptions(
+  modelSlug: string,
+  options?: { refresh?: boolean; signal?: AbortSignal },
+): Promise<ModelOptionsResponse> {
+  const params = new URLSearchParams({ model: modelSlug })
+  if (options?.refresh) params.set('refresh', 'true')
+  return getJson<ModelOptionsResponse>(`/api/models/options?${params.toString()}`, options?.signal)
+}
+
+export function getModelEstimate(
+  params: {
+    model: string
+    quality?: string | null
+    resolution?: string | null
+    aspect_ratio?: string | null
+  },
+  signal?: AbortSignal,
+): Promise<CostEstimateResponse> {
+  const query = new URLSearchParams({ model: params.model })
+  if (params.quality) query.set('quality', params.quality)
+  if (params.resolution) query.set('resolution', params.resolution)
+  if (params.aspect_ratio) query.set('aspect_ratio', params.aspect_ratio)
+  return getJson<CostEstimateResponse>(`/api/models/estimate?${query.toString()}`, signal)
+}
+
+export function createTestGeneration(
+  payload: TestGenerationCreatePayload,
+): Promise<TestGenerationResponse> {
+  return postJson<TestGenerationResponse>('/api/test-generations', payload)
+}
+
+export function listTestGenerations(limit = 100): Promise<TestGenerationResponse[]> {
+  return getJson<TestGenerationResponse[]>(`/api/test-generations?limit=${limit}`)
+}
+
+export async function deleteTestGeneration(id: string): Promise<void> {
+  const response = await fetch(`/api/test-generations/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(
+      `DELETE /api/test-generations/${id} failed (${response.status})${detail ? `: ${detail.slice(0, 200)}` : ''}`,
+    )
   }
 }

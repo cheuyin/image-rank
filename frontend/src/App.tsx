@@ -10,6 +10,7 @@ import { useHashView } from './hooks/useHashView'
 import { useRoster } from './hooks/useRoster'
 import { useSidebar } from './hooks/useSidebar'
 import BlindEvalView from './views/BlindEvalView'
+import GenerateView from './views/GenerateView'
 import LeaderboardView from './views/LeaderboardView'
 import PromptsView from './views/PromptsView'
 import RosterView from './views/RosterView'
@@ -19,6 +20,7 @@ const VIEW_LABELS: Record<string, string> = {
   roster: 'Roster',
   prompts: 'Prompts',
   leaderboard: 'Leaderboard',
+  generate: 'Generate',
 }
 
 export default function App() {
@@ -82,8 +84,10 @@ export default function App() {
           {view === 'roster' && <RosterView roster={roster} />}
           {view === 'prompts' && <PromptsView />}
           {view === 'leaderboard' && <LeaderboardView />}
+          {view === 'generate' && <GenerateView />}
           <Text size="xs" ta="center" mt="xl" pt="md">
-            Ranking only: generations arrive via the backend API and persist there.
+            Blind eval runs arrive via the backend API; Generate images stay separate and expire
+            after 7 days.
           </Text>
         </Container>
       </AppShell.Main>

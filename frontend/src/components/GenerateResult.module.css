@@ -1,0 +1,57 @@
+.stage {
+  min-height: 360px;
+  border: 1px solid var(--mantine-color-border, light-dark(#e2e8f0, #22293d));
+  border-radius: var(--mantine-radius-md);
+  background-color: light-dark(#f8fafc, #080a10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: var(--mantine-spacing-md);
+}
+
+.imageButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.imageButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.previewImage {
+  max-width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  display: block;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.zoomImage {
+  max-width: 100%;
+  max-height: 82vh;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+
+.provenance {
+  border-top: 1px solid var(--mantine-color-border, light-dark(#e2e8f0, #22293d));
+  padding-top: var(--mantine-spacing-sm);
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,21 @@
+.costBox {
+  border: 1px solid var(--mantine-color-border, light-dark(#e2e8f0, #22293d));
+  border-radius: var(--mantine-radius-md);
+  padding: var(--mantine-spacing-sm);
+  background-color: light-dark(#f8fafc, #0f1219);
+}
+
+.costValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-bright);
+}
+
+.optionSlug {
+  font-family: var(--mantine-font-family-monospace);
+  opacity: 0.72;
+}
+
+.monoMeta {
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+}

@@ -241,3 +241,63 @@ export interface LeaderboardRow {
   refusals: number
   refusedPrompts: string[]
 }
+
+export interface ModelOptionsResponse {
+  model_slug: string
+  provider_slug: string | null
+  provider_name: string | null
+  supports_aspect_ratio: boolean
+  aspect_ratios: string[]
+  supports_quality: boolean
+  qualities: string[]
+  supports_resolution: boolean
+  resolutions: string[]
+  is_token_billed: boolean
+}
+
+export type EstimateKind = 'exact' | 'range' | 'historical' | 'token_rate' | 'unknown'
+
+export interface CostEstimateResponse {
+  model_slug: string
+  estimate_kind: EstimateKind
+  estimated_cost_usd: number | null
+  min_cost_usd: number | null
+  max_cost_usd: number | null
+  token_rate_usd: number | null
+  sample_count: number
+  note: string
+}
+
+export interface TestGenerationCreatePayload {
+  model_slug: string
+  prompt_text: string
+  aspect_ratio?: string | null
+  resolution?: string | null
+  quality?: string | null
+}
+
+export type TestGenerationStatus = 'queued' | 'running' | 'completed' | 'failed'
+
+export interface TestGenerationResponse {
+  id: string
+  model_slug: string
+  provider_name: string | null
+  prompt_text: string
+  aspect_ratio: string | null
+  resolution: string | null
+  quality: string | null
+  status: TestGenerationStatus
+  error: string | null
+  width: number | null
+  height: number | null
+  media_type: string | null
+  estimated_cost_usd: number | null
+  cost_usd: number | null
+  latency_ms: number | null
+  provider_generation_id: string | null
+  image_url: string | null
+  download_url: string | null
+  created_at: string
+  completed_at: string | null
+  expires_at: string
+}
