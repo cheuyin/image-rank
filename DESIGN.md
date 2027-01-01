@@ -88,9 +88,13 @@ components:
 
 **Creative North Star: "The Blind Pair"**
 
-Image Rank is a one-rater operating surface, not a reporting dashboard. The rater lands on Blind Eval, reads one prompt, and settles a pair in a single gesture: click **Prefer A**, **Prefer B**, **Tie**, or **Both bad**, or press `A` / `B` / `T` / `X`, sees both model identities revealed, and advances. The queue refills itself and the Leaderboard answers "which model" at a glance, with cost and latency next to quality. The first viewport is a slim sidebar (brand, tagline, three nav items, backend status) beside a compact title row with pair progress, the prompt line, two large contain-fit images mirrored side by side, and the vote bar directly beneath the images as the visual centre of gravity.
+Image Rank is a one-rater operating surface, not a reporting dashboard. The rater lands on Blind Eval, reads one prompt, and settles a pair in a single gesture: click **Prefer A**, **Prefer B**, **Tie**, or **Both bad**, or press `A` / `B` / `T` / `X`, sees both model identities revealed, and advances. The queue refills itself and the Leaderboard answers "which model" at a glance, with cost and latency next to quality. The first viewport is a slim sidebar (brand, tagline, five nav items: Blind
+eval, Roster, Prompts, Leaderboard, Generate, plus backend status) beside a
+compact title row with pair progress, the prompt line, two large contain-fit
+images mirrored side by side, and the vote bar directly beneath the images as
+the visual centre of gravity.
 
-The world is the category standard executed impeccably: a neutral canvas shell in dark by default, hairline borders, no nested cards, Inter with tabular numerals, and one teal accent reserved for action and selection. State colours appear only where they mean something. It refuses the decorated eval dashboard of stat cards and widgets. There is deliberately no generation screen and no dashboard screen; generation arrives through the backend runs API and pairs appear automatically.
+The world is the category standard executed impeccably: a neutral canvas shell in dark by default, hairline borders, no nested cards, Inter with tabular numerals, and one accent reserved for action and selection. State colours appear only where they mean something. It refuses the decorated eval dashboard of stat cards and widgets. Eval batches still arrive through the backend runs API and pair automatically, while the **Generate** view (`#/generate`) is a separate ad-hoc testing surface whose images stay outside blind eval and expire after 7 days.
 
 Provenance for this build: the direction roll (seed `803b16798024fc45`) assigned Club Ladder; the user chose the challenger **canon** (category standard) instead, with split-flap competitive and ticket wallet left in the re-roll pool. Declined challengers Japanese density, Crouwel, centre-rail, and Labanotation each left a recorded raise that the built world honours: visible ruled-grid alignment, strict bilateral pair symmetry, hairline structure over nested cards, and one centre axis for actions. The canon sketch at `.impeccable/mocks/decision/canon.html` is a decision artefact, not a token source: every value below comes from the shipped code. The finish review disposition was "ship" after two fix rounds, the detector ran clean, and captures live in `.impeccable/review/`.
 
@@ -104,6 +108,12 @@ Provenance for this build: the direction roll (seed `803b16798024fc45`) assigned
 - Every number earns its column: tabular numerals, `$`/img to three decimals, latency to one.
 
 ## Colors
+
+> Note (2026-12-31): the shipped UI has migrated from Chakra v3 / teal to
+> Mantine 9 / Royal Indigo (`primaryColor: 'indigo'`, cool-slate neutrals).
+> `frontend/src/theme.ts` and `AGENTS.md` are authoritative for current palette
+> tokens; this document preserves the original layout, typography, and
+> flat-surface principles.
 
 One accent, neutral semantics, colour only where it means something. The custom brand ramp and the two semantic tokens below are defined in `frontend/src/theme.ts`; the neutral semantic tokens (`bg.canvas`, `bg.subtle`, `bg.panel`, `fg`, `fg.muted`, `border.subtle`) are Chakra v3 defaults loaded via `createSystem(defaultConfig, config)` in theme.ts and are not overridden locally (dark resolution: `bg.canvas` black `#09090B`, `bg.subtle`/`bg.panel` gray.950 `#111111`, `fg` gray.50, `fg.muted` gray.400 `#a1a1aa`, `border.subtle` gray.950). The app defaults to dark (`defaultTheme="dark"` in `main.tsx`, wrapped by `frontend/src/components/ui/provider.tsx`); light mode is fully supported through the same semantic tokens.
 

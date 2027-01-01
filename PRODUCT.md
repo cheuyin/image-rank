@@ -37,8 +37,10 @@ Local development machine, browser-based ranking surface (React/TS frontend,
 FastAPI backend). Workflow: open Blind Eval → the queue is always ready with
 cross-model pairs from ingested generations → blind-rate (vote + optional
 reason) → read the rankings → pick a model for real project work.
-Generation has no UI by design: batches are ingested through the backend runs
-API (OpenRouter key env-only, never committed) and pair automatically.
+Batch eval generation stays in the backend runs API (OpenRouter key env-only,
+never committed) and pairs automatically, while the **Generate** view
+(`#/generate`) provides isolated ad-hoc single-image testing with a 7-day
+rolling history.
 
 ## Capabilities and Constraints
 
@@ -68,18 +70,22 @@ Confirmed today:
   champion and median on 3 random prompts. Pass (top-half, playoff on tie)
   fills a vacancy or swaps last place; fail archives. Vanished slugs
   auto-retire with a log entry. No manual seat moves.
-- Frontend: ranking-first UI with four views: Blind Eval (default
+- Direct test generations (`test_generations` table + `data/test_images/`):
+  dynamic per-endpoint options and pre-call cost estimation, async background
+  execution (`202` + polling) surviving tab reloads, download with sanitized
+  filenames, manual delete, and 7-day rolling auto-expiry. Isolated from blind
+  eval queues and leaderboard stats.
+- Frontend: ranking-first UI with five views: Blind Eval (default
   screen; auto-queued pairs, auto-refilling), Roster (league, suggestions
   inbox, big-lab watchlist), Prompts (add/edit the bank; edits bump the
-  prompt version so seeding never clobbers them), and Leaderboard. There
-  is deliberately no generation or dashboard screen.
-  Model display names come from a small fixture map in `mock/models.ts`.
-  Backend health shown live in the shell.
+  prompt version so seeding never clobbers them), Leaderboard, and Generate
+  (isolated ad-hoc testing). Model display names come from a small fixture map
+  in `constants/models.ts`. Backend health shown live in the shell.
 - Conventions in AGENTS.md: layered backend (core → providers → api),
-  Chakra v3 frontend, Conventional Commits in logical chunks.
+  Mantine 9 frontend, Conventional Commits in logical chunks.
 
 Explicitly not built yet (do not present as fact): accounts or multi-rater
-support, and a generation UI (intentional: the backend runs API is the
+support, and a batch eval-run UI (the backend runs API remains the eval
 ingestion path). Live-provider generations have been run through the rig
 (first runs 2026-12-23), with blind votes recorded and a populated
 leaderboard.
@@ -92,7 +98,7 @@ practice on this machine). All runs local; nothing is published.
 
 Name: **Image Rank**. Voice in UI copy: plain, direct, specific (buttons
 say what happens; mock spend is labelled mock). No visual identity commitments
-beyond the existing Chakra v3 dark-default theme.
+beyond the existing Mantine 9 theme (Royal Indigo accent, dark and light modes).
 
 ## Evidence on Hand
 

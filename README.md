@@ -7,11 +7,13 @@ adapter interface so others can be added without touching the rest.
 
 **Stack:** Python 3.12+ / FastAPI backend · React + TypeScript (Vite) frontend.
 
-**UI:** ranking first: Blind Eval (default screen, auto-queued pairs),
-Roster (league seats, suggestions inbox, big-lab watchlist), Prompts
-(add/edit the prompt bank), and Leaderboard. There is intentionally
-no generation screen: generations are ingested through the backend runs API
-below and become blind pairs automatically when a multi-model run completes.
+**UI:** ranking first with five views: Blind Eval (default screen, auto-queued
+pairs), Roster (league seats, suggestions inbox, big-lab watchlist), Prompts
+(add/edit the prompt bank), Leaderboard, and **Generate** (ad-hoc single-image
+testing for any model with dynamic endpoint options, pre-call cost estimates,
+download, and a 7-day rolling history, isolated from blind eval and rankings).
+Batch eval runs still arrive through the backend runs API below and become blind
+pairs automatically when a multi-model run completes.
 
 See [`AGENTS.md`](AGENTS.md) for architecture, style, and git conventions.
 
@@ -55,6 +57,10 @@ cd frontend && npm run build
 |---|---|
 | `GET /api/health` | Service status |
 | `GET /api/models` | Image models discoverable via the active provider (live OpenRouter catalog out of the box) |
+| `GET /api/models/options?model={slug}` | Supported `aspect_ratio`, `quality`, `resolution` values and provider info for one model |
+| `GET /api/models/estimate` | Pre-generation cost estimate (`exact`, `range`, `historical`, `token_rate`, `unknown`) |
+| `POST /api/test-generations` / `GET /api/test-generations` / `GET /api/test-generations/{id}` / `DELETE /api/test-generations/{id}` | Async ad-hoc test generations (`202` queued, 7-day rolling history, isolated from eval/leaderboard) |
+| `GET /api/test-images/{filename}` | Stored test image bytes (`?download=1` sets `Content-Disposition: attachment`) |
 | `GET /api/prompts` | Versioned prompt bank, seeded from `backend/prompts.jsonl` |
 | `POST /api/prompts` / `PATCH /api/prompts/{id}` | Add a prompt (id slugified from label if omitted) / edit one (bumps its version; seeding never clobbers newer local edits) |
 | `POST /api/runs` | Queue a generation run (pinned endpoints, background execution); `prompt_id` or `prompt_text` |
