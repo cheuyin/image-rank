@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Button, Group, Stack, Text, Title } from '@mantine/core'
+import { Box, Button, Group, Modal, Stack, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 
 import { EmptyState } from '../components/EmptyState'
@@ -9,7 +9,12 @@ import RosterInbox from '../components/RosterInbox'
 import RosterLeague from '../components/RosterLeague'
 import { useLeaderboard } from '../hooks/useLeaderboard'
 import type { RosterState } from '../hooks/useRoster'
-import type { QualifyPreviewResponse, RosterSettingsUpdatePayload } from '../types'
+import type {
+  QualifyPreviewResponse,
+  RosterEntryResponse,
+  RosterSettingsUpdatePayload,
+} from '../types'
+import { displayModelName } from '../utils/mapLeaderboard'
 
 function toastError(title: string, error: unknown) {
   notifications.show({
@@ -28,6 +33,8 @@ export default function RosterView({ roster }: Props) {
   const rowsBySlug = new Map(leaderboardRows.map((r) => [r.id, r]))
   const [preview, setPreview] = useState<QualifyPreviewResponse | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [retireTarget, setRetireTarget] = useState<RosterEntryResponse | null>(null)
+  const [retiring, setRetiring] = useState(false)
 
   async function handleQualify(proposalId: string) {
     try {
@@ -71,6 +78,23 @@ export default function RosterView({ roster }: Props) {
     }
   }
 
+  async function handleConfirmRetire() {
+    if (!retireTarget) return
+    setRetiring(true)
+    try {
+      await roster.retireEntry(retireTarget.id)
+      notifications.show({
+        title: `Retired ${displayModelName(retireTarget.model_slug)}`,
+        message: 'Historical votes and leaderboard Elo are unchanged.',
+      })
+      setRetireTarget(null)
+    } catch (error) {
+      toastError('Could not retire model', error)
+    } finally {
+      setRetiring(false)
+    }
+  }
+
   return (
     <Stack gap="lg">
       <Group justify="space-between" align="flex-start" gap="sm">
@@ -79,8 +103,8 @@ export default function RosterView({ roster }: Props) {
             Roster
           </Title>
           <Text size="sm">
-            The league of {roster.targetSize}. Seats change only by qualifying passes and
-            auto-retirements, never by hand.
+            The league of {roster.targetSize}. Seats change via qualifying passes,
+            auto-retirements, or manual retirements.
           </Text>
         </Box>
         <Button variant="default" onClick={() => void roster.refresh()} loading={roster.loading}>
@@ -105,6 +129,7 @@ export default function RosterView({ roster }: Props) {
             rowsBySlug={rowsBySlug}
             loading={roster.loading}
             onChangeTargetSize={(next) => void handleUpdateSettings({ target_size: next })}
+            onRetire={(entry) => setRetireTarget(entry)}
           />
 
           <RosterInbox
@@ -135,6 +160,34 @@ export default function RosterView({ roster }: Props) {
         onClose={() => setPreview(null)}
         onConfirm={() => void handleConfirmQualify()}
       />
+
+      <Modal
+        opened={retireTarget !== null}
+        onClose={() => setRetireTarget(null)}
+        title={
+          retireTarget ? `Retire ${displayModelName(retireTarget.model_slug)}?` : 'Retire model?'
+        }
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            {retireTarget
+              ? `${retireTarget.model_slug} will leave the active league and free its seat so you can shrink the roster or qualify a replacement.`
+              : ''}
+          </Text>
+          <Text size="sm" c="dimmed">
+            Past generations, blind votes, and leaderboard Elo ratings remain untouched.
+          </Text>
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={() => setRetireTarget(null)} disabled={retiring}>
+              Cancel
+            </Button>
+            <Button color="red" loading={retiring} onClick={() => void handleConfirmRetire()}>
+              Retire
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   )
 }

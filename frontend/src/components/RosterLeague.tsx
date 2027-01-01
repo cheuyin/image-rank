@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react'
 import { ActionIcon, Badge, Box, Divider, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core'
-import { LuMinus, LuPlus } from 'react-icons/lu'
+import { LuArchive, LuMinus, LuPlus } from 'react-icons/lu'
 
 import type { LeaderboardRow, RosterEntryResponse } from '../types'
 import { formatPerImage } from '../utils/format'
@@ -21,6 +21,7 @@ interface Props {
   rowsBySlug: Map<string, LeaderboardRow>
   loading?: boolean
   onChangeTargetSize?: (next: number) => void
+  onRetire?: (entry: RosterEntryResponse) => void
 }
 
 export default function RosterLeague({
@@ -29,6 +30,7 @@ export default function RosterLeague({
   rowsBySlug,
   loading = false,
   onChangeTargetSize,
+  onRetire,
 }: Props) {
   const actives = entries
     .filter((e) => e.status === 'active')
@@ -126,6 +128,18 @@ export default function RosterLeague({
                     <Badge variant="default" size="sm">
                       {STATUS_LABEL[entry.status] ?? entry.status}
                     </Badge>
+                    {onRetire && (
+                      <Tooltip label="Retire from league">
+                        <ActionIcon
+                          variant="default"
+                          size="sm"
+                          aria-label={`Retire ${displayModelName(entry.model_slug)}`}
+                          onClick={() => onRetire(entry)}
+                        >
+                          <LuArchive size={14} aria-hidden="true" />
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
                   </Group>
                 </Fragment>
               )

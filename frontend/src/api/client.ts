@@ -11,6 +11,7 @@ import type {
   PromptResponse,
   PromptUpdatePayload,
   QualifyPreviewResponse,
+  RosterEntryResponse,
   RosterProposalResponse,
   RosterResponse,
   RosterSettingsResponse,
@@ -155,6 +156,13 @@ export function approveQualify(proposalId: string): Promise<RosterProposalRespon
 export function dismissProposal(proposalId: string): Promise<RosterProposalResponse> {
   return postJson<RosterProposalResponse>(
     `/api/roster/proposals/${encodeURIComponent(proposalId)}/dismiss`,
+    {},
+  )
+}
+
+export function retireRosterEntry(entryId: string): Promise<RosterEntryResponse> {
+  return postJson<RosterEntryResponse>(
+    `/api/roster/entries/${encodeURIComponent(entryId)}/retire`,
     {},
   )
 }

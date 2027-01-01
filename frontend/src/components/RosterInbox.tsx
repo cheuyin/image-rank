@@ -24,7 +24,11 @@ function payloadList(payload: Record<string, unknown>, key: string): string[] {
 
 function logLine(proposal: RosterProposalResponse): string {
   const name = displayModelName(proposal.model_slug)
-  if (proposal.kind === 'retire') return `${name} auto-retired: vanished from catalog`
+  if (proposal.kind === 'retire') {
+    const reason = payloadText(proposal.payload, 'reason')
+    if (reason === 'manually retired') return `${name} manually retired`
+    return `${name} auto-retired: ${reason ?? 'vanished from catalog'}`
+  }
   if (proposal.kind === 'promotion') {
     const swapped = payloadText(proposal.payload, 'swapped_out_slug')
     const mode = payloadText(proposal.payload, 'mode')

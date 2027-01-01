@@ -15,6 +15,7 @@ import {
   listProposals,
   previewQualify,
   refreshRoster,
+  retireRosterEntry,
   updateRosterSettings,
 } from '../api/client'
 import type {
@@ -48,6 +49,7 @@ export interface RosterState {
   approveQualify: (proposalId: string) => Promise<void>
   dismissProposal: (proposalId: string) => Promise<void>
   dismissMany: (proposalIds: string[]) => Promise<void>
+  retireEntry: (entryId: string) => Promise<void>
 }
 
 const DEFAULT_SETTINGS: RosterSettingsResponse = {
@@ -176,6 +178,14 @@ export function useRoster(): RosterState {
     [loadAll],
   )
 
+  const retireEntry = useCallback(
+    async (entryId: string) => {
+      await retireRosterEntry(entryId)
+      await loadAll()
+    },
+    [loadAll],
+  )
+
   const updateSettingsAction = useCallback(async (patch: RosterSettingsUpdatePayload) => {
     const updated = await updateRosterSettings(patch)
     setSettings(updated)
@@ -219,5 +229,6 @@ export function useRoster(): RosterState {
     approveQualify: approve,
     dismissProposal: dismiss,
     dismissMany,
+    retireEntry,
   }
 }
