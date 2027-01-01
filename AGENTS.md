@@ -50,7 +50,7 @@ theme.module.css  # shared component overrides (dialog titles, etc.)
 global.css        # scrollbar, selection, sr-only, and keyframe animations
 hooks/            # stateful logic hooks (useEvalSession, useRoster, …)
 utils/            # pure formatters/helpers, no React
-mock/             # typed mock fixtures by domain: models.ts, prompts.ts, eval.ts
+constants/        # shared UI lookup maps: labels.ts, models.ts
 views/            # one screen per file: BlindEvalView, PromptsView, …
 components/       # presentational app components + co-located *.module.css
 App.tsx           # AppShell wiring hooks to views (<200 lines)
@@ -69,8 +69,7 @@ Frontend structure rules (enforceable, not aspirational):
   co-located file, named for what they render.
 - **No suppressions:** no `eslint-disable`, `@ts-ignore`, or `as any` in app
   code. Fix hook deps with `useCallback`/`useMemo`, not comments.
-- `mock/` splits by domain file as it grows; one fixture file per domain
-  (models, prompts, eval), never a single god-file.
+- `constants/` holds static UI lookup maps (vote labels, model display names).
 
 Mantine rules:
 

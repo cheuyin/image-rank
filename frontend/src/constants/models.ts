@@ -1,13 +1,13 @@
 /** Display names for known model slugs. */
 
-export interface MockModel {
+export interface ModelDisplayInfo {
   id: string
   name: string
   provider: string
 }
 
 /** Friendly names for slugs the ranked set has used; unknown slugs display their tail. */
-export const MOCK_MODELS: MockModel[] = [
+export const MODEL_DISPLAY_NAMES: ModelDisplayInfo[] = [
   { id: 'openai/gpt-image-2', name: 'GPT Image 2', provider: 'OpenAI' },
   { id: 'google/gemini-nano-banana-3', name: 'Gemini Nano Banana 3', provider: 'Google' },
   { id: 'google/gemini-3-pro-image', name: 'Nano Banana Pro', provider: 'Google' },

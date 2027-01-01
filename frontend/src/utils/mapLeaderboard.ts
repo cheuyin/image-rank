@@ -1,10 +1,10 @@
 /** Map backend leaderboard entries to row view models. */
 
-import { MOCK_MODELS } from '../mock/data'
+import { MODEL_DISPLAY_NAMES } from '../constants/models'
 import type { LeaderboardEntryResponse, LeaderboardRow } from '../types'
 
 export function displayModelName(slug: string): string {
-  const known = MOCK_MODELS.find((m) => m.id === slug)
+  const known = MODEL_DISPLAY_NAMES.find((m) => m.id === slug)
   return known?.name ?? slug.split('/').pop() ?? slug
 }
 

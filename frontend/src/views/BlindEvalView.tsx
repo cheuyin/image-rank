@@ -12,7 +12,7 @@ import EvalCompletion from '../components/EvalCompletion'
 import PairImageCard from '../components/PairImageCard'
 import PairZoomDialog from '../components/PairZoomDialog'
 import VoteControls from '../components/VoteControls'
-import { VOTE_LABELS } from '../mock/data'
+import { VOTE_LABELS } from '../constants/labels'
 import type { EvalPair, Vote, VoteRecord } from '../types'
 import classes from './BlindEvalView.module.css'
 

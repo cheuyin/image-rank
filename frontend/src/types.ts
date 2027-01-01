@@ -45,7 +45,7 @@ export interface PromptUpdatePayload {
   prompt?: string
 }
 
-/** Blind-eval vote values (UI labels live in mock/data.ts VOTE_LABELS). */
+/** Blind-eval vote values (UI labels live in constants/labels.ts VOTE_LABELS). */
 export type Vote = 'A' | 'B' | 'tie' | 'both-bad'
 
 /** One recorded vote, keyed by stable pair ID in the session. (Reasons/notes were cut for speed.) */

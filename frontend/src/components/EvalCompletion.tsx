@@ -2,7 +2,7 @@
 
 import { Badge, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 
-import { VOTE_LABELS } from '../mock/data'
+import { VOTE_LABELS } from '../constants/labels'
 import type { Vote } from '../types'
 
 interface Props {
