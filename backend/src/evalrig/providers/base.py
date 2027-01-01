@@ -3,7 +3,7 @@
 Vendor-specific request/response shapes never appear here; adapters translate.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 
@@ -56,6 +56,16 @@ class ImageModelInfo:
 
 
 @dataclass(frozen=True)
+class PricingRow:
+    """One billing line item from an endpoint's pricing schedule."""
+
+    billable: str  # what is charged (e.g. "output_image", "input_text", "input_image")
+    unit: str | None  # billing unit (e.g. "image" or "token")
+    cost_usd: float  # USD price per unit
+    variant: str | None = None  # optional tier label (e.g. "low_2k", "high_4k"), None if flat
+
+
+@dataclass(frozen=True)
 class EndpointInfo:
     """One provider endpoint serving a model: capabilities + headline price."""
 
@@ -65,6 +75,10 @@ class EndpointInfo:
     cost_usd: float | None = None
     price_2k_usd: float | None = None
     is_token_billed: bool = False
+    # Enum choices per supported parameter (e.g. quality, resolution, aspect_ratio).
+    parameter_values: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # Full per-endpoint pricing schedule for estimating cost across settings.
+    pricing_rows: tuple[PricingRow, ...] = ()
 
 
 @runtime_checkable

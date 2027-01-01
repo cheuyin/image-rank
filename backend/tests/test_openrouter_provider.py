@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from evalrig.core.config import Settings
-from evalrig.providers.base import GenerationRequest, ProviderError
+from evalrig.providers.base import GenerationRequest, PricingRow, ProviderError
 from evalrig.providers.openrouter import OpenRouterProvider, _dimensions
 
 TINY_PNG_B64 = (
@@ -199,3 +199,126 @@ def test_list_model_endpoints_parses_2k_variant_and_token_billing() -> None:
     mm = asyncio.run(provider.list_model_endpoints("minimax/h3"))
     assert mm[0].price_2k_usd is None
     assert mm[0].is_token_billed is True
+
+
+def test_list_model_endpoints_parses_param_values_and_pricing_rows() -> None:
+    payloads = {
+        "/meta/muse-image-2/endpoints": {
+            "endpoints": [
+                {
+                    "provider_slug": "meta",
+                    "provider_name": "Meta",
+                    "supported_parameters": {
+                        "resolution": {"type": "enum", "values": ["1K", "2K"]},
+                        "aspect_ratio": {"type": "enum", "values": ["1:1", "4:3", "16:9"]},
+                        "n": {"type": "range", "min": 1, "max": 10},
+                        "size": {"type": "boolean"},
+                    },
+                    "pricing": [
+                        {"billable": "output_image", "unit": "image", "cost_usd": 0.01},
+                    ],
+                }
+            ]
+        },
+        "/black-forest-labs/flux-3-1-image/endpoints": {
+            "endpoints": [
+                {
+                    "provider_slug": "black-forest-labs",
+                    "provider_name": "Black Forest Labs",
+                    "supported_parameters": {
+                        "resolution": {"type": "enum", "values": ["1K", "2K", "4K"]},
+                        "aspect_ratio": {"type": "enum", "values": ["1:1", "4:3"]},
+                        "quality": {"type": "enum", "values": ["low", "high"]},
+                        "n": {"type": "range", "min": 1, "max": 1},
+                    },
+                    "pricing": [
+                        {
+                            "billable": "output_image",
+                            "unit": "image",
+                            "cost_usd": 0.015,
+                            "variant": "low_1k",
+                        },
+                        {
+                            "billable": "output_image",
+                            "unit": "image",
+                            "cost_usd": 0.04,
+                            "variant": "low_2k",
+                        },
+                        {
+                            "billable": "output_image",
+                            "unit": "image",
+                            "cost_usd": 0.28,
+                            "variant": "high_4k",
+                        },
+                    ],
+                }
+            ]
+        },
+        "/openai/gpt-image-2.6-sunburst/endpoints": {
+            "endpoints": [
+                {
+                    "provider_slug": "openai",
+                    "provider_name": "OpenAI",
+                    "supported_parameters": {
+                        "aspect_ratio": {"type": "enum", "values": ["1:1", "3:2", "4:3"]},
+                        "quality": {
+                            "type": "enum",
+                            "values": ["auto", "low", "medium", "high"],
+                        },
+                        "empty_enum": {"type": "enum", "values": []},
+                    },
+                    "pricing": [
+                        {"billable": "input_text", "unit": "token", "cost_usd": 0.000005},
+                        {"billable": "output_image", "unit": "token", "cost_usd": 0.00003},
+                        {"billable": "output_image", "unit": "image", "cost_usd": None},
+                        {"billable": "output_image", "unit": "image", "cost_usd": "bad"},
+                        "not-a-dict",
+                    ],
+                }
+            ]
+        },
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        for suffix, payload in payloads.items():
+            if request.url.path.endswith(suffix):
+                return httpx.Response(200, json=payload)
+        return httpx.Response(404)
+
+    provider = OpenRouterProvider(Settings(), transport=httpx.MockTransport(handler))
+
+    meta = asyncio.run(provider.list_model_endpoints("meta/muse-image-2"))[0]
+    assert meta.parameter_values == {
+        "resolution": ("1K", "2K"),
+        "aspect_ratio": ("1:1", "4:3", "16:9"),
+    }
+    assert "n" in meta.supported_parameters
+    assert "size" in meta.supported_parameters
+    assert "quality" not in meta.supported_parameters
+    assert meta.pricing_rows == (
+        PricingRow(billable="output_image", unit="image", cost_usd=0.01, variant=None),
+    )
+
+    flux = asyncio.run(provider.list_model_endpoints("black-forest-labs/flux-3-1-image"))[0]
+    assert flux.parameter_values == {
+        "resolution": ("1K", "2K", "4K"),
+        "aspect_ratio": ("1:1", "4:3"),
+        "quality": ("low", "high"),
+    }
+    assert flux.pricing_rows == (
+        PricingRow(billable="output_image", unit="image", cost_usd=0.015, variant="low_1k"),
+        PricingRow(billable="output_image", unit="image", cost_usd=0.04, variant="low_2k"),
+        PricingRow(billable="output_image", unit="image", cost_usd=0.28, variant="high_4k"),
+    )
+
+    sunburst = asyncio.run(provider.list_model_endpoints("openai/gpt-image-2.6-sunburst"))[0]
+    assert sunburst.parameter_values == {
+        "aspect_ratio": ("1:1", "3:2", "4:3"),
+        "quality": ("auto", "low", "medium", "high"),
+    }
+    assert "resolution" not in sunburst.supported_parameters
+    assert sunburst.is_token_billed is True
+    assert sunburst.pricing_rows == (
+        PricingRow(billable="input_text", unit="token", cost_usd=0.000005, variant=None),
+        PricingRow(billable="output_image", unit="token", cost_usd=0.00003, variant=None),
+    )

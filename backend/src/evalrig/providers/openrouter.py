@@ -22,6 +22,7 @@ from evalrig.providers.base import (
     GenerationRequest,
     GenerationResult,
     ImageModelInfo,
+    PricingRow,
     ProviderError,
 )
 
@@ -77,23 +78,34 @@ class OpenRouterProvider:
         payload = _json_or_raise(response)
         endpoints: list[EndpointInfo] = []
         for entry in payload.get("endpoints", []):
-            pricing = entry.get("pricing") or []
-            output_rows = [line for line in pricing if line.get("billable") == "output_image"]
-            image_rows = [
-                line
-                for line in output_rows
-                if line.get("unit") in (None, "image") and line.get("cost_usd") is not None
-            ]
-            token_rows = [line for line in output_rows if line.get("unit") == "token"]
+            pricing_rows: list[PricingRow] = []
+            for line in entry.get("pricing") or []:
+                if not isinstance(line, dict):
+                    continue
+                raw_cost = line.get("cost_usd")
+                if raw_cost is None or isinstance(raw_cost, bool):
+                    continue
+                try:
+                    parsed_cost = float(raw_cost)
+                except (TypeError, ValueError):
+                    continue
+                pricing_rows.append(
+                    PricingRow(
+                        billable=str(line.get("billable") or ""),
+                        unit=str(line["unit"]) if line.get("unit") is not None else None,
+                        cost_usd=parsed_cost,
+                        variant=str(line["variant"]) if line.get("variant") is not None else None,
+                    )
+                )
+
+            output_rows = [row for row in pricing_rows if row.billable == "output_image"]
+            image_rows = [row for row in output_rows if row.unit in (None, "image")]
+            token_rows = [row for row in output_rows if row.unit == "token"]
             variant_2k = [
-                float(line["cost_usd"])
-                for line in image_rows
-                if "2k" in str(line.get("variant") or "").lower()
+                row.cost_usd for row in image_rows if "2k" in (row.variant or "").lower()
             ]
-            base_image = [
-                float(line["cost_usd"]) for line in image_rows if not line.get("variant")
-            ]
-            cost = float(image_rows[0]["cost_usd"]) if image_rows else None
+            base_image = [row.cost_usd for row in image_rows if not row.variant]
+            cost = image_rows[0].cost_usd if image_rows else None
             if variant_2k:
                 price_2k: float | None = min(variant_2k)
             elif base_image:
@@ -101,16 +113,25 @@ class OpenRouterProvider:
             else:
                 price_2k = None
             is_token_billed = price_2k is None and len(token_rows) > 0
+
+            raw_params = entry.get("supported_parameters") or {}
+            parameter_values: dict[str, tuple[str, ...]] = {}
+            for key, spec in raw_params.items():
+                if isinstance(spec, dict) and isinstance(spec.get("values"), list):
+                    values = tuple(str(v) for v in spec["values"])
+                    if values:
+                        parameter_values[key] = values
+
             endpoints.append(
                 EndpointInfo(
                     provider_slug=entry.get("provider_slug") or entry.get("provider_tag") or "",
                     provider_name=entry.get("provider_name"),
-                    supported_parameters=frozenset(
-                        (entry.get("supported_parameters") or {}).keys()
-                    ),
+                    supported_parameters=frozenset(raw_params.keys()),
                     cost_usd=cost,
                     price_2k_usd=price_2k,
                     is_token_billed=is_token_billed,
+                    parameter_values=parameter_values,
+                    pricing_rows=tuple(pricing_rows),
                 )
             )
         return endpoints
