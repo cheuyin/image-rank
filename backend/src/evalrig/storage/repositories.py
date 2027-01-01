@@ -15,6 +15,7 @@ from evalrig.storage.models import (
     RosterProposalRow,
     RosterSettingsRow,
     RunStatus,
+    TestGenerationRow,
     VoteKind,
     VoteRow,
 )
@@ -329,3 +330,153 @@ class RosterRepository:
         self._session.commit()
         self._session.refresh(row)
         return row
+
+
+def _naive_utc(dt: datetime) -> datetime:
+    """Convert aware/naive timestamps to naive UTC for safe SQLite comparisons."""
+    if dt.tzinfo is None:
+        return dt
+    return dt.astimezone(UTC).replace(tzinfo=None)
+
+
+class TestGenerationRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create(self, row: TestGenerationRow) -> TestGenerationRow:
+        self._session.add(row)
+        self._session.commit()
+        self._session.refresh(row)
+        return row
+
+    def get(self, generation_id: str) -> TestGenerationRow | None:
+        return self._session.get(TestGenerationRow, generation_id)
+
+    def list_since(self, cutoff_utc: datetime, limit: int = 100) -> list[TestGenerationRow]:
+        stmt = (
+            select(TestGenerationRow)
+            .where(TestGenerationRow.created_at >= _naive_utc(cutoff_utc))
+            .order_by(TestGenerationRow.created_at.desc())
+            .limit(limit)
+        )
+        return list(self._session.scalars(stmt))
+
+    def mark_running(self, row: TestGenerationRow) -> None:
+        row.status = RunStatus.RUNNING
+        self._session.commit()
+
+    def mark_completed(
+        self,
+        row: TestGenerationRow,
+        *,
+        provider_name: str | None,
+        width: int | None,
+        height: int | None,
+        image_filename: str,
+        sha256: str,
+        media_type: str | None,
+        cost_usd: float | None,
+        latency_ms: float | None,
+        provider_generation_id: str | None,
+        completed_at: datetime,
+    ) -> None:
+        row.status = RunStatus.COMPLETED
+        row.provider_name = provider_name
+        row.width = width
+        row.height = height
+        row.image_filename = image_filename
+        row.sha256 = sha256
+        row.media_type = media_type
+        row.cost_usd = cost_usd
+        row.latency_ms = latency_ms
+        row.provider_generation_id = provider_generation_id
+        row.error = None
+        row.completed_at = completed_at
+        self._session.commit()
+
+    def mark_failed(self, row: TestGenerationRow, *, error: str, completed_at: datetime) -> None:
+        row.status = RunStatus.FAILED
+        row.error = error
+        row.completed_at = completed_at
+        self._session.commit()
+
+    def fail_stale_active(self, *, error: str, completed_at: datetime) -> int:
+        stmt = select(TestGenerationRow).where(
+            TestGenerationRow.status.in_((RunStatus.QUEUED, RunStatus.RUNNING))
+        )
+        stale = list(self._session.scalars(stmt))
+        for row in stale:
+            row.status = RunStatus.FAILED
+            row.error = error
+            row.completed_at = completed_at
+        if stale:
+            self._session.commit()
+        return len(stale)
+
+    def delete_row(self, row: TestGenerationRow) -> None:
+        self._session.delete(row)
+        self._session.commit()
+
+    def delete_expired(self, cutoff_utc: datetime) -> tuple[int, list[str]]:
+        stmt = select(TestGenerationRow).where(
+            TestGenerationRow.created_at < _naive_utc(cutoff_utc)
+        )
+        expired = list(self._session.scalars(stmt))
+        if not expired:
+            return 0, []
+        filenames = list({row.image_filename for row in expired if row.image_filename})
+        for row in expired:
+            self._session.delete(row)
+        self._session.commit()
+        return len(expired), filenames
+
+    def count_by_filename(self, filename: str) -> int:
+        stmt = select(func.count()).select_from(TestGenerationRow).where(
+            TestGenerationRow.image_filename == filename
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def latest_by_filename(self, filename: str) -> TestGenerationRow | None:
+        stmt = (
+            select(TestGenerationRow)
+            .where(TestGenerationRow.image_filename == filename)
+            .order_by(TestGenerationRow.created_at.desc())
+            .limit(1)
+        )
+        return self._session.scalar(stmt)
+
+    def historical_cost_stats(
+        self, model_slug: str, quality: str | None = None
+    ) -> tuple[float, float, float, int, bool] | None:
+        """Return (avg, min, max, count, matched_quality) from local observed costs."""
+        if quality is not None:
+            q_stmt = select(TestGenerationRow.cost_usd).where(
+                TestGenerationRow.model_slug == model_slug,
+                TestGenerationRow.quality == quality,
+                TestGenerationRow.status == RunStatus.COMPLETED,
+                TestGenerationRow.cost_usd.is_not(None),
+            )
+            q_costs = [float(c) for c in self._session.scalars(q_stmt) if c is not None]
+            if q_costs:
+                return (
+                    sum(q_costs) / len(q_costs),
+                    min(q_costs),
+                    max(q_costs),
+                    len(q_costs),
+                    True,
+                )
+
+        test_stmt = select(TestGenerationRow.cost_usd).where(
+            TestGenerationRow.model_slug == model_slug,
+            TestGenerationRow.status == RunStatus.COMPLETED,
+            TestGenerationRow.cost_usd.is_not(None),
+        )
+        eval_stmt = select(GenerationRow.cost_usd).where(
+            GenerationRow.model_slug == model_slug,
+            GenerationRow.cost_usd > 0,
+        )
+        costs = [float(c) for c in self._session.scalars(test_stmt) if c is not None]
+        costs.extend(float(c) for c in self._session.scalars(eval_stmt) if c is not None)
+        if not costs:
+            return None
+        return sum(costs) / len(costs), min(costs), max(costs), len(costs), False

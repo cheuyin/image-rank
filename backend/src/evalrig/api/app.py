@@ -10,7 +10,15 @@ from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
 from evalrig.api.routes import eval as eval_routes
-from evalrig.api.routes import generations, health, leaderboard, models, prompts, roster
+from evalrig.api.routes import (
+    generations,
+    health,
+    leaderboard,
+    models,
+    prompts,
+    roster,
+    test_generations,
+)
 from evalrig.core.config import Settings
 from evalrig.providers.base import ImageProvider
 from evalrig.providers.openrouter import OpenRouterProvider
@@ -19,6 +27,7 @@ from evalrig.services.generation_service import GenerationService
 from evalrig.services.prompt_service import PromptService
 from evalrig.services.roster_service import RosterService
 from evalrig.services.stats_service import StatsService
+from evalrig.services.test_generation_service import TestGenerationService
 from evalrig.storage.database import make_session_factory
 
 
@@ -49,6 +58,14 @@ def create_app(
         budget_usd=settings.generation_budget_usd,
         eval_service=eval_service,
     )
+    test_generation_service = TestGenerationService(
+        factory,
+        provider,
+        Path(settings.data_dir) / "test_images",
+        retention_days=settings.test_image_retention_days,
+        options_cache_ttl_seconds=settings.test_image_options_cache_ttl_seconds,
+    )
+    test_generation_service.startup_maintenance()
 
     app = FastAPI(title="Image Rank")
     app.state.settings = settings
@@ -56,6 +73,7 @@ def create_app(
     app.state.session_factory = factory
     app.state.prompt_service = prompt_service
     app.state.generation_service = generation_service
+    app.state.test_generation_service = test_generation_service
     app.state.eval_service = eval_service
     app.state.stats_service = StatsService(factory)
     app.state.roster_service = RosterService(factory, provider, generation_service)
@@ -63,6 +81,7 @@ def create_app(
     app.include_router(models.router, prefix="/api")
     app.include_router(prompts.router, prefix="/api")
     app.include_router(generations.router, prefix="/api")
+    app.include_router(test_generations.router, prefix="/api")
     app.include_router(eval_routes.router, prefix="/api")
     app.include_router(leaderboard.router, prefix="/api")
     app.include_router(roster.router, prefix="/api")

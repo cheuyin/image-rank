@@ -202,3 +202,37 @@ class VoteRow(Base):
     updated_at: Mapped[datetime] = mapped_column(default=_now, onupdate=_now, nullable=False)
 
     pair: Mapped[EvalPairRow] = relationship(back_populates="vote")
+
+
+class TestGenerationRow(Base):
+    """Ad-hoc test image generated directly from the Generate page.
+
+    Kept separate from generations/eval_pairs so direct testing never affects
+    blind-eval queues, leaderboard stats, or content-hash uniqueness.
+    """
+
+    __tablename__ = "test_generations"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    model_slug: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    provider_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    provider_slug: Mapped[str | None] = mapped_column(String, nullable=True)
+    prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
+    aspect_ratio: Mapped[str | None] = mapped_column(String, nullable=True)
+    resolution: Mapped[str | None] = mapped_column(String, nullable=True)
+    quality: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[RunStatus] = mapped_column(
+        Enum(RunStatus, native_enum=False), default=RunStatus.QUEUED, nullable=False
+    )
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    image_filename: Mapped[str | None] = mapped_column(String, nullable=True)
+    sha256: Mapped[str | None] = mapped_column(String, nullable=True)
+    media_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    provider_generation_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(default=_now, nullable=False, index=True)
+    completed_at: Mapped[datetime | None] = mapped_column(nullable=True)

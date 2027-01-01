@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     generation_budget_usd: float | None = None
     # Max blind pairs per generation in a run (None = full round-robin).
     max_pairs_per_generation: int | None = 2
+    # Rolling retention window for direct test generations on the Generate page.
+    test_image_retention_days: int = 7
+    # In-memory TTL cache for per-model OpenRouter endpoint metadata.
+    test_image_options_cache_ttl_seconds: int = 300
 
 
 @lru_cache

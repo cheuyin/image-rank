@@ -229,4 +229,60 @@ class QualifyPreviewResponse(BaseModel):
     expected_votes: int
 
 
+class ModelOptionsResponse(BaseModel):
+    model_slug: str
+    provider_slug: str | None
+    provider_name: str | None
+    supports_aspect_ratio: bool
+    aspect_ratios: list[str]
+    supports_quality: bool
+    qualities: list[str]
+    supports_resolution: bool
+    resolutions: list[str]
+    is_token_billed: bool
+
+
+class CostEstimateResponse(BaseModel):
+    model_slug: str
+    estimate_kind: Literal["exact", "range", "historical", "token_rate", "unknown"]
+    estimated_cost_usd: float | None
+    min_cost_usd: float | None
+    max_cost_usd: float | None
+    token_rate_usd: float | None
+    sample_count: int
+    note: str
+
+
+class TestGenerationCreateRequest(BaseModel):
+    model_slug: str
+    prompt_text: str = Field(min_length=1, max_length=4000)
+    aspect_ratio: str | None = None
+    resolution: str | None = None
+    quality: str | None = None
+
+
+class TestGenerationResponse(BaseModel):
+    id: str
+    model_slug: str
+    provider_name: str | None
+    prompt_text: str
+    aspect_ratio: str | None
+    resolution: str | None
+    quality: str | None
+    status: str
+    error: str | None
+    width: int | None
+    height: int | None
+    media_type: str | None
+    estimated_cost_usd: float | None
+    cost_usd: float | None
+    latency_ms: float | None
+    provider_generation_id: str | None
+    image_url: str | None
+    download_url: str | None
+    created_at: datetime
+    completed_at: datetime | None
+    expires_at: datetime
+
+
 
