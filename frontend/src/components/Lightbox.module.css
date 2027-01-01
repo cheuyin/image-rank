@@ -35,6 +35,19 @@
   height: auto;
   object-fit: contain;
   display: block;
+  cursor: zoom-in;
+  user-select: none;
+  touch-action: none;
+  transition: transform 160ms ease-out;
+}
+
+.imageZoomed {
+  cursor: grab;
+}
+
+.imageDragging {
+  cursor: grabbing;
+  transition: none;
 }
 
 .topControls {

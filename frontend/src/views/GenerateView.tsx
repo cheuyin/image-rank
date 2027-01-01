@@ -85,6 +85,10 @@ export default function GenerateView() {
         nowMs={gen.nowMs}
         onRetry={() => void gen.reloadHistory()}
         onSelect={gen.selectItem}
+        onZoom={(id) => {
+          gen.selectItem(id)
+          setZoomOpen(true)
+        }}
         onDelete={(id) => void gen.deleteItem(id)}
       />
 

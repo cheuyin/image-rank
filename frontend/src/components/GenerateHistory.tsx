@@ -31,6 +31,7 @@ interface Props {
   nowMs: number
   onRetry: () => void
   onSelect: (id: string) => void
+  onZoom: (id: string) => void
   onDelete: (id: string) => void
 }
 
@@ -50,6 +51,7 @@ export default function GenerateHistory({
   nowMs,
   onRetry,
   onSelect,
+  onZoom,
   onDelete,
 }: Props) {
   return (
@@ -104,6 +106,11 @@ export default function GenerateHistory({
                   className={classes.selectButton}
                   aria-pressed={isSelected}
                   onClick={() => onSelect(item.id)}
+                  onDoubleClick={() => {
+                    if (item.status === 'completed' && item.image_url) {
+                      onZoom(item.id)
+                    }
+                  }}
                 >
                   <div className={classes.thumbFrame}>
                     {item.status === 'completed' && item.image_url ? (

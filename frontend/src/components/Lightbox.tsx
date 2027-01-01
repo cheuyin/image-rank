@@ -1,10 +1,103 @@
-/** Shared full-screen lightbox: modal shell, arrows, Space/Esc/arrow keys, caption bar. */
+/** Shared full-screen lightbox: modal shell, arrows, Space/Esc/arrow keys, double-click zoom. */
 
-import { type ReactNode, useEffect } from 'react'
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { ActionIcon, Modal } from '@mantine/core'
 import { LuChevronLeft, LuChevronRight, LuX } from 'react-icons/lu'
 
 import classes from './Lightbox.module.css'
+
+const ZOOM_SCALE = 2
+
+interface ImageProps {
+  src: string
+  alt: string
+}
+
+function LightboxImage({ src, alt }: ImageProps) {
+  const [zoomed, setZoomed] = useState(false)
+  const [origin, setOrigin] = useState({ x: 50, y: 50 })
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [dragging, setDragging] = useState(false)
+  const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(
+    null,
+  )
+
+  const handleDoubleClick = (e: MouseEvent<HTMLImageElement>) => {
+    e.stopPropagation()
+    if (zoomed) {
+      setZoomed(false)
+      setPan({ x: 0, y: 0 })
+      return
+    }
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * 100 : 50
+    const y = rect.height > 0 ? ((e.clientY - rect.top) / rect.height) * 100 : 50
+    setOrigin({ x, y })
+    setPan({ x: 0, y: 0 })
+    setZoomed(true)
+  }
+
+  const handlePointerDown = (e: PointerEvent<HTMLImageElement>) => {
+    if (!zoomed || e.button !== 0) return
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = { startX: e.clientX, startY: e.clientY, baseX: pan.x, baseY: pan.y }
+    setDragging(true)
+  }
+
+  const handlePointerMove = (e: PointerEvent<HTMLImageElement>) => {
+    const active = dragRef.current
+    if (!active) return
+    setPan({
+      x: active.baseX + (e.clientX - active.startX),
+      y: active.baseY + (e.clientY - active.startY),
+    })
+  }
+
+  const endDrag = () => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    setDragging(false)
+  }
+
+  const className = [
+    classes.image,
+    zoomed ? classes.imageZoomed : '',
+    dragging ? classes.imageDragging : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      draggable={false}
+      className={className}
+      style={
+        zoomed
+          ? {
+              transformOrigin: `${origin.x}% ${origin.y}%`,
+              transform: `translate(${pan.x}px, ${pan.y}px) scale(${ZOOM_SCALE})`,
+            }
+          : undefined
+      }
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={handleDoubleClick}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    />
+  )
+}
 
 interface Props {
   opened: boolean
@@ -120,14 +213,7 @@ export default function Lightbox({
           </>
         )}
 
-        {imageUrl && (
-          <img
-            src={imageUrl}
-            alt={imageAlt}
-            className={classes.image}
-            onClick={(e) => e.stopPropagation()}
-          />
-        )}
+        {imageUrl && <LightboxImage key={imageUrl} src={imageUrl} alt={imageAlt} />}
       </div>
 
       {caption && <div className={classes.captionBar}>{caption}</div>}
