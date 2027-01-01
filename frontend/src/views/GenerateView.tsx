@@ -1,15 +1,28 @@
 /** Direct image generation view: ad-hoc testing separate from blind eval. */
 
+import { useMemo, useState } from 'react'
 import { Box, Stack, Text, Title } from '@mantine/core'
 
 import GenerateControls from '../components/GenerateControls'
 import GenerateHistory from '../components/GenerateHistory'
 import GenerateResult from '../components/GenerateResult'
+import GenerateZoomDialog from '../components/GenerateZoomDialog'
 import { useGenerate } from '../hooks/useGenerate'
 import classes from './GenerateView.module.css'
 
 export default function GenerateView() {
   const gen = useGenerate()
+  const [zoomOpen, setZoomOpen] = useState(false)
+
+  const zoomableItems = useMemo(
+    () => gen.history.filter((row) => row.status === 'completed' && row.image_url !== null),
+    [gen.history],
+  )
+
+  const activeZoomId =
+    zoomOpen && gen.selectedItem?.status === 'completed' && gen.selectedItem.image_url !== null
+      ? gen.selectedItem.id
+      : null
 
   return (
     <Stack gap="xl">
@@ -56,6 +69,7 @@ export default function GenerateView() {
             item={gen.selectedItem}
             deleting={gen.selectedItem ? Boolean(gen.deletingIds[gen.selectedItem.id]) : false}
             nowMs={gen.nowMs}
+            onZoom={() => setZoomOpen(true)}
             onReuseSettings={gen.reuseSettings}
             onDelete={(id) => void gen.deleteItem(id)}
           />
@@ -72,6 +86,13 @@ export default function GenerateView() {
         onRetry={() => void gen.reloadHistory()}
         onSelect={gen.selectItem}
         onDelete={(id) => void gen.deleteItem(id)}
+      />
+
+      <GenerateZoomDialog
+        items={zoomableItems}
+        activeId={activeZoomId}
+        onSelect={gen.selectItem}
+        onClose={() => setZoomOpen(false)}
       />
     </Stack>
   )

@@ -1,6 +1,5 @@
 /** Result stage for the selected direct test generation. */
 
-import { useState } from 'react'
 import {
   Alert,
   Badge,
@@ -8,7 +7,6 @@ import {
   Divider,
   Group,
   Loader,
-  Modal,
   Paper,
   Stack,
   Text,
@@ -29,6 +27,7 @@ interface Props {
   item: TestGenerationResponse | null
   deleting: boolean
   nowMs: number
+  onZoom: () => void
   onReuseSettings: (item: TestGenerationResponse) => void
   onDelete: (id: string) => void
 }
@@ -40,9 +39,14 @@ function formatElapsed(createdIso: string, nowMs: number): string {
   return `${sec}s`
 }
 
-export default function GenerateResult({ item, deleting, nowMs, onReuseSettings, onDelete }: Props) {
-  const [zoomOpen, setZoomOpen] = useState(false)
-
+export default function GenerateResult({
+  item,
+  deleting,
+  nowMs,
+  onZoom,
+  onReuseSettings,
+  onDelete,
+}: Props) {
   const handleCopyPrompt = async () => {
     if (!item) return
     try {
@@ -140,7 +144,7 @@ export default function GenerateResult({ item, deleting, nowMs, onReuseSettings,
                 type="button"
                 className={classes.imageButton}
                 aria-label="Open full-size image preview"
-                onClick={() => setZoomOpen(true)}
+                onClick={onZoom}
               >
                 <img
                   src={item.image_url}
@@ -183,7 +187,7 @@ export default function GenerateResult({ item, deleting, nowMs, onReuseSettings,
                 variant="default"
                 size="sm"
                 leftSection={<LuMaximize2 size={14} aria-hidden="true" />}
-                onClick={() => setZoomOpen(true)}
+                onClick={onZoom}
               >
                 Zoom
               </Button>
@@ -249,25 +253,6 @@ export default function GenerateResult({ item, deleting, nowMs, onReuseSettings,
           </>
         )}
       </Stack>
-
-      <Modal
-        opened={zoomOpen && item.image_url !== null}
-        onClose={() => setZoomOpen(false)}
-        title="Image preview"
-        size="xl"
-        centered
-      >
-        {item.image_url && (
-          <Stack gap="sm">
-            <img
-              src={item.image_url}
-              alt={item.prompt_text.slice(0, 120)}
-              className={classes.zoomImage}
-            />
-            <Text size="sm">{item.prompt_text}</Text>
-          </Stack>
-        )}
-      </Modal>
     </Paper>
   )
 }
