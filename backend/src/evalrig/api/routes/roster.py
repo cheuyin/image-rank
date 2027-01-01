@@ -122,6 +122,18 @@ async def update_roster_settings(
     return _settings_response(updated)
 
 
+@router.post("/roster/entries/{entry_id}/retire", response_model=RosterEntryResponse)
+async def retire_roster_entry(entry_id: str, request: Request) -> RosterEntryResponse:
+    service = request.app.state.roster_service
+    try:
+        entry = service.retire_entry(entry_id)
+    except RosterNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RosterConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _entry_response(entry)
+
+
 @router.get("/roster/catalog", response_model=list[CatalogModelResponse])
 async def get_roster_catalog(
     request: Request,

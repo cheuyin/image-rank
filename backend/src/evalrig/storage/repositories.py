@@ -273,6 +273,9 @@ class RosterRepository:
         stmt = select(RosterEntryRow).order_by(RosterEntryRow.created_at)
         return list(self._session.scalars(stmt))
 
+    def get_entry(self, entry_id: str) -> RosterEntryRow | None:
+        return self._session.get(RosterEntryRow, entry_id)
+
     def get_entry_by_slug(self, model_slug: str) -> RosterEntryRow | None:
         return self._session.scalar(
             select(RosterEntryRow).where(RosterEntryRow.model_slug == model_slug)

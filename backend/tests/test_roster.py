@@ -312,3 +312,48 @@ def test_concurrent_sync_catalog_does_not_duplicate_proposals(tmp_path: Path) ->
         p for p in client.get("/api/roster/proposals").json() if p["kind"] == "candidate"
     ]
     assert [p["model_slug"] for p in candidates] == [CHALLENGER]
+
+
+def test_manual_retire_logs_and_allows_shrinking_seats(tmp_path: Path) -> None:
+    provider = StubCatalogProvider(
+        [
+            ImageModelInfo("m/a", "A", ("text",), ("1K", "2K")),
+            ImageModelInfo("m/b", "B", ("text",), ("1K", "2K")),
+        ]
+    )
+    client = _client(tmp_path, provider)
+    _seed_generation(tmp_path, client, "m/a", "a")
+    _seed_generation(tmp_path, client, "m/b", "b")
+    client.patch("/api/roster/settings", json={"target_size": 2, "max_price_usd": None})
+
+    entries = {e["model_slug"]: e for e in client.get("/api/roster").json()["entries"]}
+    assert client.patch("/api/roster/settings", json={"target_size": 1}).status_code == 422
+
+    # Unknown entry returns 404.
+    assert client.post("/api/roster/entries/missing/retire").status_code == 404
+
+    # Retiring an active entry flips status, logs an event, and unlocks shrinking.
+    entry_b = entries["m/b"]
+    retired = client.post(f"/api/roster/entries/{entry_b['id']}/retire")
+    assert retired.status_code == 200
+    assert retired.json()["status"] == "retired"
+
+    # Retiring again returns 409.
+    assert client.post(f"/api/roster/entries/{entry_b['id']}/retire").status_code == 409
+
+    # Shrinking target_size down to remaining active count now succeeds.
+    shrunk = client.patch("/api/roster/settings", json={"target_size": 1})
+    assert shrunk.status_code == 200
+    assert shrunk.json()["target_size"] == 1
+
+    # Audit log records manual retirement.
+    retire_logs = [
+        p for p in client.get("/api/roster/proposals").json() if p["kind"] == "retire"
+    ]
+    assert len(retire_logs) == 1
+    assert retire_logs[0]["model_slug"] == "m/b"
+    assert retire_logs[0]["status"] == "completed"
+    assert retire_logs[0]["payload"]["reason"] == "manually retired"
+
+    # Retired model is not re-proposed on catalog sync.
+    assert client.post("/api/roster/refresh").json()["proposals_created"] == 0

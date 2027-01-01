@@ -11,8 +11,9 @@ Rules (design decisions, recorded here so they live in one place):
   of the 3-way mini-league (strictly ahead of the weaker opponent);
   an exact strength tie triggers one playoff prompt, after which the
   comparison is strict.
-- No manual moves: seats change only via qualifying passes and
-  auto-retirement of vanished slugs. Approvals gate spend, not outcomes.
+- Seats change via qualifying passes, auto-retirement of vanished slugs,
+  or explicit manual retirement (logged in roster_proposals). Approvals
+  gate spend, not outcomes.
 """
 
 import asyncio
@@ -242,6 +243,32 @@ class RosterService:
                     raise RosterValidationError("max_price_usd must be non-negative")
                 settings.max_price_usd = max_price_usd
             return _settings_record(roster.save_settings(settings))
+
+    def retire_entry(self, entry_id: str) -> RosterEntryRow:
+        """Manually retire an active roster model, preserving all eval history."""
+        self.ensure_seeded()
+        with self._session_factory() as session:
+            roster = RosterRepository(session)
+            entry = roster.get_entry(entry_id)
+            if entry is None:
+                raise RosterNotFoundError(f"roster entry not found: {entry_id}")
+            if entry.status is not RosterStatus.ACTIVE:
+                raise RosterConflictError(
+                    f"only active roster entries can be retired (got {entry.status.value})"
+                )
+            entry.status = RosterStatus.RETIRED
+            roster.save_entry(entry)
+            roster.add_proposal(
+                RosterProposalRow(
+                    kind=ProposalKind.RETIRE,
+                    status=ProposalStatus.COMPLETED,
+                    model_slug=entry.model_slug,
+                    lab=entry.lab,
+                    payload_json={"reason": "manually retired"},
+                    decided_at=datetime.now(UTC),
+                )
+            )
+            return entry
 
     # -- reads ------------------------------------------------------------
 
